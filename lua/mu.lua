@@ -177,6 +177,8 @@
 ---@field focused? number Opacity of the focused window: 0 is fully transparent, 1 is opaque.
 ---@field unfocused? number Opacity of unfocused windows: 0 is fully transparent, 1 is opaque.
 ---@field modal? number Opacity of a window while one of its modal dialogs is open; the lower of this and the focus opacity wins.
+---@field floating? number Opacity of floating windows: 0 is fully transparent, 1 is opaque. The lower of this, the focus opacity and modal wins.
+---@field fullscreen? number Opacity of fullscreen windows: 0 is fully transparent, 1 is opaque. Replaces the focused, unfocused, floating and modal opacity while the window is fullscreen.
 
 ---@class mu.config.gestures
 ---@field swipe_threshold? number How far the fingers have to move before a swipe bound with mu.gesture counts, in touchpad units. Must be between 1 and 10000.

@@ -21,6 +21,9 @@ setRectColor(wlr_scene_rect *r, const float c[4])
 
 // A faded window shows through to whatever is behind it. This replaces the
 // alpha a client asked for while it is faded.
+//
+// Fullscreen overrides everything (the window is alone on screen). Otherwise
+// the lowest of focus, floating and modal wins.
 void
 Toplevel::updateOpacity()
 {
@@ -28,9 +31,17 @@ Toplevel::updateOpacity()
         return;
 
     const auto &cfg = wm->config().opacity;
-    float value     = focused ? cfg.focused : cfg.unfocused;
-    if (cfg.modal < value && hasModalChild())
-        value = cfg.modal;
+    float value;
+    if (fullscreen)
+        value = cfg.fullscreen;
+    else
+    {
+        value = focused ? cfg.focused : cfg.unfocused;
+        if (floating)
+            value = std::min(value, cfg.floating);
+        if (hasModalChild())
+            value = std::min(value, cfg.modal);
+    }
 
     const bool fade = value < 1.0f;
     if (!fade && !faded)

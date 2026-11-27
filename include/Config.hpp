@@ -121,9 +121,11 @@ struct Config
 
     struct Opacity
     {
-        float focused   = 1.0f; // 1 = opaque (off)
-        float unfocused = 1.0f;
-        float modal     = 1.0f; // for a window with a modal dialog open
+        float focused    = 1.0f; // 1 = opaque (off)
+        float unfocused  = 1.0f;
+        float modal      = 1.0f; // for a window with a modal dialog open
+        float floating   = 1.0f; // for floating windows
+        float fullscreen = 1.0f;
     } opacity;
 
     struct Gestures

@@ -2784,6 +2784,7 @@ MuWM::setFullscreen(Toplevel *toplevel, bool fullscreen)
 
     toplevel->fullscreen = fullscreen;
     toplevel->setFullscreen(fullscreen); // tells the client (once initialized)
+    toplevel->updateOpacity();
 
     Workspace *ws = toplevel->workspace;
     if (!ws)
@@ -2835,6 +2836,7 @@ MuWM::setFloating(Toplevel *t, bool floating)
         return;
 
     t->floating = floating;
+    t->updateOpacity();
 
     if (m_config.shadow.floating_only)
     {

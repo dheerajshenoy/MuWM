@@ -2391,6 +2391,18 @@ MuWM::initLuaBindings()
         // modal dialogs is open; the lower of this and the focus opacity wins.
         floatField("modal", &m_config.opacity.modal, MuWM::ChangeRecolor, 0.0f,
                    1.0f),
+
+        // lua ---@field floating? number Opacity of floating windows: 0 is
+        // fully transparent, 1 is opaque. The lower of this, the focus
+        // opacity and modal wins.
+        floatField("floating", &m_config.opacity.floating, MuWM::ChangeRecolor,
+                   0.0f, 1.0f),
+
+        // lua ---@field fullscreen? number Opacity of fullscreen windows: 0 is
+        // fully transparent, 1 is opaque. Replaces the focused, unfocused,
+        // floating and modal opacity while the window is fullscreen.
+        floatField("fullscreen", &m_config.opacity.fullscreen,
+                   MuWM::ChangeRecolor, 0.0f, 1.0f),
     };
 
     // lua ---@class mu.config.gestures
