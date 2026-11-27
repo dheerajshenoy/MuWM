@@ -101,6 +101,9 @@
 ---@field id integer
 ---@field cancel fun(self: mu.Timer): boolean Stop the timer; returns whether it was still pending.
 
+---@class mu.config.ipc
+---@field socket? string Path to the IPC socket. If empty, no socket is created.
+
 ---@class mu.config.cursor
 ---@field size? integer Cursor size in pixels. Must be between 1 and 1000.
 ---@field theme? string Cursor theme name.
@@ -192,6 +195,7 @@
 ---@field dim mu.config.dim Dimming options.
 ---@field shadow mu.config.shadow Window shadow options.
 ---@field blur mu.config.blur Window blur options.
+---@field ipc mu.config.ipc IPC options.
 ---@field opacity mu.config.opacity Opacity options.
 ---@field workspaces string[] Workspace names; their number is the workspace count.
 ---@field dynamic_workspaces boolean Whether to create and destroy workspaces on demand, instead of using the fixed list in mu.config.workspaces.

@@ -158,12 +158,19 @@ struct Config
     struct Blur
     {
         bool enabled      = false;
-        int passes        = -1; // dual Kawase passes; < 0: scenefx default
-        int radius        = -1; // offset per pass in px; < 0: scenefx default
+        int passes        = -1;
+        int radius        = -1;
         float alpha       = 0.5f;
+        bool focused_only = false;
+
         // Blur only the cached wallpaper, not the windows behind. Cheap, but
         // needs the per-output optimized blur node.
-        bool bottom_only  = false;
-        bool focused_only = false;
+        bool bottom_only = false;
     } blur;
+
+    struct IPC
+    {
+        bool enabled = true;
+        std::string socket;
+    } ipc;
 };

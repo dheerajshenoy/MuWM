@@ -4,6 +4,7 @@
 #include "Config.hpp"
 #include "EventBus.hpp"
 #include "GestureBinding.hpp"
+#include "IPC.hpp"
 #include "Listener.hpp"
 #include "SwipeState.hpp"
 #include "Toplevel.hpp"
@@ -163,6 +164,7 @@ public:
         ChangeAnimation = 1 << 6, // animation enabled / duration
         ChangeShadow    = 1 << 7, // shadow color / blur / offset / enabled
         ChangeBlur      = 1 << 8, // blur enabled / sigma
+        ChangeIPC       = 1 << 9, // IPC socket path / enabled
     };
 
     void scheduleApply(int changes);
@@ -324,6 +326,7 @@ private:
                                size_t index);
     void applyWorkspaces();
     void applyCursor();
+    void applyIPC();
     Toplevel *nextToplevel(wlr_direction dir);
     void clearUrgent(Workspace *ws);
     void markUrgent(Workspace *ws);
@@ -504,4 +507,7 @@ private:
     // The effective settings for one kind: per-kind spec merged with the
     // global switch and default duration.
     AnimParams animParams(AnimKind k) const;
+
+    std::unique_ptr<IPC> m_ipc;
+    std::string m_socketName; // Wayland display name, for the default socket
 };

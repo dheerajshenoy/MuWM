@@ -33,6 +33,15 @@
   behind. `bottom_only` needs a per-output optimized blur that isn't there
   yet. Builds without scenefx accept the settings and ignore them.
 
+### IPC
+- muwm listens on `$XDG_RUNTIME_DIR/muwm-$WAYLAND_DISPLAY.sock` and exports
+  the path as `$MUWM_SOCK` to programs it starts. Requests and replies are
+  one JSON object per line: `{"command": ..., "args": {...}}` in,
+  `{"ok": true, "data": ...}` or `{"ok": false, "error": ...}` out.
+- `muwmctl` is a command-line client for the socket (`muwmctl ping`, or
+  `-s` to pick another socket). It prints the reply's data and exits non-zero
+  on errors.
+
 ### Lua configuration
 - `mu.gesture("swipe3+left", action)` binds touchpad swipes. A swipe runs its
   action once the fingers move `gestures.swipe_threshold`.

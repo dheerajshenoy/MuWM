@@ -83,6 +83,7 @@ add_executable(${PROJECT_NAME}
     src/XUnmanaged.cpp
     src/IdleInhibitor.cpp
     src/Dialog.cpp
+    src/IPC.cpp
     src/Animation.cpp
 )
 
@@ -127,6 +128,13 @@ target_compile_options(${PROJECT_NAME} PRIVATE
 # Cache the heavy wlroots includes once instead of in every source file.
 target_precompile_headers(${PROJECT_NAME} PRIVATE include/wlroots.hpp)
 
+
+# Command-line client for the IPC socket. Doesn't link wlroots.
+add_executable(muwmctl src/muwmctl.cpp)
+target_include_directories(muwmctl PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty
+)
+
 # cmake -B build-asan -DCMAKE_BUILD_TYPE=Debug -DMUWM_SANITIZE=ON
 if(MUWM_SANITIZE)
     target_compile_options(${PROJECT_NAME} PRIVATE
@@ -163,7 +171,7 @@ endif()
 
 include(GNUInstallDirs)
 
-install(TARGETS ${PROJECT_NAME}
+install(TARGETS ${PROJECT_NAME} muwmctl
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 

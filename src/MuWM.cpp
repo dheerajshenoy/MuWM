@@ -831,6 +831,7 @@ MuWM::run(const std::string &startupCmd)
 
     // setenvs
     setenv("WAYLAND_DISPLAY", socket, 1);
+    m_socketName = socket;
     setenv("XCURSOR_THEME", m_config.cursor.theme.c_str(), 1);
     setenv("XCURSOR_SIZE", std::to_string(m_config.cursor.size).c_str(), 1);
     setenv("XDG_SESSION_TYPE", "wayland", 1);
@@ -845,6 +846,7 @@ MuWM::run(const std::string &startupCmd)
     // announces the existing keyboards, whose keymap is built from the config.
     // The socket already exists, so clients spawned by the config can connect.
     loadConfig();
+    applyIPC();
 
     if (!wlr_backend_start(m_backend))
         return false;
@@ -2197,6 +2199,9 @@ MuWM::applyPending()
 
     if (changes & ChangeCursor)
         applyCursor();
+
+    if (changes & ChangeIPC)
+        applyIPC();
 }
 
 void
@@ -4507,4 +4512,22 @@ MuWM::animParams(AnimKind k) const
     p.style       = s.style;
     p.on          = a.enabled && s.enabled && p.duration_ms > 0;
     return p;
+}
+
+void
+MuWM::applyIPC()
+{
+    if (m_socketName.empty())
+        return; // during loadConfig in run(); run() calls us right after
+
+    m_ipc.reset(); // ~IPC stops it and removes the old socket
+    if (!m_config.ipc.enabled)
+        return;
+
+    m_ipc = std::make_unique<IPC>(this, wl_display_get_event_loop(m_display));
+    const bool ok = m_config.ipc.socket.empty()
+                        ? m_ipc->start(m_socketName)
+                        : m_ipc->startAt(m_config.ipc.socket);
+    if (!ok)
+        m_ipc.reset();
 }

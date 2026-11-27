@@ -2,6 +2,7 @@
 // window / workspace / output handles, and loading of the user's init.lua.
 
 #include "MuWM.hpp"
+#include "utils.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -1323,18 +1324,10 @@ parseGesture(std::string_view s)
     if (fingers < 2) // a one-finger swipe is just pointer motion
         return std::nullopt;
 
-    wlr_direction d;
-    if (dir == "left")
-        d = WLR_DIRECTION_LEFT;
-    else if (dir == "right")
-        d = WLR_DIRECTION_RIGHT;
-    else if (dir == "up")
-        d = WLR_DIRECTION_UP;
-    else if (dir == "down")
-        d = WLR_DIRECTION_DOWN;
-    else
+    const auto d = utils::directionFromString(std::string(dir));
+    if (!d)
         return std::nullopt;
-    return std::make_pair(fingers, d);
+    return std::make_pair(fingers, *d);
 }
 
 // clang-format off
@@ -2108,7 +2101,7 @@ MuWM::initLuaBindings()
     static Group rootGroup, configGroup, borderGroup, keyboardGroup, mouseGroup,
         touchpadGroup, gapsGroup, layoutGroup, cursorGroup, dimGroup,
         opacityGroup, gesturesGroup, animationGroup, animMoveGroup, shadowGroup,
-        animOpenGroup, animCloseGroup, animWorkspaceGroup, blurGroup;
+        animOpenGroup, animCloseGroup, animWorkspaceGroup, blurGroup, ipcGroup;
 
     registerHandle<WindowKind>(m_lua);
     registerHandle<WorkspaceKind>(m_lua);
@@ -2129,6 +2122,13 @@ MuWM::initLuaBindings()
 
     auto &kb = m_config.keyboard;
     auto &bd = m_config.border;
+
+    // lua ---@class mu.config.ipc
+    ipcGroup.fields = {
+        // lua ---@field socket? string Path to the IPC socket. If empty, no
+        // socket is created.
+        stringField("socket", &m_config.ipc.socket, MuWM::ChangeIPC),
+    };
 
     // lua ---@class mu.config.cursor
     cursorGroup.fields = {
@@ -2448,6 +2448,9 @@ MuWM::initLuaBindings()
 
         // lua ---@field blur mu.config.blur Window blur options.
         subField("blur", &blurGroup),
+
+        // lua ---@field ipc mu.config.ipc IPC options.
+        subField("ipc", &ipcGroup),
 
         // lua ---@field opacity mu.config.opacity Opacity options.
         subField("opacity", &opacityGroup),
