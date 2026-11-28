@@ -114,7 +114,7 @@ struct Command
 
     std::string name;
     argparse::ArgumentParser parser;
-    ArgsFn makeArgs;                          // empty: no args
+    ArgsFn makeArgs;                           // empty: no args
     argparse::ArgumentParser *group = nullptr; // nullptr: top-level command
 };
 
@@ -140,6 +140,7 @@ main(int argc, char **argv)
     commands.emplace_back("ping", "Ping the compositor, expect a pong reply");
     commands.emplace_back("version", "Get the compositor version");
     commands.emplace_back("quit", "Ask the compositor to exit");
+    commands.emplace_back("windows", "List all windows and their properties");
 
     auto &focus = commands.emplace_back("window.focus",
                                         "Focus the window in a direction",

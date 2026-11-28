@@ -314,4 +314,40 @@ IPC::registerCommands()
         m_wm->focus(*d);
         return IPCReply{true, nullptr, ""};
     });
+
+    registerCommand("windows", [this](const json &)
+    {
+        json out = json::array();
+        for (const auto &w : m_wm->allToplevels())
+        {
+            out.push_back({
+                {"id", w->id},
+                {"floating", w->floating},
+                {"fullscreen", w->fullscreen},
+                {"sticky", w->sticky},
+                {"focused", w == m_wm->focusedToplevel()},
+                {"title", w->title()},
+                {"appId", w->appId()},
+                {"dialog", w->isDialog()},
+                {"modal", w->isModal()},
+                {"hasModalChild", w->hasModalChild()},
+                {"fixedSize", w->isFixedSize()},
+                {"geometry",
+                 {{"x", w->slot.x},
+                  {"y", w->slot.y},
+                  {"width", w->slot.width},
+                  {"height", w->slot.height}}},
+                {"workspace", w->workspace ? w->workspace->name : ""},
+                {"sizeLimits",
+                 {{"minWidth", w->limits.minW},
+                  {"minHeight", w->limits.minH},
+                  {"maxWidth", w->limits.maxW},
+                  {"maxHeight", w->limits.maxH}}},
+                {"output", m_wm->focusedOutput()
+                               ? m_wm->focusedOutput()->output->name
+                               : ""},
+            });
+        }
+        return IPCReply{true, out, ""};
+    });
 }
