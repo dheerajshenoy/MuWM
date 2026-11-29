@@ -163,6 +163,8 @@ Toplevel::onCommit(void *)
 void
 Toplevel::onRequestFullscreen(void *)
 {
+    wlr_log(WLR_INFO, "request_fullscreen from client: %d",
+            xsurface ? xsurface->fullscreen : xdg->requested.fullscreen);
     wm->setFullscreen(this, xsurface ? xsurface->fullscreen
                                      : xdg->requested.fullscreen);
     // The client waits for a configure answering its request, even if we

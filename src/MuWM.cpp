@@ -2782,6 +2782,7 @@ MuWM::setFullscreen(Toplevel *toplevel, bool fullscreen)
     if (!toplevel || toplevel->fullscreen == fullscreen)
         return;
 
+    wlr_log(WLR_INFO, "setFullscreen(%s, %d)", toplevel->title(), fullscreen);
     toplevel->fullscreen = fullscreen;
     toplevel->setFullscreen(fullscreen); // tells the client (once initialized)
     toplevel->updateOpacity();

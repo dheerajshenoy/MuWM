@@ -141,6 +141,8 @@ main(int argc, char **argv)
     commands.emplace_back("version", "Get the compositor version");
     commands.emplace_back("quit", "Ask the compositor to exit");
     commands.emplace_back("windows", "List all windows and their properties");
+    commands.emplace_back("outputs", "List all outputs and their properties");
+    commands.emplace_back("workspaces", "List all workspaces and their properties");
 
     auto &focus = commands.emplace_back("window.focus",
                                         "Focus the window in a direction",
@@ -149,6 +151,12 @@ main(int argc, char **argv)
     focus.parser.add_argument("direction")
         .help("left, right, up, down")
         .choices("left", "right", "up", "down");
+
+    commands.emplace_back("window.close", "Close the focused window");
+    commands.emplace_back("window.fullscreen",
+                          "Toggle fullscreen on the focused window");
+    commands.emplace_back("window.floating",
+                          "Toggle floating on the focused window");
 
     for (Command &cmd : commands)
         (cmd.group ? *cmd.group : parser).add_subparser(cmd.parser);

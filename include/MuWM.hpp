@@ -125,19 +125,26 @@ public:
     void moveToOutput(wlr_direction dir);
     void moveToOutput(Toplevel *t, Output *out);
 
-    // What the Lua API needs to find and change things by handle.
+    wlr_output_layout *outputLayout() const
+    {
+        return m_layout;
+    }
+
     wl_event_loop *eventLoop() const
     {
         return wl_display_get_event_loop(m_display);
     }
+
     Output *focusedOutput() const
     {
         return m_focusedOutput;
     }
+
     const std::vector<Output *> &outputs() const
     {
         return m_outputs;
     }
+
     std::vector<Toplevel *> allToplevels() const;
     WorkspaceInfo workspaceInfo(const Workspace *ws) const;
     OutputInfo outputInfo(const Output *out) const;

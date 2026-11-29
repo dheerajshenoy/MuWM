@@ -298,6 +298,8 @@ IPC::registerCommands()
     registerCommand("version", [](const json &)
     { return IPCReply{true, std::string(PROJECT_VERSION), ""}; });
 
+    // window commands
+
     registerCommand("window.focus", [this](const json &args)
     {
         if (!args.is_object() || !args.contains("direction")
@@ -312,6 +314,24 @@ IPC::registerCommands()
             return IPCReply{false, nullptr, "invalid direction: " + dir};
 
         m_wm->focus(*d);
+        return IPCReply{true, nullptr, ""};
+    });
+
+    registerCommand("window.close", [this](const json &)
+    {
+        m_wm->close();
+        return IPCReply{true, nullptr, ""};
+    });
+
+    registerCommand("window.fullscreen", [this](const json &)
+    {
+        m_wm->toggleFullscreen();
+        return IPCReply{true, nullptr, ""};
+    });
+
+    registerCommand("window.floating", [this](const json &)
+    {
+        m_wm->toggleFloating();
         return IPCReply{true, nullptr, ""};
     });
 
@@ -346,6 +366,51 @@ IPC::registerCommands()
                 {"output", m_wm->focusedOutput()
                                ? m_wm->focusedOutput()->output->name
                                : ""},
+            });
+        }
+        return IPCReply{true, out, ""};
+    });
+
+    registerCommand("outputs", [this](const json &)
+    {
+        json out = json::array();
+        for (const auto &output : m_wm->outputs())
+        {
+            wlr_output *wlo = output->output;
+            const struct wlr_output_layout_output *layoutOutput
+                = wlr_output_layout_get(m_wm->outputLayout(), wlo);
+            out.push_back({
+                {"name", wlo->name},
+                {"focused", output == m_wm->focusedOutput()},
+                {"geometry",
+                 {{"x", layoutOutput->x},
+                  {"y", layoutOutput->y},
+                  {"width", wlo->phys_width},
+                  {"height", wlo->phys_height}}},
+                {"mode",
+                 {{"width", wlo->current_mode->width},
+                  {"height", wlo->current_mode->height},
+                  {"refresh", wlo->current_mode->refresh}}},
+                {"scale", wlo->scale},
+                {"enabled", wlo->enabled},
+                {"make", wlo->make},
+                {"model", wlo->model},
+            });
+        }
+        return IPCReply{true, out, ""};
+    });
+
+    registerCommand("workspaces", [this](const json &)
+    {
+        json out = json::array();
+        for (const auto &ws : m_wm->focusedOutput()->workspaces)
+        {
+            out.push_back({
+                {"id", ws->id},
+                {"name", ws->name},
+                {"focused", ws == m_wm->currentWorkspace()},
+                {"output", ws->output ? ws->output->output->name : ""},
+                {"master_ratio", ws->masterRatio},
             });
         }
         return IPCReply{true, out, ""};
