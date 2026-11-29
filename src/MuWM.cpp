@@ -1325,13 +1325,18 @@ MuWM::focusToplevel(Toplevel *t, bool raise)
     ws->focusHistory.push_back(t);
 
     // Focusing another window would hide it behind the fullscreen one.
+    // A dialog is meant to sit above its fullscreen parent, so it is exempt.
     const bool otherFullscreen
-        = std::ranges::any_of(ws->toplevels, [t](const Toplevel *o)
+        = !t->isDialog()
+          && std::ranges::any_of(ws->toplevels, [t](const Toplevel *o)
     { return o != t && o->fullscreen; });
+
     if (otherFullscreen)
+    {
         for (Toplevel *other : std::vector<Toplevel *>(ws->toplevels))
             if (other != t && other->fullscreen)
                 setFullscreen(other, false);
+    }
 
     if (raise)
         wlr_scene_node_raise_to_top(&t->tree->node);
@@ -1393,9 +1398,13 @@ MuWM::addToplevel(Toplevel *t)
     updateWorkspaceHidden(t->workspace);
 
     // A new window leaves any fullscreen window behind it, so lay out first.
-    for (Toplevel *other : std::vector<Toplevel *>(toplevels))
-        if (other != t && other->fullscreen)
-            setFullscreen(other, false);
+    // A dialog is meant to sit above its fullscreen parent, so it is exempt.
+    if (!t->isDialog())
+    {
+        for (Toplevel *other : std::vector<Toplevel *>(toplevels))
+            if (other != t && other->fullscreen)
+                setFullscreen(other, false);
+    }
 
     arrange(t->workspace);
     focusToplevel(t);
@@ -1520,8 +1529,7 @@ MuWM::arrange(Workspace *ws)
         // wlr_scene_node_set_position(&t->tree->node, x, y);
         t->setSize(w, h);
         t->setBordersVisible(borders);
-        if (borders)
-            t->fitBorders();
+        t->fitBorders(); // also sizes dim/blur when the borders are hidden
     };
 
     // A fullscreen window gets the whole output (bars included) and nothing
@@ -1537,6 +1545,16 @@ MuWM::arrange(Workspace *ws)
         place(t, full.x + bw, full.y + bw, full.width - 2 * bw,
               full.height - 2 * bw, bw > 0, m_config.animation.enabled);
         wlr_scene_node_raise_to_top(&t->tree->node);
+
+        // Dialogs stay visible above the fullscreen window.
+        for (Toplevel *d : toplevels)
+        {
+            if (d != t && d->floating && d->isDialog())
+            {
+                placeFloating(d);
+                wlr_scene_node_raise_to_top(&d->tree->node);
+            }
+        }
         return;
     }
 
