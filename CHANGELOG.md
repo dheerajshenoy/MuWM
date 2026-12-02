@@ -63,6 +63,7 @@
 - Sticky windows (`window.sticky`) follow workspace switches on their output.
 - The xdg-system-bell protocol plays the bell with `pw-play`. A bell from a
   window on a hidden workspace marks that workspace urgent.
+- Dropping a drag-and-drop onto a window now focuses that window.
 
 ### Input
 - Mice get acceleration, left-handed and rotation settings. Touchpads get

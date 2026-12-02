@@ -1833,10 +1833,15 @@ MuWM::onCursorButton(void *data)
         }
     }
 
+    // The drag grab is gone once the release is forwarded, so check now.
+    const bool wasDragging = m_seat->drag != nullptr;
+
     wlr_seat_pointer_notify_button(m_seat, ev->time_msec, ev->button,
                                    ev->state);
 
-    if (ev->state == WL_POINTER_BUTTON_STATE_PRESSED)
+    // Focus on press, and also when a drag-and-drop ends on a window.
+    if (ev->state == WL_POINTER_BUTTON_STATE_PRESSED
+        || (wasDragging && ev->state == WL_POINTER_BUTTON_STATE_RELEASED))
     {
         wlr_surface *surface = nullptr;
         double sx, sy;
