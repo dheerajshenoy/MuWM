@@ -410,7 +410,9 @@ IPC::registerCommands()
                 {"name", ws->name},
                 {"focused", ws == m_wm->currentWorkspace()},
                 {"output", ws->output ? ws->output->output->name : ""},
-                {"master_ratio", ws->masterRatio},
+                {"master_ratio", ws->masterRatio >= 0.0f
+                                     ? ws->masterRatio
+                                     : m_wm->config().layout.master_ratio},
             });
         }
         return IPCReply{true, out, ""};
