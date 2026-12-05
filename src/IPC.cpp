@@ -352,6 +352,7 @@ IPC::registerCommands()
                 {"modal", w->isModal()},
                 {"hasModalChild", w->hasModalChild()},
                 {"fixedSize", w->isFixedSize()},
+                {"xwayland", w->xsurface != nullptr},
                 {"geometry",
                  {{"x", w->slot.x},
                   {"y", w->slot.y},

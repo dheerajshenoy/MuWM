@@ -41,6 +41,8 @@
 - `muwmctl` is a command-line client for the socket (`muwmctl ping`, or
   `-s` to pick another socket). It prints the reply's data and exits non-zero
   on errors.
+- `muwmctl windows` reports an `xwayland` boolean for each window, true for
+  X11 windows.
 
 ### Lua configuration
 - `mu.gesture("swipe3+left", action)` binds touchpad swipes. A swipe runs its
