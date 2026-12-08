@@ -58,6 +58,7 @@ public:
                const std::vector<std::string> &args = {});
     void focus(wlr_surface *surface);
     void clear_focus();
+    void cycle_focus(int direction);
     void kill_focused();
 
 private:

@@ -9,14 +9,15 @@
 - Frame handling: outputs commit the scene and send frame-done events.
 - `wl_subcompositor` and `wl_data_device_manager` globals.
 - `kitty` is launched on startup.
-- Workspaces: four per output, switched with Alt+1 to Alt+4. Focus is remembered
+- Workspaces: four per output, switched with Super+1 to Super+4. Focus is remembered
   per workspace, and windows move to another output if theirs is removed.
 - Keyboard input: a `wlr_seat`, per-device `Keyboard` objects with an xkb
   keymap and key repeat, and key and modifier forwarding.
 - Newly mapped windows are activated and given keyboard focus.
 - `TODO.md` roadmap.
-- Keybinding manager with Alt+Return (terminal), Alt+Shift+Q (close window),
-  Alt+Shift+E (quit) and Alt+1 to Alt+4 (switch workspace).
+- Keybinding manager with Super+Return (terminal), Super+Shift+Q (close window),
+  Super+Shift+E (quit), Super+J / Super+K (cycle focus) and Super+1 to Super+4
+  (switch workspace).
 - Pointer input: a `Mouse` object with cursor movement, buttons, scrolling and
   client cursor images.
 - Click to focus, which raises and activates the window.

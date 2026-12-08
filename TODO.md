@@ -16,7 +16,7 @@ finishing sections 1-4 should cover most of them.
 
 - [x] `wlr_seat` and the backend's `new_input` event
 - [x] Keyboard: xkb keymap, repeat info, key and modifier forwarding
-- [ ] Compositor keybindings: quit, spawn terminal, close window, cycle focus
+- [x] Compositor keybindings: quit, spawn terminal, close window, cycle focus
 - [x] Pointer: `wlr_cursor`, xcursor manager, motion, button, axis, frame
 - [x] Hit testing with `wlr_scene_node_at`
 - [x] Focus: keyboard enter, activated state, raise to top

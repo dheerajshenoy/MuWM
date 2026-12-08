@@ -307,13 +307,16 @@ MuWM::current_output()
 void
 MuWM::setup_keybindings()
 {
-    constexpr uint32_t mod   = WLR_MODIFIER_ALT;
+    constexpr uint32_t mod   = WLR_MODIFIER_LOGO;
     constexpr uint32_t shift = WLR_MODIFIER_SHIFT;
 
     m_keybindings.add(mod, XKB_KEY_Return, [this] { spawn("kitty"); });
     m_keybindings.add(mod | shift, XKB_KEY_e,
                       [this] { wl_display_terminate(m_display); });
     m_keybindings.add(mod | shift, XKB_KEY_q, [this] { kill_focused(); });
+
+    m_keybindings.add(mod, XKB_KEY_j, [this] { cycle_focus(1); });
+    m_keybindings.add(mod, XKB_KEY_k, [this] { cycle_focus(-1); });
 
     for (int i = 0; i < 4; ++i)
     {
@@ -335,4 +338,25 @@ MuWM::kill_focused()
             wlr_xdg_toplevel_send_close(toplevel);
         }
     }
+}
+
+void
+MuWM::cycle_focus(int step)
+{
+    Output *o = current_output();
+    if (!o)
+        return;
+
+    Workspace &ws   = o->workspaces[o->active];
+    const int count = static_cast<int>(ws.toplevels.size());
+    if (count == 0)
+        return;
+
+    const auto it     = std::ranges::find(ws.toplevels, ws.focused);
+    const int current = it == ws.toplevels.end()
+                            ? 0
+                            : static_cast<int>(it - ws.toplevels.begin());
+
+    Toplevel *next = ws.toplevels[(current + step + count) % count];
+    focus(next->xdg_toplevel->base->surface);
 }
