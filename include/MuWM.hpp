@@ -7,6 +7,7 @@
 #include <memory>
 #include <vector>
 
+struct Popup;
 struct Keyboard;
 struct Mouse;
 struct Toplevel;
@@ -49,6 +50,7 @@ public:
     void remove_output(Output *output);
     void remove_toplevel(Toplevel *toplevel);
     void remove_keyboard(Keyboard *keyboard);
+    void remove_popup(Popup *popup);
     Output *current_output();
 
     std::vector<std::unique_ptr<Output>> &outputs()
@@ -74,6 +76,7 @@ private:
     void on_request_set_selection(wlr_seat_request_set_selection_event *event);
     void on_request_set_primary_selection(
         wlr_seat_request_set_primary_selection_event *event);
+    void on_new_popup(wlr_xdg_popup *popup);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -82,6 +85,7 @@ private:
     Listener<MuWM, wlr_seat_request_set_selection_event> m_selection_listener;
     Listener<MuWM, wlr_seat_request_set_primary_selection_event>
         m_primary_selection_listener;
+    Listener<MuWM, wlr_xdg_popup> m_new_popup_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -101,6 +105,7 @@ private:
     std::vector<std::unique_ptr<Output>> m_outputs;
     std::vector<std::unique_ptr<Toplevel>> m_toplevels;
     std::vector<std::unique_ptr<Keyboard>> m_keyboards;
+    std::vector<std::unique_ptr<Popup>> m_popups;
 
     KeybindingManager m_keybindings;
 };

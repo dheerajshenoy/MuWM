@@ -15,6 +15,7 @@
   keymap and key repeat, and key and modifier forwarding.
 - Newly mapped windows are activated and given keyboard focus.
 - `TODO.md` roadmap.
+- Popup support (menus, dropdowns and tooltips), kept within the output.
 - Clipboard and primary selection support.
 - Outputs apply backend state requests, so the nested window can be resized.
 - Keybinding manager with Super+Return (terminal), Super+Shift+Q (close window),

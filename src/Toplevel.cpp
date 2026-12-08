@@ -8,6 +8,8 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
     tree
         = wlr_scene_xdg_surface_create(&muwm.scene()->tree, xdg_toplevel->base);
 
+    xdg_toplevel->base->data = tree;
+
     commit.connect(&xdg_toplevel->base->surface->events.commit, this,
                    &Toplevel::on_commit);
 

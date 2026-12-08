@@ -20,6 +20,7 @@ add_executable(${PROJECT_NAME}
     src/Keyboard.cpp
     src/Mouse.cpp
     src/KeybindingManager.cpp
+    src/Popup.cpp
 )
 
 pkg_get_variable(WP_DIR wayland-protocols pkgdatadir)

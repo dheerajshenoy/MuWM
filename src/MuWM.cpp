@@ -3,6 +3,7 @@
 #include "Keyboard.hpp"
 #include "Mouse.hpp"
 #include "Output.hpp"
+#include "Popup.hpp"
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
 
@@ -22,6 +23,7 @@ MuWM::~MuWM()
     m_new_input_listener.disconnect();
     m_selection_listener.disconnect();
     m_primary_selection_listener.disconnect();
+    m_new_popup_listener.disconnect();
 
     m_mouse.reset();
     // init() may have failed part way, so anything here can be null
@@ -146,6 +148,9 @@ MuWM::init()
     m_new_xdg_toplevel_listener.connect(&m_xdg_shell->events.new_toplevel, this,
                                         &MuWM::on_new_xdg_toplevel);
 
+    m_new_popup_listener.connect(&m_xdg_shell->events.new_popup, this,
+                                 &MuWM::on_new_popup);
+
     m_seat = wlr_seat_create(m_display, "seat0");
     if (!m_seat)
     {
@@ -207,6 +212,13 @@ MuWM::remove_output(Output *output)
 {
     std::erase_if(m_outputs,
                   [output](const auto &o) { return o.get() == output; });
+}
+
+void
+MuWM::remove_popup(Popup *popup)
+{
+    std::erase_if(m_popups,
+                  [popup](const auto &p) { return p.get() == popup; });
 }
 
 void
@@ -415,4 +427,10 @@ MuWM::on_request_set_primary_selection(
     wlr_seat_request_set_primary_selection_event *event)
 {
     wlr_seat_set_primary_selection(m_seat, event->source, event->serial);
+}
+
+void
+MuWM::on_new_popup(wlr_xdg_popup *popup)
+{
+    m_popups.push_back(std::make_unique<Popup>(*this, popup));
 }
