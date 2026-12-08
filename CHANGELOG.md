@@ -15,6 +15,8 @@
   keymap and key repeat, and key and modifier forwarding.
 - Newly mapped windows are activated and given keyboard focus.
 - `TODO.md` roadmap.
+- Keybinding manager with Alt+Return (terminal), Alt+Shift+Q (close window),
+  Alt+Shift+E (quit) and Alt+1 to Alt+4 (switch workspace).
 - Pointer input: a `Mouse` object with cursor movement, buttons, scrolling and
   client cursor images.
 - Click to focus, which raises and activates the window.

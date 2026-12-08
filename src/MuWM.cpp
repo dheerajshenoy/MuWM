@@ -138,6 +138,8 @@ MuWM::init()
 
     spawn("kitty");
 
+    setup_keybindings();
+
     // Nothing should be done after this point, as wl_display_run() will block
     if (!wlr_backend_start(m_backend))
     {
@@ -300,4 +302,37 @@ MuWM::current_output()
             return o.get();
 
     return m_outputs.empty() ? nullptr : m_outputs.front().get();
+}
+
+void
+MuWM::setup_keybindings()
+{
+    constexpr uint32_t mod   = WLR_MODIFIER_ALT;
+    constexpr uint32_t shift = WLR_MODIFIER_SHIFT;
+
+    m_keybindings.add(mod, XKB_KEY_Return, [this] { spawn("kitty"); });
+    m_keybindings.add(mod | shift, XKB_KEY_e,
+                      [this] { wl_display_terminate(m_display); });
+    m_keybindings.add(mod | shift, XKB_KEY_q, [this] { kill_focused(); });
+
+    for (int i = 0; i < 4; ++i)
+    {
+        m_keybindings.add(mod, XKB_KEY_1 + i, [this, i]
+        {
+            if (Output *o = current_output())
+                o->show(i);
+        });
+    }
+}
+
+void
+MuWM::kill_focused()
+{
+    if (wlr_surface *surface = m_seat->keyboard_state.focused_surface)
+    {
+        if (auto *toplevel = wlr_xdg_toplevel_try_from_wlr_surface(surface))
+        {
+            wlr_xdg_toplevel_send_close(toplevel);
+        }
+    }
 }

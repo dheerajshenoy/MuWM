@@ -26,18 +26,15 @@ Keyboard::Keyboard(MuWM &muwm, wlr_input_device *device)
 void
 Keyboard::on_key(wlr_keyboard_key_event *event)
 {
-    const xkb_keycode_t code = event->keycode + 8;
-    const xkb_keysym_t *syms;
-    const int n
-        = xkb_keymap_key_get_syms_by_level(keyboard->keymap, code, 0, 0, &syms);
+    const xkb_keysym_t *syms{nullptr};
+    const int n = xkb_keymap_key_get_syms_by_level(
+        keyboard->keymap, event->keycode + 8, 0, 0, &syms);
 
-    if (event->state == WL_KEYBOARD_KEY_STATE_PRESSED
-        && (wlr_keyboard_get_modifiers(keyboard) & WLR_MODIFIER_ALT) && n > 0
-        && syms[0] >= XKB_KEY_1 && syms[0] <= XKB_KEY_4)
+    if (event->state == WL_KEYBOARD_KEY_STATE_PRESSED && n > 0
+        && muwm.keybindings().handle(wlr_keyboard_get_modifiers(keyboard),
+                                     syms[0]))
     {
-        if (Output *o = muwm.current_output())
-            o->show(syms[0] - XKB_KEY_1);
-        return; // don't pass it to the window
+        return;
     }
 
     wlr_seat_set_keyboard(muwm.seat(), keyboard);

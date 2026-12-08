@@ -1,5 +1,6 @@
 #pragma once
 
+#include "KeybindingManager.hpp"
 #include "Listener.hpp"
 #include "wlroots.hpp"
 
@@ -20,6 +21,11 @@ public:
     wlr_output_layout *output_layout() const
     {
         return m_output_layout;
+    }
+
+    const KeybindingManager &keybindings() const
+    {
+        return m_keybindings;
     }
 
     wlr_seat *seat() const
@@ -47,13 +53,16 @@ public:
         return m_outputs;
     }
 
+    // Interactive commands
+    bool spawn(const std::string &command,
+               const std::vector<std::string> &args = {});
     void focus(wlr_surface *surface);
     void clear_focus();
+    void kill_focused();
 
 private:
     void init();
-    bool spawn(const std::string &command,
-               const std::vector<std::string> &args = {});
+    void setup_keybindings();
 
     // slots
     void on_new_output(wlr_output *output);
@@ -83,4 +92,6 @@ private:
     std::vector<std::unique_ptr<Output>> m_outputs;
     std::vector<std::unique_ptr<Toplevel>> m_toplevels;
     std::vector<std::unique_ptr<Keyboard>> m_keyboards;
+
+    KeybindingManager m_keybindings;
 };
