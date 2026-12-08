@@ -1,5 +1,6 @@
 #pragma once
 
+#include "LayoutType.hpp"
 #include "wlroots.hpp"
 
 #include <vector>
@@ -12,8 +13,13 @@ struct Workspace
     wlr_scene_tree *tree{nullptr};
     std::vector<Toplevel *> toplevels;
     Toplevel *focused{nullptr};
+    LayoutType layout{LayoutType::Monocle};
+    Output *output{nullptr};
 
     void add(Toplevel &);
     void remove(Toplevel &);
     void set_enabled(bool enabled);
+    void arrange();
+    void arrange_master_stack();
+    void arrange_monocle();
 };

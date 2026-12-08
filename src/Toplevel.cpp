@@ -70,6 +70,7 @@ Toplevel::on_map(void *data)
         muwm.focus(xdg_toplevel->base->surface);
     else if (workspace)
         workspace->focused = this;
+    workspace->arrange();
 }
 
 void
@@ -99,6 +100,8 @@ Toplevel::on_unmap(void *)
         muwm.focus(ws->focused->xdg_toplevel->base->surface);
     else
         muwm.clear_focus();
+
+    ws->arrange();
 }
 
 void
@@ -136,9 +139,46 @@ Toplevel::set_fullscreen(bool fullscreen)
 }
 
 void
+Toplevel::set_floating(bool f)
+{
+    if (!workspace || floating == f)
+        return;
+
+    // if (xdg_toplevel->scheduled.maximized ||
+    // xdg_toplevel->scheduled.fullscreen)
+    //     return;
+
+    floating = f;
+
+    if (floating)
+    {
+        if (!float_box)
+        {
+            int width, height;
+            wlr_output_effective_resolution(workspace->output->output, &width,
+                                            &height);
+            const int w = width * 3 / 5, h = height * 3 / 5;
+            float_box = wlr_box{(width - w) / 2, (height - h) / 2, w, h};
+        }
+
+        wlr_scene_node_set_position(&tree->node, float_box->x, float_box->y);
+        wlr_xdg_toplevel_set_size(xdg_toplevel, float_box->width,
+                                  float_box->height);
+        muwm.raise(*this);
+    }
+    else
+    {
+        const wlr_box &geo = xdg_toplevel->base->geometry;
+        float_box = wlr_box{tree->node.x, tree->node.y, geo.width, geo.height};
+    }
+
+    workspace->arrange();
+}
+
+void
 Toplevel::update_geometry()
 {
-    Output *output = muwm.output_of(workspace);
+    Output *output = workspace->output;
     if (!output)
         return;
 

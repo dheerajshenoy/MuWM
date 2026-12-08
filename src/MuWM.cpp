@@ -413,11 +413,19 @@ MuWM::setup_keybindings()
             if (Toplevel *t = toplevel_for(s))
                 t->set_fullscreen(!t->xdg_toplevel->scheduled.fullscreen);
     });
+
     m_keybindings.add(mod, XKB_KEY_m, [this]
     {
         if (wlr_surface *s = m_seat->keyboard_state.focused_surface)
             if (Toplevel *t = toplevel_for(s))
                 t->set_maximized(!t->xdg_toplevel->scheduled.maximized);
+    });
+
+    m_keybindings.add(mod, XKB_KEY_t, [this]
+    {
+        if (wlr_surface *s = m_seat->keyboard_state.focused_surface)
+            if (Toplevel *t = toplevel_for(s))
+                t->set_floating(!t->floating);
     });
 
     for (int i = 0; i < 4; ++i)
@@ -432,7 +440,7 @@ MuWM::setup_keybindings()
         {
             if (wlr_surface *s = m_seat->keyboard_state.focused_surface)
                 if (Toplevel *t = toplevel_for(s))
-                    if (Output *o = output_of(t->workspace))
+                    if (Output *o = t->workspace->output)
                         o->move_to_workspace(*t, i);
         });
     }
@@ -504,16 +512,6 @@ MuWM::toplevel_for(wlr_surface *surface)
     for (auto &t : m_toplevels)
         if (t->xdg_toplevel->base->surface == surface)
             return t.get();
-    return nullptr;
-}
-
-Output *
-MuWM::output_of(const Workspace *workspace)
-{
-    for (auto &o : m_outputs)
-        for (const Workspace &ws : o->workspaces)
-            if (&ws == workspace)
-                return o.get();
     return nullptr;
 }
 

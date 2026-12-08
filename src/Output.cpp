@@ -55,6 +55,7 @@ Output::init()
         workspaces[i].tree = wlr_scene_tree_create(&muwm->scene()->tree);
         wlr_scene_node_set_position(&workspaces[i].tree->node, layout_output->x,
                                     layout_output->y);
+        workspaces[i].output = this;
         workspaces[i].set_enabled(i == active);
     }
 

@@ -11,13 +11,14 @@ struct Workspace;
 struct Toplevel
 {
     MuWM &muwm;
-    wlr_xdg_toplevel *xdg_toplevel;
-    wlr_scene_tree *tree;
+    wlr_xdg_toplevel *xdg_toplevel{nullptr};
+    wlr_scene_tree *tree{nullptr};
     Workspace *workspace{nullptr};
     Listener<Toplevel> map, unmap, destroy, commit;
     Listener<Toplevel> request_move;
     Listener<Toplevel, wlr_xdg_toplevel_resize_event> request_resize;
 
+    bool floating{false};
     Toplevel *parent(); // nullptr if this isn't a child window
 
     void on_request_move(void *);
@@ -29,12 +30,15 @@ struct Toplevel
     void on_request_maximize(void *);
     void on_request_fullscreen(void *);
     void on_request_minimize(void *);
+
     void set_maximized(bool maximized);
     void set_fullscreen(bool fullscreen);
+    void set_floating(bool floating);
     void update_geometry(); // fill the output or restore, based on the above
 
     Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel);
 
-    std::optional<wlr_box> saved; // set while maximized or fullscreen
+    std::optional<wlr_box> saved;     // set while maximized or fullscreen
+    std::optional<wlr_box> float_box; // last floating position and size
     Listener<Toplevel> request_maximize, request_fullscreen, request_minimize;
 };
