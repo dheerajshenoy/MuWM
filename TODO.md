@@ -21,7 +21,7 @@ finishing sections 1-4 should cover most of them.
 - [x] Hit testing with `wlr_scene_node_at`
 - [x] Focus: keyboard enter, activated state, raise to top
 - [x] Client cursor requests (`request_set_cursor`)
-- [ ] Clipboard and primary selection (`request_set_selection`)
+- [x] Clipboard and primary selection (`request_set_selection`)
 
 ## 2. Core window management (xdg-shell)
 
@@ -48,7 +48,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] `xdg-decoration` (server or client side decorations)
 - [ ] `viewporter` and `fractional-scale`
 - [ ] `xdg-output`
-- [ ] `primary-selection`
+- [x] `primary-selection`
 - [ ] `cursor-shape`
 - [ ] `xdg-activation`
 - [ ] `pointer-constraints` and `relative-pointer` (games)
@@ -76,5 +76,5 @@ finishing sections 1-4 should cover most of them.
 
 - [ ] Clean shutdown on `SIGINT` / `SIGTERM`
 - [ ] Handle GPU reset (`renderer.events.lost`)
-- [ ] Logging via `wlr_log_init`
+- [x] Logging via `wlr_log_init`
 - [ ] Configuration file

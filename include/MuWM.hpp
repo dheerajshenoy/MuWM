@@ -71,11 +71,17 @@ private:
     void on_new_output(wlr_output *output);
     void on_new_xdg_toplevel(wlr_xdg_toplevel *xdg_toplevel);
     void on_new_input_device(wlr_input_device *seat);
+    void on_request_set_selection(wlr_seat_request_set_selection_event *event);
+    void on_request_set_primary_selection(
+        wlr_seat_request_set_primary_selection_event *event);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
     Listener<MuWM, wlr_xdg_toplevel> m_new_xdg_toplevel_listener;
     Listener<MuWM, wlr_input_device> m_new_input_listener;
+    Listener<MuWM, wlr_seat_request_set_selection_event> m_selection_listener;
+    Listener<MuWM, wlr_seat_request_set_primary_selection_event>
+        m_primary_selection_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};

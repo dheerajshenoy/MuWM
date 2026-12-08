@@ -20,6 +20,8 @@ MuWM::~MuWM()
     m_new_output_listener.disconnect();
     m_new_xdg_toplevel_listener.disconnect();
     m_new_input_listener.disconnect();
+    m_selection_listener.disconnect();
+    m_primary_selection_listener.disconnect();
 
     m_mouse.reset();
     // init() may have failed part way, so anything here can be null
@@ -153,6 +155,14 @@ MuWM::init()
 
     m_new_input_listener.connect(&m_backend->events.new_input, this,
                                  &MuWM::on_new_input_device);
+
+    wlr_primary_selection_v1_device_manager_create(m_display);
+
+    m_selection_listener.connect(&m_seat->events.request_set_selection, this,
+                                 &MuWM::on_request_set_selection);
+    m_primary_selection_listener.connect(
+        &m_seat->events.request_set_primary_selection, this,
+        &MuWM::on_request_set_primary_selection);
 
     m_mouse = std::make_unique<Mouse>(*this);
 
@@ -392,4 +402,17 @@ MuWM::cycle_focus(int step)
 
     Toplevel *next = ws.toplevels[(current + step + count) % count];
     focus(next->xdg_toplevel->base->surface);
+}
+
+void
+MuWM::on_request_set_selection(wlr_seat_request_set_selection_event *event)
+{
+    wlr_seat_set_selection(m_seat, event->source, event->serial);
+}
+
+void
+MuWM::on_request_set_primary_selection(
+    wlr_seat_request_set_primary_selection_event *event)
+{
+    wlr_seat_set_primary_selection(m_seat, event->source, event->serial);
 }
