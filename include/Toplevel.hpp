@@ -18,6 +18,8 @@ struct Toplevel
     Listener<Toplevel> request_move;
     Listener<Toplevel, wlr_xdg_toplevel_resize_event> request_resize;
 
+    Toplevel *parent(); // nullptr if this isn't a child window
+
     void on_request_move(void *);
     void on_request_resize(wlr_xdg_toplevel_resize_event *event);
     void on_commit(void *data);

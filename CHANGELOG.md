@@ -15,6 +15,8 @@
   keymap and key repeat, and key and modifier forwarding.
 - Newly mapped windows are activated and given keyboard focus.
 - `TODO.md` roadmap.
+- Dialogs and child windows open centred on their parent's workspace, stay above
+  it and return focus to it when closed.
 - Maximize and fullscreen requests, with Super+F to toggle fullscreen. Minimize
   requests are acknowledged but not supported.
 - Interactive move and resize, from client requests or with Super+left drag and

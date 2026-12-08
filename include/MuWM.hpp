@@ -48,6 +48,7 @@ public:
         return m_scene_output_layout;
     }
 
+    void raise(Toplevel &toplevel);
     void remove_output(Output *output);
     void remove_toplevel(Toplevel *toplevel);
     void remove_keyboard(Keyboard *keyboard);

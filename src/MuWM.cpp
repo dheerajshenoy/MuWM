@@ -327,7 +327,7 @@ MuWM::focus(wlr_surface *surface)
                 wlr_xdg_toplevel_set_activated(prev, false);
         }
 
-        wlr_scene_node_raise_to_top(&t->tree->node);
+        raise(*t);
         wlr_xdg_toplevel_set_activated(t->xdg_toplevel, true);
 
         if (wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat))
@@ -475,4 +475,14 @@ MuWM::output_of(const Workspace *workspace)
             if (&ws == workspace)
                 return o.get();
     return nullptr;
+}
+
+void
+MuWM::raise(Toplevel &toplevel)
+{
+    wlr_scene_node_raise_to_top(&toplevel.tree->node);
+
+    for (auto &child : m_toplevels)
+        if (child->xdg_toplevel->parent == toplevel.xdg_toplevel)
+            raise(*child); // dialogs can have their own dialogs
 }

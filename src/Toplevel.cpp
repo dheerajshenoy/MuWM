@@ -45,15 +45,31 @@ Toplevel::on_commit(void *data)
 void
 Toplevel::on_map(void *data)
 {
-    if (Output *o = muwm.current_output())
+    Toplevel *p = parent();
+    if (p && p->workspace)
+    {
+        p->workspace->add(*this);
+
+        const wlr_box &mine   = xdg_toplevel->base->geometry;
+        const wlr_box &theirs = p->xdg_toplevel->base->geometry;
+        wlr_scene_node_set_position(
+            &tree->node, p->tree->node.x + (theirs.width - mine.width) / 2,
+            p->tree->node.y + (theirs.height - mine.height) / 2);
+    }
+    else if (Output *o = muwm.current_output())
+    {
         o->workspaces[o->active].add(*this);
+    }
 
     if (xdg_toplevel->requested.maximized)
         set_maximized(true);
     if (xdg_toplevel->requested.fullscreen)
         set_fullscreen(true);
 
-    muwm.focus(xdg_toplevel->base->surface);
+    if (workspace && workspace->tree->node.enabled)
+        muwm.focus(xdg_toplevel->base->surface);
+    else if (workspace)
+        workspace->focused = this;
 }
 
 void
@@ -67,7 +83,14 @@ Toplevel::on_unmap(void *)
         return;
 
     const bool visible = ws->tree->node.enabled;
+
+    Toplevel *p            = parent();
+    const bool was_focused = ws->focused == this;
+
     ws->remove(*this);
+
+    if (was_focused && p && p->workspace == ws)
+        ws->focused = p;
 
     if (!visible)
         return;
@@ -163,4 +186,11 @@ Toplevel::on_request_minimize(void *)
     // Not supported, but still answer
     if (xdg_toplevel->base->initialized)
         wlr_xdg_surface_schedule_configure(xdg_toplevel->base);
+}
+
+Toplevel *
+Toplevel::parent()
+{
+    wlr_xdg_toplevel *p = xdg_toplevel->parent;
+    return p ? muwm.toplevel_for(p->base->surface) : nullptr;
 }
