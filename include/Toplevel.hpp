@@ -11,7 +11,7 @@ struct Toplevel
     MuWM &muwm;
     wlr_xdg_toplevel *xdg_toplevel;
     wlr_scene_tree *tree;
-    Workspace *workspace;
+    Workspace *workspace{nullptr};
     Listener<Toplevel> map, unmap, destroy, commit;
 
     void on_commit(void *data);

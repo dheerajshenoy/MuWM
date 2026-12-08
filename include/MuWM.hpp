@@ -40,8 +40,15 @@ public:
     void remove_output(Output *output);
     void remove_toplevel(Toplevel *toplevel);
     void remove_keyboard(Keyboard *keyboard);
+    Output *current_output();
+
+    std::vector<std::unique_ptr<Output>> &outputs()
+    {
+        return m_outputs;
+    }
 
     void focus(wlr_surface *surface);
+    void clear_focus();
 
 private:
     void init();

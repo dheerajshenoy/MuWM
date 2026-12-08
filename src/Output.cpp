@@ -36,6 +36,14 @@ Output::Output(MuWM *muwm, wlr_output *output) : muwm(muwm), output(output)
     frame_listener.connect(&output->events.frame, this, &Output::on_frame);
     destroy_listener.connect(&output->events.destroy, this,
                              &Output::on_destroy);
+
+    for (int i = 0; i < workspaces.size(); ++i)
+    {
+        workspaces[i].tree = wlr_scene_tree_create(&muwm->scene()->tree);
+        wlr_scene_node_set_position(&workspaces[i].tree->node, layout_output->x,
+                                    layout_output->y);
+        workspaces[i].set_enabled(i == active);
+    }
 }
 
 void
@@ -49,8 +57,50 @@ Output::on_frame(void *data)
 }
 
 void
-Output::on_destroy(void *data)
+Output::on_destroy(void *)
 {
+    Output *other = nullptr;
+    for (auto &o : muwm->outputs())
+        if (o.get() != this)
+        {
+            other = o.get();
+            break;
+        }
+
+    for (std::size_t i = 0; i < workspaces.size(); ++i)
+    {
+        Workspace &ws = workspaces[i];
+
+        while (!ws.toplevels.empty())
+        {
+            Toplevel *t = ws.toplevels.back();
+            ws.remove(*t);
+
+            if (other)
+                other->workspaces[i].add(*t);
+            else
+                wlr_scene_node_reparent(&t->tree->node, &muwm->scene()->tree);
+        }
+
+        wlr_scene_node_destroy(&ws.tree->node);
+    }
+
     wlr_scene_output_destroy(scene_output);
     muwm->remove_output(this); // deletes this, so it must be last
+}
+
+void
+Output::show(std::size_t index)
+{
+    if (index >= workspaces.size() || index == active)
+        return;
+
+    workspaces[active].set_enabled(false);
+    active = index;
+    workspaces[active].set_enabled(true);
+
+    if (Toplevel *t = workspaces[active].focused)
+        muwm->focus(t->xdg_toplevel->base->surface);
+    else
+        muwm->clear_focus();
 }

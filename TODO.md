@@ -6,7 +6,7 @@ finishing sections 1-4 should cover most of them.
 ## 0. Known bugs
 
 - [x] `Toplevel`: connect `destroy` to `xdg_toplevel->events.destroy`, not the xdg surface
-- [ ] `Toplevel`: initialise `workspace` to `nullptr`
+- [x] `Toplevel`: initialise `workspace` to `nullptr`
 - [ ] `Output`: handle `events.request_state` (needed to resize the nested window)
 - [ ] `wlr_output_state_finish` is skipped when the output commit fails
 - [ ] Reap spawned children (e.g. ignore `SIGCHLD`, restoring it in the child)
@@ -25,7 +25,7 @@ finishing sections 1-4 should cover most of them.
 
 ## 2. Core window management (xdg-shell)
 
-- [ ] `map` / `unmap` handling, focus on map and refocus on unmap
+- [x] `map` / `unmap` handling, focus on map and refocus on unmap
 - [ ] Popups (`new_popup`): configure, parent into the scene, keep on screen. Menus break without this
 - [ ] Interactive move and resize
 - [ ] Maximize, fullscreen and minimize requests (reply even if refusing)
@@ -34,10 +34,12 @@ finishing sections 1-4 should cover most of them.
 
 ## 3. Workspaces and outputs
 
-- [ ] Fixed workspaces per output, as scene trees under the root
-- [ ] `Workspace::add`, `remove`, `set_enabled`
+- [x] Fixed workspaces per output, as scene trees under the root
+- [x] `Workspace::add`, `remove`, `set_enabled`
 - [ ] Switch workspaces and move windows between them
 - [ ] Move windows off an unplugged output, including the last one
+- [ ] Reposition workspace trees when the output layout changes
+- [ ] Reassign orphaned windows when an output appears after the last one was removed
 - [ ] Multi-monitor focus
 - [ ] Output scale, transform, mode and position configuration
 

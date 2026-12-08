@@ -1,11 +1,11 @@
 #pragma once
 
 #include "Listener.hpp"
+#include "Workspace.hpp"
 
 #include <memory>
 
 class MuWM;
-struct Workspace;
 
 struct wlr_output_layout_output;
 struct wlr_output;
@@ -22,11 +22,14 @@ struct Output
     wlr_scene_output *scene_output{nullptr};
     wlr_output_layout_output *layout_output{nullptr};
 
+    void show(size_t index);
     void on_frame(void *data);
     void on_destroy(void *data);
 
-    std::vector<std::unique_ptr<Workspace>> workspaces;
+    std::array<Workspace, 4> workspaces;
 
     Listener<Output> frame_listener;
     Listener<Output> destroy_listener;
+
+    std::size_t active{0};
 };

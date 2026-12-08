@@ -256,6 +256,11 @@ MuWM::focus(wlr_surface *surface)
         if (t->xdg_toplevel->base->surface != surface)
             continue;
 
+        if (t->workspace)
+        {
+            t->workspace->focused = t.get();
+        }
+
         if (old)
         {
             if (auto *prev = wlr_xdg_toplevel_try_from_wlr_surface(old))
@@ -272,4 +277,27 @@ MuWM::focus(wlr_surface *surface)
         }
         return;
     }
+}
+
+void
+MuWM::clear_focus()
+{
+    if (wlr_surface *old = m_seat->keyboard_state.focused_surface)
+        if (auto *prev = wlr_xdg_toplevel_try_from_wlr_surface(old))
+            wlr_xdg_toplevel_set_activated(prev, false);
+
+    wlr_seat_keyboard_notify_clear_focus(m_seat);
+}
+
+Output *
+MuWM::current_output()
+{
+    wlr_output *under = wlr_output_layout_output_at(
+        m_output_layout, m_mouse->cursor->x, m_mouse->cursor->y);
+
+    for (auto &o : m_outputs)
+        if (o->output == under)
+            return o.get();
+
+    return m_outputs.empty() ? nullptr : m_outputs.front().get();
 }

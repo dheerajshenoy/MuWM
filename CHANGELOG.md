@@ -9,7 +9,8 @@
 - Frame handling: outputs commit the scene and send frame-done events.
 - `wl_subcompositor` and `wl_data_device_manager` globals.
 - `kitty` is launched on startup.
-- `Workspace` skeleton (not functional yet).
+- Workspaces: four per output, switched with Alt+1 to Alt+4. Focus is remembered
+  per workspace, and windows move to another output if theirs is removed.
 - Keyboard input: a `wlr_seat`, per-device `Keyboard` objects with an xkb
   keymap and key repeat, and key and modifier forwarding.
 - Newly mapped windows are activated and given keyboard focus.
