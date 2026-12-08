@@ -14,6 +14,9 @@
   keymap and key repeat, and key and modifier forwarding.
 - Newly mapped windows are activated and given keyboard focus.
 - `TODO.md` roadmap.
+- Pointer input: a `Mouse` object with cursor movement, buttons, scrolling and
+  client cursor images.
+- Click to focus, which raises and activates the window.
 
 ### Changed
 
@@ -24,4 +27,5 @@
 
 - Segfault when an output was destroyed.
 - Destroyed outputs are now removed from the output list.
+- Windows are removed when the toplevel is destroyed, not its xdg surface.
 - Shutdown order, so outputs are destroyed while the scene is still alive.

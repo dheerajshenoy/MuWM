@@ -1,6 +1,7 @@
 #include "MuWM.hpp"
 
 #include "Keyboard.hpp"
+#include "Mouse.hpp"
 #include "Output.hpp"
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
@@ -23,6 +24,7 @@ MuWM::~MuWM()
     m_new_xdg_toplevel_listener.disconnect();
     m_new_input_listener.disconnect();
 
+    m_mouse.reset();
     wl_display_destroy_clients(m_display);
     // Destroys the remaining outputs, so the scene must still be alive
     wlr_backend_destroy(m_backend);
@@ -132,6 +134,8 @@ MuWM::init()
     m_new_input_listener.connect(&m_backend->events.new_input, this,
                                  &MuWM::on_new_input_device);
 
+    m_mouse = std::make_unique<Mouse>(*this);
+
     spawn("kitty");
 
     // Nothing should be done after this point, as wl_display_run() will block
@@ -226,9 +230,46 @@ MuWM::spawn(const std::string &cmd, const std::vector<std::string> &args)
 void
 MuWM::on_new_input_device(wlr_input_device *device)
 {
+    if (device->type == WLR_INPUT_DEVICE_POINTER)
+        wlr_cursor_attach_input_device(m_mouse->cursor, device);
+
     if (device->type == WLR_INPUT_DEVICE_KEYBOARD)
     {
         m_keyboards.push_back(std::make_unique<Keyboard>(*this, device));
-        wlr_seat_set_capabilities(m_seat, WL_SEAT_CAPABILITY_KEYBOARD);
+    }
+
+    wlr_seat_set_capabilities(m_seat, WL_SEAT_CAPABILITY_KEYBOARD
+                                          | WL_SEAT_CAPABILITY_POINTER);
+}
+
+void
+MuWM::focus(wlr_surface *surface)
+{
+    surface = wlr_surface_get_root_surface(surface);
+
+    wlr_surface *old = m_seat->keyboard_state.focused_surface;
+    if (old == surface)
+        return;
+
+    for (auto &t : m_toplevels)
+    {
+        if (t->xdg_toplevel->base->surface != surface)
+            continue;
+
+        if (old)
+        {
+            if (auto *prev = wlr_xdg_toplevel_try_from_wlr_surface(old))
+                wlr_xdg_toplevel_set_activated(prev, false);
+        }
+
+        wlr_scene_node_raise_to_top(&t->tree->node);
+        wlr_xdg_toplevel_set_activated(t->xdg_toplevel, true);
+
+        if (wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat))
+        {
+            wlr_seat_keyboard_notify_enter(m_seat, surface, kb->keycodes,
+                                           kb->num_keycodes, &kb->modifiers);
+        }
+        return;
     }
 }

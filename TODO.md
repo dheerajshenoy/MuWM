@@ -5,7 +5,7 @@ finishing sections 1-4 should cover most of them.
 
 ## 0. Known bugs
 
-- [ ] `Toplevel`: connect `destroy` to `xdg_toplevel->events.destroy`, not the xdg surface
+- [x] `Toplevel`: connect `destroy` to `xdg_toplevel->events.destroy`, not the xdg surface
 - [ ] `Toplevel`: initialise `workspace` to `nullptr`
 - [ ] `Output`: handle `events.request_state` (needed to resize the nested window)
 - [ ] `wlr_output_state_finish` is skipped when the output commit fails
@@ -17,10 +17,10 @@ finishing sections 1-4 should cover most of them.
 - [x] `wlr_seat` and the backend's `new_input` event
 - [x] Keyboard: xkb keymap, repeat info, key and modifier forwarding
 - [ ] Compositor keybindings: quit, spawn terminal, close window, cycle focus
-- [ ] Pointer: `wlr_cursor`, xcursor manager, motion, button, axis, frame
-- [ ] Hit testing with `wlr_scene_node_at`
-- [ ] Focus: keyboard enter, activated state, raise to top
-- [ ] Client cursor requests (`request_set_cursor`)
+- [x] Pointer: `wlr_cursor`, xcursor manager, motion, button, axis, frame
+- [x] Hit testing with `wlr_scene_node_at`
+- [x] Focus: keyboard enter, activated state, raise to top
+- [x] Client cursor requests (`request_set_cursor`)
 - [ ] Clipboard and primary selection (`request_set_selection`)
 
 ## 2. Core window management (xdg-shell)

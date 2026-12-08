@@ -17,7 +17,8 @@ add_executable(${PROJECT_NAME}
     src/Output.cpp
     src/Toplevel.cpp
     src/Workspace.cpp
-    src/Keyboard.cpp)
+    src/Keyboard.cpp
+    src/Mouse.cpp)
 
 pkg_get_variable(WP_DIR wayland-protocols pkgdatadir)
 pkg_get_variable(SCANNER wayland-scanner wayland_scanner)

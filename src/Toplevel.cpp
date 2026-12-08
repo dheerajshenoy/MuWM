@@ -9,8 +9,7 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
     commit.connect(&xdg_toplevel->base->surface->events.commit, this,
                    &Toplevel::on_commit);
 
-    destroy.connect(&xdg_toplevel->base->events.destroy, this,
-                    &Toplevel::on_destroy);
+    destroy.connect(&xdg_toplevel->events.destroy, this, &Toplevel::on_destroy);
 
     map.connect(&xdg_toplevel->base->surface->events.map, this,
                 &Toplevel::on_map);
@@ -29,14 +28,7 @@ Toplevel::on_commit(void *data)
 void
 Toplevel::on_map(void *data)
 {
-    wlr_xdg_toplevel_set_activated(xdg_toplevel, true);
-
-    if (wlr_keyboard *kb = wlr_seat_get_keyboard(muwm.seat()))
-    {
-        wlr_seat_keyboard_notify_enter(muwm.seat(), xdg_toplevel->base->surface,
-                                       kb->keycodes, kb->num_keycodes,
-                                       &kb->modifiers);
-    }
+    muwm.focus(xdg_toplevel->base->surface);
 }
 
 void

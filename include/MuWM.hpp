@@ -7,6 +7,7 @@
 #include <vector>
 
 struct Keyboard;
+struct Mouse;
 struct Toplevel;
 struct Output;
 
@@ -40,6 +41,8 @@ public:
     void remove_toplevel(Toplevel *toplevel);
     void remove_keyboard(Keyboard *keyboard);
 
+    void focus(wlr_surface *surface);
+
 private:
     void init();
     bool spawn(const std::string &command,
@@ -63,8 +66,7 @@ private:
     wlr_scene *m_scene{nullptr};
     wlr_renderer *m_renderer{nullptr};
     wlr_backend *m_backend{nullptr};
-    wlr_cursor *m_cursor{nullptr};
-    wlr_xcursor_manager *m_xcursor_manager{nullptr};
+    std::unique_ptr<Mouse> m_mouse{nullptr};
     wlr_compositor *m_compositor{nullptr};
     wlr_output *m_output{nullptr};
     wlr_scene_output_layout *m_scene_output_layout{nullptr};
