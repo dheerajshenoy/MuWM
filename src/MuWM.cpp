@@ -6,17 +6,12 @@
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
 
-#include <stdexcept>
-
 extern "C"
 {
 #include <unistd.h>
 }
 
-MuWM::MuWM()
-{
-    init();
-}
+MuWM::MuWM() = default;
 
 MuWM::~MuWM()
 {
@@ -25,53 +20,68 @@ MuWM::~MuWM()
     m_new_input_listener.disconnect();
 
     m_mouse.reset();
+    // init() may have failed part way, so anything here can be null
+    if (!m_display)
+        return;
+
     wl_display_destroy_clients(m_display);
     // Destroys the remaining outputs, so the scene must still be alive
-    wlr_backend_destroy(m_backend);
-    wlr_scene_node_destroy(&m_scene->tree.node);
-    wlr_output_layout_destroy(m_output_layout);
-    wlr_allocator_destroy(m_allocator);
-    wlr_renderer_destroy(m_renderer);
+    if (m_backend)
+        wlr_backend_destroy(m_backend);
+    if (m_scene)
+        wlr_scene_node_destroy(&m_scene->tree.node);
+    if (m_output_layout)
+        wlr_output_layout_destroy(m_output_layout);
+    if (m_allocator)
+        wlr_allocator_destroy(m_allocator);
+    if (m_renderer)
+        wlr_renderer_destroy(m_renderer);
     wl_display_destroy(m_display);
 }
 
-void
+bool
 MuWM::init()
 {
     m_display = wl_display_create();
     if (!m_display)
     {
-        throw std::runtime_error("Failed to create Wayland display");
+        wlr_log(WLR_ERROR, "Failed to create Wayland display");
+        return false;
     }
 
     m_event_loop = wl_display_get_event_loop(m_display);
     if (!m_event_loop)
     {
-        throw std::runtime_error("Failed to get Wayland event loop");
+        wlr_log(WLR_ERROR, "Failed to get Wayland event loop");
+        return false;
     }
 
     m_backend = wlr_backend_autocreate(m_event_loop, nullptr);
     if (!m_backend)
     {
-        throw std::runtime_error("Failed to create wlr_backend");
+        wlr_log(WLR_ERROR, "Failed to create wlr_backend");
+        return false;
     }
 
     m_renderer = wlr_renderer_autocreate(m_backend);
     if (!m_renderer)
     {
-        throw std::runtime_error("Failed to create wlr_renderer");
+        wlr_log(WLR_ERROR, "Failed to create wlr_renderer");
+        return false;
     }
 
     m_allocator = wlr_allocator_autocreate(m_backend, m_renderer);
     if (!m_allocator)
     {
-        throw std::runtime_error("Failed to create wlr_allocator");
+        wlr_log(WLR_ERROR, "Failed to create wlr_allocator");
+        return false;
     }
 
     m_compositor = wlr_compositor_create(m_display, 6, m_renderer);
     if (!m_compositor)
     {
-        throw std::runtime_error("Failed to create wlr_compositor");
+        wlr_log(WLR_ERROR, "Failed to create wlr_compositor");
+        return false;
     }
 
     wlr_subcompositor_create(m_display);
@@ -80,39 +90,43 @@ MuWM::init()
     m_output_layout = wlr_output_layout_create(m_display);
     if (!m_output_layout)
     {
-        throw std::runtime_error("Failed to create wlr_output_layout");
+        wlr_log(WLR_ERROR, "Failed to create wlr_output_layout");
+        return false;
     }
 
     m_scene = wlr_scene_create();
     if (!m_scene)
     {
-        throw std::runtime_error("Failed to create wlr_scene");
+        wlr_log(WLR_ERROR, "Failed to create wlr_scene");
+        return false;
     }
 
     m_scene_output_layout
         = wlr_scene_attach_output_layout(m_scene, m_output_layout);
     if (!m_scene_output_layout)
     {
-        throw std::runtime_error(
-            "Failed to attach wlr_scene to wlr_output_layout");
+        wlr_log(WLR_ERROR, "Failed to attach wlr_scene to wlr_output_layout");
+        return false;
     }
 
     m_xdg_shell = wlr_xdg_shell_create(m_display, 3);
     if (!m_xdg_shell)
     {
-        throw std::runtime_error("Failed to create wlr_xdg_shell");
+        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_shell");
+        return false;
     }
 
     if (!wlr_renderer_init_wl_display(m_renderer, m_display))
     {
-        throw std::runtime_error(
-            "Failed to initialize wl_display for wlr_renderer");
+        wlr_log(WLR_ERROR, "Failed to initialize wl_display for wlr_renderer");
+        return false;
     }
 
     const auto *socket = wl_display_add_socket_auto(m_display);
     if (!socket)
     {
-        throw std::runtime_error("Failed to add socket to Wayland display");
+        wlr_log(WLR_ERROR, "Failed to add socket to Wayland display");
+        return false;
     }
 
     m_socket_name = socket;
@@ -128,7 +142,8 @@ MuWM::init()
     m_seat = wlr_seat_create(m_display, "seat0");
     if (!m_seat)
     {
-        throw std::runtime_error("Failed to create wlr_seat");
+        wlr_log(WLR_ERROR, "Failed to create wlr_seat");
+        return false;
     }
 
     m_new_input_listener.connect(&m_backend->events.new_input, this,
@@ -137,19 +152,22 @@ MuWM::init()
     m_mouse = std::make_unique<Mouse>(*this);
 
     setup_keybindings();
+    return true;
 }
 
-void
+bool
 MuWM::run()
 {
     if (!wlr_backend_start(m_backend))
     {
-        throw std::runtime_error("Failed to start wlr_backend");
+        wlr_log(WLR_ERROR, "Failed to start wlr_backend");
+        return false;
     }
 
     // Clients are served once the event loop below is running
     spawn("kitty");
     wl_display_run(m_display);
+    return true;
 }
 
 void
@@ -157,12 +175,16 @@ MuWM::on_new_output(wlr_output *output)
 {
     if (!wlr_output_init_render(output, m_allocator, m_renderer))
     {
-        throw std::runtime_error("Failed to initialize output rendering");
+        wlr_log(WLR_ERROR, "Failed to initialize output rendering");
+        return;
     }
 
     auto new_output = std::make_unique<Output>(this, output);
 
-    m_outputs.push_back(std::move(new_output));
+    if (new_output->init())
+    {
+        m_outputs.push_back(std::move(new_output));
+    }
 }
 
 void

@@ -5,7 +5,10 @@
 #include "Workspace.hpp"
 #include "wlroots.hpp"
 
-Output::Output(MuWM *muwm, wlr_output *output) : muwm(muwm), output(output)
+Output::Output(MuWM *muwm, wlr_output *output) : muwm(muwm), output(output) {}
+
+bool
+Output::init()
 {
     wlr_output_state state;
     wlr_output_state_init(&state);
@@ -16,20 +19,28 @@ Output::Output(MuWM *muwm, wlr_output *output) : muwm(muwm), output(output)
         wlr_output_state_set_mode(&state, mode);
     }
 
-    if (!wlr_output_commit_state(output, &state))
-    {
-        throw std::runtime_error("Failed to commit output state");
-    }
-
+    const bool committed = wlr_output_commit_state(output, &state);
     wlr_output_state_finish(&state);
+
+    if (!committed)
+    {
+        wlr_log(WLR_ERROR, "Failed to commit output state");
+        return false;
+    }
 
     layout_output = wlr_output_layout_add_auto(muwm->output_layout(), output);
     if (!layout_output)
     {
-        throw std::runtime_error("Failed to add output to layout");
+        wlr_log(WLR_ERROR, "Failed to add output to layout");
+        return false;
     }
 
     scene_output = wlr_scene_output_create(muwm->scene(), output);
+    if (!scene_output)
+    {
+        wlr_log(WLR_ERROR, "Failed to create scene output");
+        return false;
+    }
     wlr_scene_output_layout_add_output(muwm->scene_layout_output(),
                                        layout_output, scene_output);
 
@@ -46,6 +57,8 @@ Output::Output(MuWM *muwm, wlr_output *output) : muwm(muwm), output(output)
                                     layout_output->y);
         workspaces[i].set_enabled(i == active);
     }
+
+    return true;
 }
 
 void

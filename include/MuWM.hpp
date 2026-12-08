@@ -18,7 +18,8 @@ public:
     MuWM();
     ~MuWM();
 
-    void run(); // blocks until the compositor quits
+    bool init();
+    bool run(); // blocks until the compositor quits
 
     wlr_output_layout *output_layout() const
     {
@@ -64,7 +65,6 @@ public:
     void kill_focused();
 
 private:
-    void init();
     void setup_keybindings();
 
     // slots

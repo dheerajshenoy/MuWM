@@ -25,12 +25,16 @@
 
 ### Changed
 
+- Errors are logged and returned instead of thrown. An output that fails to
+  initialise is skipped.
+- wlroots logging is enabled at info level.
 - The event loop runs from `MuWM::run()` instead of the constructor.
 - `Output` keeps a pointer back to `MuWM`, and scene outputs are linked to the
   output layout.
 
 ### Fixed
 
+- The output state is released even when committing it fails.
 - Segfault when an output was destroyed.
 - Destroyed outputs are now removed from the output list.
 - Windows are removed when the toplevel is destroyed, not its xdg surface.

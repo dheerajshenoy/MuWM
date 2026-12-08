@@ -11,6 +11,7 @@ extern "C"
 #include <wlr/types/wlr_subcompositor.h>
 #include <wlr/types/wlr_xcursor_manager.h>
 #include <wlr/types/wlr_xdg_shell.h>
+#include <wlr/util/log.h>
 #define static
 #include <wlr/backend.h>
 #include <wlr/types/wlr_cursor.h>

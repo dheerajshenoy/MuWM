@@ -17,6 +17,7 @@ struct wlr_output_event_request_state;
 struct Output
 {
     Output(MuWM *muwm, wlr_output *output);
+    bool init(); // on failure, discard the Output
 
     MuWM *muwm{nullptr};
     wlr_output *output{nullptr};
