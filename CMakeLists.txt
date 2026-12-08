@@ -1,0 +1,47 @@
+cmake_minimum_required(VERSION 3.26)
+project(muwm VERSION 0.1.0 LANGUAGES CXX C)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(DEPS REQUIRED IMPORTED_TARGET
+    wlroots-0.20
+    wayland-server
+    xkbcommon)
+
+add_executable(${PROJECT_NAME}
+    src/main.cpp
+    src/MuWM.cpp
+    src/Output.cpp)
+
+pkg_get_variable(WP_DIR wayland-protocols pkgdatadir)
+pkg_get_variable(SCANNER wayland-scanner wayland_scanner)
+
+function(add_protocol target xml)
+    get_filename_component(name ${xml} NAME_WE)
+    set(header ${CMAKE_CURRENT_BINARY_DIR}/${name}-protocol.h)
+
+    add_custom_command(
+        OUTPUT ${header}
+        COMMAND ${SCANNER} server-header ${xml} ${header}
+        DEPENDS ${xml}
+        VERBATIM
+    )
+
+    target_sources(${target} PRIVATE ${header})
+endfunction()
+
+
+target_include_directories(${PROJECT_NAME} PRIVATE
+    include
+    ${CMAKE_CURRENT_BINARY_DIR})
+
+add_protocol(${PROJECT_NAME} ${WP_DIR}/stable/xdg-shell/xdg-shell.xml)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE
+    PkgConfig::DEPS)
+
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    WLR_USE_UNSTABLE)
