@@ -13,7 +13,7 @@ struct Workspace
     wlr_scene_tree *tree{nullptr};
     std::vector<Toplevel *> toplevels;
     Toplevel *focused{nullptr};
-    LayoutType layout{LayoutType::Monocle};
+    LayoutType layout{LayoutType::MasterStack};
     Output *output{nullptr};
 
     void add(Toplevel &);

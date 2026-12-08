@@ -17,10 +17,12 @@ struct Toplevel
     Listener<Toplevel> map, unmap, destroy, commit;
     Listener<Toplevel> request_move;
     Listener<Toplevel, wlr_xdg_toplevel_resize_event> request_resize;
+    std::array<wlr_scene_rect*, 4> border{};
 
     bool floating{false};
     Toplevel *parent(); // nullptr if this isn't a child window
 
+    void update_border();
     void on_request_move(void *);
     void on_request_resize(wlr_xdg_toplevel_resize_event *event);
     void on_commit(void *data);

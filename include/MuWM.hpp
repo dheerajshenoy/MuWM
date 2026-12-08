@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Config.hpp"
 #include "KeybindingManager.hpp"
 #include "Listener.hpp"
 #include "wlroots.hpp"
@@ -56,6 +57,8 @@ public:
     void remove_keyboard(Keyboard *keyboard);
     void remove_popup(Popup *popup);
     Output *current_output();
+
+    const Config config;
 
     std::vector<std::unique_ptr<Output>> &outputs()
     {

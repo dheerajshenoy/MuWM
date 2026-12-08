@@ -50,19 +50,8 @@ Workspace::arrange_master_stack()
     if (toplevels.empty())
         return;
 
-    for (Toplevel *t : toplevels)
-    {
-        if (t->floating || t->xdg_toplevel->scheduled.maximized
-            || t->xdg_toplevel->scheduled.fullscreen)
-            continue;
-    }
-}
-
-void
-Workspace::arrange_monocle()
-{
-    if (toplevels.empty())
-        return;
+    const int n  = static_cast<int>(toplevels.size());
+    const int bw = focused->muwm.config.border.width;
 
     for (Toplevel *t : toplevels)
     {
@@ -72,7 +61,51 @@ Workspace::arrange_monocle()
 
         int width, height;
         wlr_output_effective_resolution(output->output, &width, &height);
-        wlr_xdg_toplevel_set_size(t->xdg_toplevel, width, height);
-        wlr_scene_node_set_position(&t->tree->node, 0, 0);
+
+        if (n == 1)
+        {
+            wlr_xdg_toplevel_set_size(t->xdg_toplevel, width - 2 * bw, height - 2 * bw);
+            wlr_scene_node_set_position(&t->tree->node, bw, bw);
+            return;
+        }
+
+        if (t == toplevels.front())
+        {
+            wlr_xdg_toplevel_set_size(t->xdg_toplevel, width * 2 / 3 - 2 * bw, height - 2 * bw);
+            wlr_scene_node_set_position(&t->tree->node, bw, bw);
+        }
+        else
+        {
+            const int stack_height = height / (n - 1);
+            wlr_xdg_toplevel_set_size(t->xdg_toplevel, width / 3 - 2 * bw, stack_height - 2 * bw);
+            wlr_scene_node_set_position(
+                &t->tree->node, width * 2 / 3 + bw,
+                bw + stack_height
+                    * static_cast<int>(std::distance(
+                        toplevels.begin() + 1,
+                        std::ranges::find(toplevels, t)))); // index in stack
+        }
+    }
+}
+
+void
+Workspace::arrange_monocle()
+{
+    if (toplevels.empty())
+        return;
+
+    int bw = focused->muwm.config.border.width;
+
+    for (Toplevel *t : toplevels)
+    {
+        if (t->floating || t->xdg_toplevel->scheduled.maximized
+            || t->xdg_toplevel->scheduled.fullscreen)
+            continue;
+
+        int width, height;
+        wlr_output_effective_resolution(output->output, &width, &height);
+        wlr_xdg_toplevel_set_size(t->xdg_toplevel, width - 2 * bw,
+                                  height - 2 * bw);
+        wlr_scene_node_set_position(&t->tree->node, bw, bw);
     }
 }

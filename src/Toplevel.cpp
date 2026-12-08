@@ -28,6 +28,10 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
                                &Toplevel::on_request_fullscreen);
     request_minimize.connect(&xdg_toplevel->events.request_minimize, this,
                              &Toplevel::on_request_minimize);
+
+    for (auto &rect : border)
+        rect = wlr_scene_rect_create(tree, 0, 0,
+                                     muwm.config.border.unfocused_color);
 }
 
 void
@@ -40,6 +44,7 @@ Toplevel::on_commit(void *data)
     }
 
     muwm.mouse().on_toplevel_commit(*this);
+    update_border();
 }
 
 void
@@ -233,4 +238,31 @@ Toplevel::parent()
 {
     wlr_xdg_toplevel *p = xdg_toplevel->parent;
     return p ? muwm.toplevel_for(p->base->surface) : nullptr;
+}
+
+void
+Toplevel::update_border()
+{
+    const wlr_box &geo = xdg_toplevel->base->geometry;
+    const int b = muwm.config.border.width, w = geo.width, h = geo.height;
+
+    const wlr_box boxes[4] = {
+        {-b, -b, w + 2 * b, b}, // top
+        {-b, h, w + 2 * b, b},  // bottom
+        {-b, 0, b, h},          // left
+        {w, 0, b, h},           // right
+    };
+
+    const float *focused   = muwm.config.border.focused_color;
+    const float *unfocused = muwm.config.border.unfocused_color;
+
+    for (int i = 0; i < 4; ++i)
+    {
+        wlr_scene_node_set_enabled(&border[i]->node,
+                                   !xdg_toplevel->current.fullscreen);
+        wlr_scene_node_set_position(&border[i]->node, boxes[i].x, boxes[i].y);
+        wlr_scene_rect_set_size(border[i], boxes[i].width, boxes[i].height);
+        wlr_scene_rect_set_color(
+            border[i], xdg_toplevel->current.activated ? focused : unfocused);
+    }
 }
