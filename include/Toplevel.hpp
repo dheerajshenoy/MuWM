@@ -4,6 +4,8 @@
 #include "MuWM.hpp"
 #include "wlroots.hpp"
 
+#include <optional>
+
 struct Workspace;
 
 struct Toplevel
@@ -22,6 +24,15 @@ struct Toplevel
     void on_map(void *data);
     void on_unmap(void *data);
     void on_destroy(void *data);
+    void on_request_maximize(void *);
+    void on_request_fullscreen(void *);
+    void on_request_minimize(void *);
+    void set_maximized(bool maximized);
+    void set_fullscreen(bool fullscreen);
+    void update_geometry(); // fill the output or restore, based on the above
 
     Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel);
+
+    std::optional<wlr_box> saved; // set while maximized or fullscreen
+    Listener<Toplevel> request_maximize, request_fullscreen, request_minimize;
 };

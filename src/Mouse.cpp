@@ -156,6 +156,10 @@ Mouse::on_set_cursor(wlr_seat_pointer_request_set_cursor_event *e)
 void
 Mouse::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
 {
+    if (t.xdg_toplevel->scheduled.fullscreen
+        || t.xdg_toplevel->scheduled.maximized)
+        return;
+
     const wlr_box &geo = t.xdg_toplevel->base->geometry;
 
     grab       = mode;

@@ -7,6 +7,7 @@
 #include <memory>
 #include <vector>
 
+struct Workspace;
 struct Popup;
 struct Keyboard;
 struct Mouse;
@@ -66,6 +67,8 @@ public:
     }
 
     Toplevel *toplevel_for(wlr_surface *surface);
+
+    Output *output_of(const Workspace *workspace);
 
     // Interactive commands
     bool spawn(const std::string &command,

@@ -13,19 +13,21 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
 
     commit.connect(&xdg_toplevel->base->surface->events.commit, this,
                    &Toplevel::on_commit);
-
     destroy.connect(&xdg_toplevel->events.destroy, this, &Toplevel::on_destroy);
-
     map.connect(&xdg_toplevel->base->surface->events.map, this,
                 &Toplevel::on_map);
-
     unmap.connect(&xdg_toplevel->base->surface->events.unmap, this,
                   &Toplevel::on_unmap);
-
     request_move.connect(&xdg_toplevel->events.request_move, this,
                          &Toplevel::on_request_move);
     request_resize.connect(&xdg_toplevel->events.request_resize, this,
                            &Toplevel::on_request_resize);
+    request_maximize.connect(&xdg_toplevel->events.request_maximize, this,
+                             &Toplevel::on_request_maximize);
+    request_fullscreen.connect(&xdg_toplevel->events.request_fullscreen, this,
+                               &Toplevel::on_request_fullscreen);
+    request_minimize.connect(&xdg_toplevel->events.request_minimize, this,
+                             &Toplevel::on_request_minimize);
 }
 
 void
@@ -45,6 +47,11 @@ Toplevel::on_map(void *data)
 {
     if (Output *o = muwm.current_output())
         o->workspaces[o->active].add(*this);
+
+    if (xdg_toplevel->requested.maximized)
+        set_maximized(true);
+    if (xdg_toplevel->requested.fullscreen)
+        set_fullscreen(true);
 
     muwm.focus(xdg_toplevel->base->surface);
 }
@@ -89,4 +96,71 @@ Toplevel::on_request_resize(wlr_xdg_toplevel_resize_event *event)
 {
     if (muwm.is_dragging(*this))
         muwm.mouse().begin_grab(*this, Mouse::Grab::Resize, event->edges);
+}
+
+void
+Toplevel::set_maximized(bool maximized)
+{
+    wlr_xdg_toplevel_set_maximized(xdg_toplevel, maximized);
+    update_geometry();
+}
+
+void
+Toplevel::set_fullscreen(bool fullscreen)
+{
+    wlr_xdg_toplevel_set_fullscreen(xdg_toplevel, fullscreen);
+    update_geometry();
+}
+
+void
+Toplevel::update_geometry()
+{
+    Output *output = muwm.output_of(workspace);
+    if (!output)
+        return;
+
+    if (xdg_toplevel->scheduled.maximized || xdg_toplevel->scheduled.fullscreen)
+    {
+        if (!saved)
+        {
+            const wlr_box &geo = xdg_toplevel->base->geometry;
+            saved = wlr_box{tree->node.x, tree->node.y, geo.width, geo.height};
+        }
+
+        int width, height;
+        wlr_output_effective_resolution(output->output, &width, &height);
+
+        wlr_scene_node_set_position(&tree->node, 0, 0);
+        wlr_scene_node_raise_to_top(&tree->node);
+        wlr_xdg_toplevel_set_size(xdg_toplevel, width, height);
+    }
+    else if (saved)
+    {
+        wlr_scene_node_set_position(&tree->node, saved->x, saved->y);
+        wlr_xdg_toplevel_set_size(xdg_toplevel, saved->width, saved->height);
+        saved.reset();
+    }
+}
+
+void
+Toplevel::on_request_maximize(void *)
+{
+    // Before the first commit there's nothing to configure; on_map handles it
+    if (xdg_toplevel->base->initialized)
+        set_maximized(xdg_toplevel->requested.maximized);
+}
+
+void
+Toplevel::on_request_fullscreen(void *)
+{
+    if (xdg_toplevel->base->initialized)
+        set_fullscreen(xdg_toplevel->requested.fullscreen);
+}
+
+void
+Toplevel::on_request_minimize(void *)
+{
+    // Not supported, but still answer
+    if (xdg_toplevel->base->initialized)
+        wlr_xdg_surface_schedule_configure(xdg_toplevel->base);
 }
