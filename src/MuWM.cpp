@@ -1,5 +1,6 @@
 #include "MuWM.hpp"
 
+#include "Keyboard.hpp"
 #include "Output.hpp"
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
@@ -20,6 +21,7 @@ MuWM::~MuWM()
 {
     m_new_output_listener.disconnect();
     m_new_xdg_toplevel_listener.disconnect();
+    m_new_input_listener.disconnect();
 
     wl_display_destroy_clients(m_display);
     // Destroys the remaining outputs, so the scene must still be alive
@@ -121,12 +123,22 @@ MuWM::init()
     m_new_xdg_toplevel_listener.connect(&m_xdg_shell->events.new_toplevel, this,
                                         &MuWM::on_new_xdg_toplevel);
 
+    m_seat = wlr_seat_create(m_display, "seat0");
+    if (!m_seat)
+    {
+        throw std::runtime_error("Failed to create wlr_seat");
+    }
+
+    m_new_input_listener.connect(&m_backend->events.new_input, this,
+                                 &MuWM::on_new_input_device);
+
+    spawn("kitty");
+
+    // Nothing should be done after this point, as wl_display_run() will block
     if (!wlr_backend_start(m_backend))
     {
         throw std::runtime_error("Failed to start wlr_backend");
     }
-
-    spawn("kitty");
     wl_display_run(m_display);
 }
 
@@ -155,6 +167,13 @@ MuWM::remove_toplevel(Toplevel *toplevel)
 {
     std::erase_if(m_toplevels,
                   [toplevel](const auto &o) { return o.get() == toplevel; });
+}
+
+void
+MuWM::remove_keyboard(Keyboard *keyboard)
+{
+    std::erase_if(m_keyboards,
+                  [keyboard](const auto &k) { return k.get() == keyboard; });
 }
 
 void
@@ -202,4 +221,14 @@ MuWM::spawn(const std::string &cmd, const std::vector<std::string> &args)
     }
 
     return true;
+}
+
+void
+MuWM::on_new_input_device(wlr_input_device *device)
+{
+    if (device->type == WLR_INPUT_DEVICE_KEYBOARD)
+    {
+        m_keyboards.push_back(std::make_unique<Keyboard>(*this, device));
+        wlr_seat_set_capabilities(m_seat, WL_SEAT_CAPABILITY_KEYBOARD);
+    }
 }

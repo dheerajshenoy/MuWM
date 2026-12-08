@@ -6,6 +6,7 @@
 #include <memory>
 #include <vector>
 
+struct Keyboard;
 struct Toplevel;
 struct Output;
 
@@ -20,6 +21,11 @@ public:
         return m_output_layout;
     }
 
+    wlr_seat *seat() const
+    {
+        return m_seat;
+    }
+
     wlr_scene *scene() const
     {
         return m_scene;
@@ -32,6 +38,7 @@ public:
 
     void remove_output(Output *output);
     void remove_toplevel(Toplevel *toplevel);
+    void remove_keyboard(Keyboard *keyboard);
 
 private:
     void init();
@@ -41,10 +48,12 @@ private:
     // slots
     void on_new_output(wlr_output *output);
     void on_new_xdg_toplevel(wlr_xdg_toplevel *xdg_toplevel);
+    void on_new_input_device(wlr_input_device *seat);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
     Listener<MuWM, wlr_xdg_toplevel> m_new_xdg_toplevel_listener;
+    Listener<MuWM, wlr_input_device> m_new_input_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -59,8 +68,10 @@ private:
     wlr_compositor *m_compositor{nullptr};
     wlr_output *m_output{nullptr};
     wlr_scene_output_layout *m_scene_output_layout{nullptr};
+    wlr_seat *m_seat{nullptr};
 
     std::string m_socket_name;
     std::vector<std::unique_ptr<Output>> m_outputs;
     std::vector<std::unique_ptr<Toplevel>> m_toplevels;
+    std::vector<std::unique_ptr<Keyboard>> m_keyboards;
 };

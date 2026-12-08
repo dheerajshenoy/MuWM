@@ -10,6 +10,10 @@
 - `wl_subcompositor` and `wl_data_device_manager` globals.
 - `kitty` is launched on startup.
 - `Workspace` skeleton (not functional yet).
+- Keyboard input: a `wlr_seat`, per-device `Keyboard` objects with an xkb
+  keymap and key repeat, and key and modifier forwarding.
+- Newly mapped windows are activated and given keyboard focus.
+- `TODO.md` roadmap.
 
 ### Changed
 

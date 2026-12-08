@@ -1,0 +1,78 @@
+# TODO
+
+Ordered by priority. No compositor works with literally every application, but
+finishing sections 1-4 should cover most of them.
+
+## 0. Known bugs
+
+- [ ] `Toplevel`: connect `destroy` to `xdg_toplevel->events.destroy`, not the xdg surface
+- [ ] `Toplevel`: initialise `workspace` to `nullptr`
+- [ ] `Output`: handle `events.request_state` (needed to resize the nested window)
+- [ ] `wlr_output_state_finish` is skipped when the output commit fails
+- [ ] Reap spawned children (e.g. ignore `SIGCHLD`, restoring it in the child)
+- [ ] `init()` runs the event loop from the constructor; move it to a `run()` method
+
+## 1. Input (nothing is usable without it)
+
+- [x] `wlr_seat` and the backend's `new_input` event
+- [x] Keyboard: xkb keymap, repeat info, key and modifier forwarding
+- [ ] Compositor keybindings: quit, spawn terminal, close window, cycle focus
+- [ ] Pointer: `wlr_cursor`, xcursor manager, motion, button, axis, frame
+- [ ] Hit testing with `wlr_scene_node_at`
+- [ ] Focus: keyboard enter, activated state, raise to top
+- [ ] Client cursor requests (`request_set_cursor`)
+- [ ] Clipboard and primary selection (`request_set_selection`)
+
+## 2. Core window management (xdg-shell)
+
+- [ ] `map` / `unmap` handling, focus on map and refocus on unmap
+- [ ] Popups (`new_popup`): configure, parent into the scene, keep on screen. Menus break without this
+- [ ] Interactive move and resize
+- [ ] Maximize, fullscreen and minimize requests (reply even if refusing)
+- [ ] Dialogs and child windows (`set_parent`)
+- [ ] Window placement or tiling
+
+## 3. Workspaces and outputs
+
+- [ ] Fixed workspaces per output, as scene trees under the root
+- [ ] `Workspace::add`, `remove`, `set_enabled`
+- [ ] Switch workspaces and move windows between them
+- [ ] Move windows off an unplugged output, including the last one
+- [ ] Multi-monitor focus
+- [ ] Output scale, transform, mode and position configuration
+
+## 4. Protocols applications expect
+
+- [ ] `xdg-decoration` (server or client side decorations)
+- [ ] `viewporter` and `fractional-scale`
+- [ ] `xdg-output`
+- [ ] `primary-selection`
+- [ ] `cursor-shape`
+- [ ] `xdg-activation`
+- [ ] `pointer-constraints` and `relative-pointer` (games)
+- [ ] `presentation-time`
+- [ ] `idle-inhibit` and `ext-idle-notify`
+- [ ] `text-input` and `input-method` (CJK and on-screen keyboards)
+- [ ] Drag and drop, including the drag icon
+- [ ] Touch, tablet and pointer gestures
+
+## 5. X11 applications
+
+- [ ] XWayland (`wlr_xwayland`), including override-redirect windows and `DISPLAY`
+
+## 6. Desktop integration
+
+- [ ] `layer-shell` (panels, launchers, notifications, wallpapers)
+- [ ] `ext-session-lock` (screen lockers)
+- [ ] `screencopy` / `ext-image-copy-capture` (screenshots, screen sharing)
+- [ ] `xdg-desktop-portal-wlr` setup and activation environment
+- [ ] `foreign-toplevel` management (taskbars)
+- [ ] `output-management` and `gamma-control`
+- [ ] VT switching and `wlr_session` handling on real hardware
+
+## 7. Robustness
+
+- [ ] Clean shutdown on `SIGINT` / `SIGTERM`
+- [ ] Handle GPU reset (`renderer.events.lost`)
+- [ ] Logging via `wlr_log_init`
+- [ ] Configuration file
