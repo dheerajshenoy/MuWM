@@ -15,7 +15,8 @@
   keymap and key repeat, and key and modifier forwarding.
 - Newly mapped windows are activated and given keyboard focus.
 - `TODO.md` roadmap.
-- Super+Shift+1 to Super+Shift+4 moves the focused window to another workspace.
+- Super+Shift+1 to Super+Shift+4 moves the focused window to another workspace,
+  along with its parent and dialogs.
 - Clean shutdown on `SIGINT` and `SIGTERM`.
 - `xdg-decoration`: windows are asked to use server-side decorations. None are
   drawn yet.

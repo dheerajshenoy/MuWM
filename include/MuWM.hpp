@@ -70,7 +70,7 @@ public:
     }
 
     Toplevel *toplevel_for(wlr_surface *surface);
-
+    void collect_family(Toplevel &toplevel, std::vector<Toplevel *> &family);
     Output *output_of(const Workspace *workspace);
 
     // Interactive commands

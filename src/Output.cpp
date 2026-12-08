@@ -137,9 +137,24 @@ Output::move_to_workspace(Toplevel &toplevel, size_t index)
     if (!old || old == &target)
         return;
 
-    old->remove(toplevel);
-    target.add(toplevel);
-    target.focused = &toplevel;
+    Toplevel *root = &toplevel;
+    while (Toplevel *p = root->parent())
+        root = p;
+
+    std::vector<Toplevel *> family;
+    muwm->collect_family(*root, family);
+
+    for (Toplevel *t : family)
+    {
+        // Skip windows that aren't mapped yet
+        if (!t->workspace)
+            continue;
+
+        t->workspace->remove(*t);
+        target.add(*t);
+    }
+
+    target.focused = &toplevel; // the one you were using
 
     if (old->focused)
         muwm->focus(old->focused->xdg_toplevel->base->surface);

@@ -538,3 +538,14 @@ MuWM::quit()
 {
     wl_display_terminate(m_display);
 }
+
+// Recursively collects a toplevel and all of its children into the given vector
+void
+MuWM::collect_family(Toplevel &root, std::vector<Toplevel *> &out)
+{
+    out.push_back(&root);
+
+    for (auto &child : m_toplevels)
+        if (child->xdg_toplevel->parent == root.xdg_toplevel)
+            collect_family(*child, out);
+}
