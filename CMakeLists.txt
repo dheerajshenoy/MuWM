@@ -14,7 +14,9 @@ pkg_check_modules(DEPS REQUIRED IMPORTED_TARGET
 add_executable(${PROJECT_NAME}
     src/main.cpp
     src/MuWM.cpp
-    src/Output.cpp)
+    src/Output.cpp
+    src/Toplevel.cpp
+    src/Workspace.cpp)
 
 pkg_get_variable(WP_DIR wayland-protocols pkgdatadir)
 pkg_get_variable(SCANNER wayland-scanner wayland_scanner)

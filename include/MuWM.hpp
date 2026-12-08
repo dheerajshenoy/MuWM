@@ -6,6 +6,7 @@
 #include <memory>
 #include <vector>
 
+struct Toplevel;
 struct Output;
 
 class MuWM
@@ -24,10 +25,18 @@ public:
         return m_scene;
     }
 
+    wlr_scene_output_layout *scene_layout_output() const
+    {
+        return m_scene_output_layout;
+    }
+
     void remove_output(Output *output);
+    void remove_toplevel(Toplevel *toplevel);
 
 private:
     void init();
+    bool spawn(const std::string &command,
+               const std::vector<std::string> &args = {});
 
     // slots
     void on_new_output(wlr_output *output);
@@ -51,5 +60,7 @@ private:
     wlr_output *m_output{nullptr};
     wlr_scene_output_layout *m_scene_output_layout{nullptr};
 
+    std::string m_socket_name;
     std::vector<std::unique_ptr<Output>> m_outputs;
+    std::vector<std::unique_ptr<Toplevel>> m_toplevels;
 };

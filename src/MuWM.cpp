@@ -1,8 +1,15 @@
 #include "MuWM.hpp"
 
 #include "Output.hpp"
+#include "Toplevel.hpp"
+#include "Workspace.hpp"
 
 #include <stdexcept>
+
+extern "C"
+{
+#include <unistd.h>
+}
 
 MuWM::MuWM()
 {
@@ -63,6 +70,9 @@ MuWM::init()
         throw std::runtime_error("Failed to create wlr_compositor");
     }
 
+    wlr_subcompositor_create(m_display);
+    wlr_data_device_manager_create(m_display);
+
     m_output_layout = wlr_output_layout_create(m_display);
     if (!m_output_layout)
     {
@@ -101,6 +111,8 @@ MuWM::init()
         throw std::runtime_error("Failed to add socket to Wayland display");
     }
 
+    m_socket_name = socket;
+
     setenv("WAYLAND_DISPLAY", socket, true);
 
     m_new_output_listener.connect(&m_backend->events.new_output, this,
@@ -114,6 +126,7 @@ MuWM::init()
         throw std::runtime_error("Failed to start wlr_backend");
     }
 
+    spawn("kitty");
     wl_display_run(m_display);
 }
 
@@ -125,8 +138,7 @@ MuWM::on_new_output(wlr_output *output)
         throw std::runtime_error("Failed to initialize output rendering");
     }
 
-    auto new_output
-        = std::make_unique<Output>(this, output);
+    auto new_output = std::make_unique<Output>(this, output);
 
     m_outputs.push_back(std::move(new_output));
 }
@@ -139,6 +151,55 @@ MuWM::remove_output(Output *output)
 }
 
 void
+MuWM::remove_toplevel(Toplevel *toplevel)
+{
+    std::erase_if(m_toplevels,
+                  [toplevel](const auto &o) { return o.get() == toplevel; });
+}
+
+void
 MuWM::on_new_xdg_toplevel(wlr_xdg_toplevel *xdg_toplevel)
 {
+    m_toplevels.push_back(std::make_unique<Toplevel>(*this, xdg_toplevel));
+}
+
+bool
+MuWM::spawn(const std::string &cmd, const std::vector<std::string> &args)
+{
+    if (cmd.empty())
+    {
+        return false;
+    }
+
+    pid_t pid = ::fork();
+    if (pid < 0)
+    {
+        return false;
+    }
+
+    if (pid == 0)
+    {
+        ::setsid();
+
+        // Build the command string with arguments
+        std::string command = cmd;
+        for (const auto &arg : args)
+        {
+            command += " " + arg;
+        }
+
+        const char *shell  = "/bin/sh";
+        const char *flag   = "-c";
+        char *const argv[] = {
+            const_cast<char *>(shell),
+            const_cast<char *>(flag),
+            const_cast<char *>(command.c_str()),
+            nullptr,
+        };
+
+        ::execvp(shell, argv);
+        ::_exit(127);
+    }
+
+    return true;
 }
