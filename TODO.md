@@ -10,7 +10,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] `Output`: handle `events.request_state` (needed to resize the nested window)
 - [ ] `wlr_output_state_finish` is skipped when the output commit fails
 - [ ] Reap spawned children (e.g. ignore `SIGCHLD`, restoring it in the child)
-- [ ] `init()` runs the event loop from the constructor; move it to a `run()` method
+- [x] `init()` runs the event loop from the constructor; move it to a `run()` method
 
 ## 1. Input (nothing is usable without it)
 

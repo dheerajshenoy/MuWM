@@ -136,15 +136,19 @@ MuWM::init()
 
     m_mouse = std::make_unique<Mouse>(*this);
 
-    spawn("kitty");
-
     setup_keybindings();
+}
 
-    // Nothing should be done after this point, as wl_display_run() will block
+void
+MuWM::run()
+{
     if (!wlr_backend_start(m_backend))
     {
         throw std::runtime_error("Failed to start wlr_backend");
     }
+
+    // Clients are served once the event loop below is running
+    spawn("kitty");
     wl_display_run(m_display);
 }
 

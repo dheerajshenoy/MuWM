@@ -4,5 +4,6 @@ int
 main()
 {
     MuWM muwm;
+    muwm.run();
     return 0;
 }

@@ -18,6 +18,8 @@ public:
     MuWM();
     ~MuWM();
 
+    void run(); // blocks until the compositor quits
+
     wlr_output_layout *output_layout() const
     {
         return m_output_layout;

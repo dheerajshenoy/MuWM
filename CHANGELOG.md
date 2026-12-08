@@ -24,6 +24,7 @@
 
 ### Changed
 
+- The event loop runs from `MuWM::run()` instead of the constructor.
 - `Output` keeps a pointer back to `MuWM`, and scene outputs are linked to the
   output layout.
 
