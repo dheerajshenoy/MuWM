@@ -12,6 +12,7 @@ struct wlr_output;
 struct wlr_scene_output;
 struct wlr_scene;
 struct wlr_output_layout;
+struct wlr_output_event_request_state;
 
 struct Output
 {
@@ -25,9 +26,11 @@ struct Output
     void show(size_t index);
     void on_frame(void *data);
     void on_destroy(void *data);
+    void on_request_state(wlr_output_event_request_state *event);
 
     std::array<Workspace, 4> workspaces;
 
+    Listener<Output, wlr_output_event_request_state> request_state_listener;
     Listener<Output> frame_listener;
     Listener<Output> destroy_listener;
 

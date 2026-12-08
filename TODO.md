@@ -7,7 +7,7 @@ finishing sections 1-4 should cover most of them.
 
 - [x] `Toplevel`: connect `destroy` to `xdg_toplevel->events.destroy`, not the xdg surface
 - [x] `Toplevel`: initialise `workspace` to `nullptr`
-- [ ] `Output`: handle `events.request_state` (needed to resize the nested window)
+- [x] `Output`: handle `events.request_state` (needed to resize the nested window)
 - [ ] `wlr_output_state_finish` is skipped when the output commit fails
 - [ ] Reap spawned children (e.g. ignore `SIGCHLD`, restoring it in the child)
 - [x] `init()` runs the event loop from the constructor; move it to a `run()` method

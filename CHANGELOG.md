@@ -15,8 +15,9 @@
   keymap and key repeat, and key and modifier forwarding.
 - Newly mapped windows are activated and given keyboard focus.
 - `TODO.md` roadmap.
+- Outputs apply backend state requests, so the nested window can be resized.
 - Keybinding manager with Super+Return (terminal), Super+Shift+Q (close window),
-  Super+Shift+E (quit), Super+J / Super+K (cycle focus) and Super+1 to Super+4
+  Super+Shift+C (quit), Super+J / Super+K (cycle focus) and Super+1 to Super+4
   (switch workspace).
 - Pointer input: a `Mouse` object with cursor movement, buttons, scrolling and
   client cursor images.

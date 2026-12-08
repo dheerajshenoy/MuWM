@@ -36,6 +36,8 @@ Output::Output(MuWM *muwm, wlr_output *output) : muwm(muwm), output(output)
     frame_listener.connect(&output->events.frame, this, &Output::on_frame);
     destroy_listener.connect(&output->events.destroy, this,
                              &Output::on_destroy);
+    request_state_listener.connect(&output->events.request_state, this,
+                                   &Output::on_request_state);
 
     for (int i = 0; i < workspaces.size(); ++i)
     {
@@ -103,4 +105,10 @@ Output::show(std::size_t index)
         muwm->focus(t->xdg_toplevel->base->surface);
     else
         muwm->clear_focus();
+}
+
+void
+Output::on_request_state(wlr_output_event_request_state *event)
+{
+    wlr_output_commit_state(output, event->state);
 }

@@ -315,7 +315,7 @@ MuWM::setup_keybindings()
     constexpr uint32_t shift = WLR_MODIFIER_SHIFT;
 
     m_keybindings.add(mod, XKB_KEY_Return, [this] { spawn("kitty"); });
-    m_keybindings.add(mod | shift, XKB_KEY_e,
+    m_keybindings.add(mod | shift, XKB_KEY_c,
                       [this] { wl_display_terminate(m_display); });
     m_keybindings.add(mod | shift, XKB_KEY_q, [this] { kill_focused(); });
 
