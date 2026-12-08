@@ -25,6 +25,7 @@ struct Output
     wlr_output_layout_output *layout_output{nullptr};
 
     void show(size_t index);
+    void move_to_workspace(Toplevel &toplevel, size_t index);
     void on_frame(void *data);
     void on_destroy(void *data);
     void on_request_state(wlr_output_event_request_state *event);

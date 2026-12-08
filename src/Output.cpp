@@ -125,3 +125,24 @@ Output::on_request_state(wlr_output_event_request_state *event)
 {
     wlr_output_commit_state(output, event->state);
 }
+
+void
+Output::move_to_workspace(Toplevel &toplevel, size_t index)
+{
+    if (index >= workspaces.size())
+        return;
+
+    Workspace *old    = toplevel.workspace;
+    Workspace &target = workspaces[index];
+    if (!old || old == &target)
+        return;
+
+    old->remove(toplevel);
+    target.add(toplevel);
+    target.focused = &toplevel;
+
+    if (old->focused)
+        muwm->focus(old->focused->xdg_toplevel->base->surface);
+    else
+        muwm->clear_focus();
+}

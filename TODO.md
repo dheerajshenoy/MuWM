@@ -36,7 +36,7 @@ finishing sections 1-4 should cover most of them.
 
 - [x] Fixed workspaces per output, as scene trees under the root
 - [x] `Workspace::add`, `remove`, `set_enabled`
-- [ ] Switch workspaces and move windows between them
+- [x] Switch workspaces and move windows between them
 - [ ] Move windows off an unplugged output, including the last one
 - [ ] Reposition workspace trees when the output layout changes
 - [ ] Reassign orphaned windows when an output appears after the last one was removed

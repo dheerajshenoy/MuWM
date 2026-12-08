@@ -427,6 +427,14 @@ MuWM::setup_keybindings()
             if (Output *o = current_output())
                 o->show(i);
         });
+
+        m_keybindings.add(mod | shift, XKB_KEY_1 + i, [this, i]
+        {
+            if (wlr_surface *s = m_seat->keyboard_state.focused_surface)
+                if (Toplevel *t = toplevel_for(s))
+                    if (Output *o = output_of(t->workspace))
+                        o->move_to_workspace(*t, i);
+        });
     }
 }
 
