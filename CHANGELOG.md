@@ -34,6 +34,7 @@
 
 ### Fixed
 
+- Spawned programs no longer remain as zombie processes after exiting.
 - The output state is released even when committing it fails.
 - Segfault when an output was destroyed.
 - Destroyed outputs are now removed from the output list.

@@ -6,6 +6,8 @@
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
 
+#include <csignal>
+
 extern "C"
 {
 #include <unistd.h>
@@ -42,6 +44,9 @@ MuWM::~MuWM()
 bool
 MuWM::init()
 {
+    // Let the kernel reap spawned programs, so they don't linger as zombies
+    ::signal(SIGCHLD, SIG_IGN);
+
     m_display = wl_display_create();
     if (!m_display)
     {
@@ -230,6 +235,8 @@ MuWM::spawn(const std::string &cmd, const std::vector<std::string> &args)
 
     if (pid == 0)
     {
+        // An ignored signal survives exec, so give the program the default
+        ::signal(SIGCHLD, SIG_DFL);
         ::setsid();
 
         // Build the command string with arguments
