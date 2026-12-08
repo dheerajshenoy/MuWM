@@ -211,7 +211,6 @@ MuWM::run()
     }
 
     // Clients are served once the event loop below is running
-    spawn("kitty");
     wl_display_run(m_display);
     return true;
 }
@@ -401,7 +400,8 @@ MuWM::setup_keybindings()
     constexpr uint32_t mod   = WLR_MODIFIER_LOGO;
     constexpr uint32_t shift = WLR_MODIFIER_SHIFT;
 
-    m_keybindings.add(mod, XKB_KEY_Return, [this] { spawn("kitty"); });
+    m_keybindings.add(mod | shift, XKB_KEY_Return,
+                      [this] { spawn("$TERMINAL"); });
     m_keybindings.add(mod | shift, XKB_KEY_c, [this] { quit(); });
     m_keybindings.add(mod | shift, XKB_KEY_q, [this] { kill_focused(); });
 
