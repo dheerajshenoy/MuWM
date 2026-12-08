@@ -15,6 +15,7 @@
   keymap and key repeat, and key and modifier forwarding.
 - Newly mapped windows are activated and given keyboard focus.
 - `TODO.md` roadmap.
+- Clean shutdown on `SIGINT` and `SIGTERM`.
 - `xdg-decoration`: windows are asked to use server-side decorations. None are
   drawn yet.
 - Dialogs and child windows open centred on their parent's workspace, stay above

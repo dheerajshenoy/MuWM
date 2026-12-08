@@ -80,6 +80,7 @@ public:
     void clear_focus();
     void cycle_focus(int direction);
     void kill_focused();
+    void quit();
 
 private:
     void setup_keybindings();
@@ -126,4 +127,7 @@ private:
     std::vector<std::unique_ptr<Decoration>> m_decorations;
 
     KeybindingManager m_keybindings;
+
+    wl_event_source *m_sigint{nullptr};
+    wl_event_source *m_sigterm{nullptr};
 };

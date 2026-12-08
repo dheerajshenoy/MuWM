@@ -47,6 +47,12 @@ MuWM::~MuWM()
         wlr_allocator_destroy(m_allocator);
     if (m_renderer)
         wlr_renderer_destroy(m_renderer);
+
+    if (m_sigint)
+        wl_event_source_remove(m_sigint);
+    if (m_sigterm)
+        wl_event_source_remove(m_sigterm);
+
     wl_display_destroy(m_display);
 }
 
@@ -69,6 +75,16 @@ MuWM::init()
         wlr_log(WLR_ERROR, "Failed to get Wayland event loop");
         return false;
     }
+
+    auto quit = [](int, void *data)
+    {
+        wl_display_terminate(static_cast<wl_display *>(data));
+        return 0;
+    };
+
+    m_sigint = wl_event_loop_add_signal(m_event_loop, SIGINT, quit, m_display);
+    m_sigterm
+        = wl_event_loop_add_signal(m_event_loop, SIGTERM, quit, m_display);
 
     m_backend = wlr_backend_autocreate(m_event_loop, nullptr);
     if (!m_backend)
@@ -276,6 +292,9 @@ MuWM::spawn(const std::string &cmd, const std::vector<std::string> &args)
     {
         // An ignored signal survives exec, so give the program the default
         ::signal(SIGCHLD, SIG_DFL);
+        sigset_t none;
+        sigemptyset(&none);
+        sigprocmask(SIG_SETMASK, &none, nullptr);
         ::setsid();
 
         // Build the command string with arguments
@@ -383,8 +402,7 @@ MuWM::setup_keybindings()
     constexpr uint32_t shift = WLR_MODIFIER_SHIFT;
 
     m_keybindings.add(mod, XKB_KEY_Return, [this] { spawn("kitty"); });
-    m_keybindings.add(mod | shift, XKB_KEY_c,
-                      [this] { wl_display_terminate(m_display); });
+    m_keybindings.add(mod | shift, XKB_KEY_c, [this] { quit(); });
     m_keybindings.add(mod | shift, XKB_KEY_q, [this] { kill_focused(); });
 
     m_keybindings.add(mod, XKB_KEY_j, [this] { cycle_focus(1); });
@@ -505,4 +523,10 @@ void
 MuWM::on_new_decoration(wlr_xdg_toplevel_decoration_v1 *decoration)
 {
     m_decorations.push_back(std::make_unique<Decoration>(*this, decoration));
+}
+
+void
+MuWM::quit()
+{
+    wl_display_terminate(m_display);
 }
