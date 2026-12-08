@@ -58,6 +58,15 @@ public:
         return m_outputs;
     }
 
+    bool is_dragging(Toplevel &t);
+
+    Mouse &mouse()
+    {
+        return *m_mouse;
+    }
+
+    Toplevel *toplevel_for(wlr_surface *surface);
+
     // Interactive commands
     bool spawn(const std::string &command,
                const std::vector<std::string> &args = {});

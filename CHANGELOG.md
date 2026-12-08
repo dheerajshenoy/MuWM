@@ -15,6 +15,8 @@
   keymap and key repeat, and key and modifier forwarding.
 - Newly mapped windows are activated and given keyboard focus.
 - `TODO.md` roadmap.
+- Interactive move and resize, from client requests or with Super+left drag and
+  Super+right drag.
 - Popup support (menus, dropdowns and tooltips), kept within the output.
 - Clipboard and primary selection support.
 - Outputs apply backend state requests, so the nested window can be resized.

@@ -1,5 +1,10 @@
 #include "Mouse.hpp"
 
+#include "Toplevel.hpp"
+
+#include <algorithm>
+#include <linux/input-event-codes.h>
+
 Mouse::Mouse(MuWM &muwm) : muwm(muwm), cursor(wlr_cursor_create())
 {
     // TODO: Make the cursor size configurable
@@ -61,6 +66,12 @@ Mouse::surface_at(double *sx, double *sy)
 void
 Mouse::process_motion(uint32_t time)
 {
+    if (grab != Grab::None)
+    {
+        update_grab();
+        return;
+    }
+
     double sx, sy;
     if (wlr_surface *surface = surface_at(&sx, &sy))
     {
@@ -77,15 +88,47 @@ Mouse::process_motion(uint32_t time)
 void
 Mouse::on_button(wlr_pointer_button_event *e)
 {
-    wlr_seat_pointer_notify_button(muwm.seat(), e->time_msec, e->button,
-                                   e->state);
+    if (e->state == WL_POINTER_BUTTON_STATE_RELEASED)
+    {
+        // Always forward releases, so the seat's button count stays right
+        wlr_seat_pointer_notify_button(muwm.seat(), e->time_msec, e->button,
+                                       e->state);
+        if (grab != Grab::None)
+        {
+            end_grab();
+            process_motion(e->time_msec);
+        }
+        return;
+    }
+
+    if (grab != Grab::None)
+        return;
 
     double sx, sy;
-    if (e->state == WL_POINTER_BUTTON_STATE_PRESSED)
+    wlr_surface *surface = surface_at(&sx, &sy);
+    if (surface)
+        muwm.focus(surface);
+
+    wlr_keyboard *kb = wlr_seat_get_keyboard(muwm.seat());
+    if (surface && kb && (wlr_keyboard_get_modifiers(kb) & WLR_MODIFIER_LOGO))
     {
-        if (wlr_surface *surface = surface_at(&sx, &sy))
-            muwm.focus(surface);
+        if (Toplevel *t = muwm.toplevel_for(surface))
+        {
+            if (e->button == BTN_LEFT)
+            {
+                begin_grab(*t, Grab::Move, 0);
+                return;
+            }
+            if (e->button == BTN_RIGHT)
+            {
+                begin_grab(*t, Grab::Resize, WLR_EDGE_RIGHT | WLR_EDGE_BOTTOM);
+                return;
+            }
+        }
     }
+
+    wlr_seat_pointer_notify_button(muwm.seat(), e->time_msec, e->button,
+                                   e->state);
 }
 
 void
@@ -108,4 +151,81 @@ Mouse::on_set_cursor(wlr_seat_pointer_request_set_cursor_event *e)
     // Only the window under the pointer may change the cursor image
     if (e->seat_client == muwm.seat()->pointer_state.focused_client)
         wlr_cursor_set_surface(cursor, e->surface, e->hotspot_x, e->hotspot_y);
+}
+
+void
+Mouse::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
+{
+    const wlr_box &geo = t.xdg_toplevel->base->geometry;
+
+    grab       = mode;
+    grabbed    = &t;
+    grab_edges = edges;
+    grab_x     = cursor->x;
+    grab_y     = cursor->y;
+    grab_box   = {t.tree->node.x, t.tree->node.y, geo.width, geo.height};
+
+    if (mode == Grab::Resize)
+        wlr_xdg_toplevel_set_resizing(t.xdg_toplevel, true);
+
+    wlr_seat_pointer_clear_focus(muwm.seat());
+    wlr_cursor_set_xcursor(cursor, xcursor_manager,
+                           mode == Grab::Move ? "grabbing" : "se-resize");
+}
+
+void
+Mouse::end_grab()
+{
+    if (grab == Grab::Resize)
+        wlr_xdg_toplevel_set_resizing(grabbed->xdg_toplevel, false);
+
+    grab    = Grab::None;
+    grabbed = nullptr;
+}
+
+void
+Mouse::update_grab()
+{
+    const int dx = cursor->x - grab_x;
+    const int dy = cursor->y - grab_y;
+
+    if (grab == Grab::Move)
+    {
+        wlr_scene_node_set_position(&grabbed->tree->node, grab_box.x + dx,
+                                    grab_box.y + dy);
+        return;
+    }
+
+    int width = grab_box.width, height = grab_box.height;
+    if (grab_edges & WLR_EDGE_LEFT)
+        width -= dx;
+    if (grab_edges & WLR_EDGE_RIGHT)
+        width += dx;
+    if (grab_edges & WLR_EDGE_TOP)
+        height -= dy;
+    if (grab_edges & WLR_EDGE_BOTTOM)
+        height += dy;
+
+    const auto &limits = grabbed->xdg_toplevel->current;
+    width              = std::max({width, limits.min_width, 100});
+    height             = std::max({height, limits.min_height, 100});
+
+    wlr_xdg_toplevel_set_size(grabbed->xdg_toplevel, width, height);
+}
+
+void
+Mouse::on_toplevel_commit(Toplevel &t)
+{
+    if (grab != Grab::Resize || grabbed != &t)
+        return;
+
+    const wlr_box &geo = t.xdg_toplevel->base->geometry;
+    int x = t.tree->node.x, y = t.tree->node.y;
+
+    if (grab_edges & WLR_EDGE_LEFT)
+        x = grab_box.x + grab_box.width - geo.width;
+    if (grab_edges & WLR_EDGE_TOP)
+        y = grab_box.y + grab_box.height - geo.height;
+
+    wlr_scene_node_set_position(&t.tree->node, x, y);
 }

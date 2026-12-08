@@ -27,7 +27,7 @@ finishing sections 1-4 should cover most of them.
 
 - [x] `map` / `unmap` handling, focus on map and refocus on unmap
 - [x] Popups (`new_popup`): configure, parent into the scene, keep on screen. Menus break without this
-- [ ] Interactive move and resize
+- [x] Interactive move and resize
 - [ ] Maximize, fullscreen and minimize requests (reply even if refusing)
 - [ ] Dialogs and child windows (`set_parent`)
 - [ ] Window placement or tiling

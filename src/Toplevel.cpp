@@ -1,5 +1,6 @@
 #include "Toplevel.hpp"
 
+#include "Mouse.hpp"
 #include "Output.hpp"
 
 Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
@@ -20,6 +21,11 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
 
     unmap.connect(&xdg_toplevel->base->surface->events.unmap, this,
                   &Toplevel::on_unmap);
+
+    request_move.connect(&xdg_toplevel->events.request_move, this,
+                         &Toplevel::on_request_move);
+    request_resize.connect(&xdg_toplevel->events.request_resize, this,
+                           &Toplevel::on_request_resize);
 }
 
 void
@@ -30,6 +36,8 @@ Toplevel::on_commit(void *data)
         wlr_xdg_toplevel_set_size(xdg_toplevel, 0,
                                   0); // Let the client choose it's size
     }
+
+    muwm.mouse().on_toplevel_commit(*this);
 }
 
 void
@@ -44,6 +52,9 @@ Toplevel::on_map(void *data)
 void
 Toplevel::on_unmap(void *)
 {
+    if (muwm.mouse().grabbed == this)
+        muwm.mouse().end_grab();
+
     Workspace *ws = workspace;
     if (!ws)
         return;
@@ -64,4 +75,18 @@ void
 Toplevel::on_destroy(void *data)
 {
     muwm.remove_toplevel(this); // deletes this, so it must be last
+}
+
+void
+Toplevel::on_request_move(void *)
+{
+    if (muwm.is_dragging(*this))
+        muwm.mouse().begin_grab(*this, Mouse::Grab::Move, 0);
+}
+
+void
+Toplevel::on_request_resize(wlr_xdg_toplevel_resize_event *event)
+{
+    if (muwm.is_dragging(*this))
+        muwm.mouse().begin_grab(*this, Mouse::Grab::Resize, event->edges);
 }

@@ -13,7 +13,11 @@ struct Toplevel
     wlr_scene_tree *tree;
     Workspace *workspace{nullptr};
     Listener<Toplevel> map, unmap, destroy, commit;
+    Listener<Toplevel> request_move;
+    Listener<Toplevel, wlr_xdg_toplevel_resize_event> request_resize;
 
+    void on_request_move(void *);
+    void on_request_resize(wlr_xdg_toplevel_resize_event *event);
     void on_commit(void *data);
     void on_map(void *data);
     void on_unmap(void *data);

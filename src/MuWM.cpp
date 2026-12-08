@@ -25,12 +25,15 @@ MuWM::~MuWM()
     m_primary_selection_listener.disconnect();
     m_new_popup_listener.disconnect();
 
-    m_mouse.reset();
     // init() may have failed part way, so anything here can be null
     if (!m_display)
         return;
 
     wl_display_destroy_clients(m_display);
+
+    m_mouse.reset(); // important to destroy the mouse before the seat, since it
+                     // uses the seat
+
     // Destroys the remaining outputs, so the scene must still be alive
     if (m_backend)
         wlr_backend_destroy(m_backend);
@@ -433,4 +436,21 @@ void
 MuWM::on_new_popup(wlr_xdg_popup *popup)
 {
     m_popups.push_back(std::make_unique<Popup>(*this, popup));
+}
+
+bool
+MuWM::is_dragging(Toplevel &t)
+{
+    wlr_surface *s = m_seat->pointer_state.focused_surface;
+    return s && m_seat->pointer_state.button_count > 0 && toplevel_for(s) == &t;
+}
+
+Toplevel *
+MuWM::toplevel_for(wlr_surface *surface)
+{
+    surface = wlr_surface_get_root_surface(surface);
+    for (auto &t : m_toplevels)
+        if (t->xdg_toplevel->base->surface == surface)
+            return t.get();
+    return nullptr;
 }
