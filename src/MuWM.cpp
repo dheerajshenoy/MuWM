@@ -1,5 +1,6 @@
 #include "MuWM.hpp"
 
+#include "Decoration.hpp"
 #include "Keyboard.hpp"
 #include "Mouse.hpp"
 #include "Output.hpp"
@@ -14,7 +15,7 @@ extern "C"
 #include <unistd.h>
 }
 
-MuWM::MuWM() = default;
+MuWM::MuWM() {}
 
 MuWM::~MuWM()
 {
@@ -24,6 +25,7 @@ MuWM::~MuWM()
     m_selection_listener.disconnect();
     m_primary_selection_listener.disconnect();
     m_new_popup_listener.disconnect();
+    m_new_decoration_listener.disconnect();
 
     // init() may have failed part way, so anything here can be null
     if (!m_display)
@@ -128,6 +130,11 @@ MuWM::init()
         return false;
     }
 
+    auto *decorations = wlr_xdg_decoration_manager_v1_create(m_display);
+    m_new_decoration_listener.connect(
+        &decorations->events.new_toplevel_decoration, this,
+        &MuWM::on_new_decoration);
+
     if (!wlr_renderer_init_wl_display(m_renderer, m_display))
     {
         wlr_log(WLR_ERROR, "Failed to initialize wl_display for wlr_renderer");
@@ -208,6 +215,13 @@ MuWM::on_new_output(wlr_output *output)
     {
         m_outputs.push_back(std::move(new_output));
     }
+}
+
+void
+MuWM::remove_decoration(Decoration *decoration)
+{
+    std::erase_if(m_decorations, [decoration](const auto &d)
+    { return d.get() == decoration; });
 }
 
 void
@@ -485,4 +499,10 @@ MuWM::raise(Toplevel &toplevel)
     for (auto &child : m_toplevels)
         if (child->xdg_toplevel->parent == toplevel.xdg_toplevel)
             raise(*child); // dialogs can have their own dialogs
+}
+
+void
+MuWM::on_new_decoration(wlr_xdg_toplevel_decoration_v1 *decoration)
+{
+    m_decorations.push_back(std::make_unique<Decoration>(*this, decoration));
 }

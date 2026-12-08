@@ -15,6 +15,8 @@
   keymap and key repeat, and key and modifier forwarding.
 - Newly mapped windows are activated and given keyboard focus.
 - `TODO.md` roadmap.
+- `xdg-decoration`: windows are asked to use server-side decorations. None are
+  drawn yet.
 - Dialogs and child windows open centred on their parent's workspace, stay above
   it and return focus to it when closed.
 - Maximize and fullscreen requests, with Super+F to toggle fullscreen. Minimize

@@ -45,7 +45,7 @@ finishing sections 1-4 should cover most of them.
 
 ## 4. Protocols applications expect
 
-- [ ] `xdg-decoration` (server or client side decorations)
+- [x] `xdg-decoration` (server or client side decorations)
 - [ ] `viewporter` and `fractional-scale`
 - [ ] `xdg-output`
 - [x] `primary-selection`
