@@ -30,7 +30,7 @@ finishing sections 1-4 should cover most of them.
 - [x] Interactive move and resize
 - [x] Maximize, fullscreen and minimize requests (reply even if refusing)
 - [x] Dialogs and child windows (`set_parent`)
-- [ ] Window placement or tiling
+- [x] Window placement or tiling (master-stack, monocle, floating)
 
 ## 3. Workspaces and outputs
 
@@ -64,7 +64,11 @@ finishing sections 1-4 should cover most of them.
 
 ## 6. Desktop integration
 
-- [ ] `layer-shell` (panels, launchers, notifications, wallpapers)
+- [x] `layer-shell` (panels, launchers, notifications, wallpapers)
+  - [x] Per-output layer trees, exclusive zones shrink the usable area
+  - [x] Popups and keyboard focus (exclusive and on-demand)
+  - [ ] Handle `set_layer` requests (reparent into the new layer's tree)
+  - [ ] Focus layer surface popups (root surface lookup)
 - [ ] `ext-session-lock` (screen lockers)
 - [ ] `screencopy` / `ext-image-copy-capture` (screenshots, screen sharing)
 - [ ] `xdg-desktop-portal-wlr` setup and activation environment
