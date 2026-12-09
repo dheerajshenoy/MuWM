@@ -11,7 +11,7 @@ pkg_check_modules(DEPS REQUIRED IMPORTED_TARGET
     wayland-server
     xkbcommon)
 
-pkg_check_modules(LUAJIT REQUIRED luajit)
+pkg_check_modules(LUAJIT REQUIRED IMPORTED_TARGET luajit)
 
 add_executable(${PROJECT_NAME}
     src/main.cpp
@@ -49,22 +49,18 @@ endfunction()
 
 target_include_directories(${PROJECT_NAME} PRIVATE
     include
-    third_party
     ${CMAKE_CURRENT_BINARY_DIR})
 
+# Vendored headers (LuaBridge): keep their warnings out of the build
 target_include_directories(${PROJECT_NAME} SYSTEM PRIVATE
-    third_party/LuaBridge3
-    ${LUAJIT_INCLUDE_DIRS})
+    third_party)
 
 add_protocol(${PROJECT_NAME} ${WP_DIR}/stable/xdg-shell/xdg-shell.xml)
 add_protocol(${PROJECT_NAME} /usr/share/wlr-protocols/unstable/wlr-layer-shell-unstable-v1.xml)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     PkgConfig::DEPS
-    ${LUAJIT_LIBRARIES})
-
-target_link_directories(${PROJECT_NAME} PRIVATE
-    ${LUAJIT_LIBRARY_DIRS})
+    PkgConfig::LUAJIT)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     WLR_USE_UNSTABLE)

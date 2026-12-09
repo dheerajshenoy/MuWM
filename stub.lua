@@ -7,8 +7,9 @@ muwm.quit = function() end
 ---Reloads the compositor
 muwm.reload = function() end
 
---- Spawns a command
-muwm.spawn = function(command, args) end
+---Runs a command through the shell, e.g. "kitty -e htop"
+---@param command string
+muwm.spawn = function(command) end
 
 ---@class Keymap
 muwm.keymap = muwm.keymap or {}

@@ -144,6 +144,8 @@ public:
 
 private:
     void init_lua();
+    void load_init_lua();
+    void do_reload();
     void init_default_keybindings();
     void init_commands();
 
@@ -216,4 +218,5 @@ private:
     wl_event_source *m_sigterm{nullptr};
 
     lua_State *L{nullptr};
+    bool m_reload_pending{false};
 };

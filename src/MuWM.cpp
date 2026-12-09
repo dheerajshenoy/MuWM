@@ -54,6 +54,7 @@ parse_index(const std::string &text)
 MuWM::MuWM()
 {
     init_commands();
+    init_default_keybindings(); // init.lua can replace these
     init_lua();
 }
 
@@ -73,7 +74,8 @@ MuWM::~MuWM()
     m_lock_destroy_listener.disconnect();
     m_session_active_listener.disconnect();
 
-    lua_close(L);
+    if (L)
+        lua_close(L);
 
     // init() may have failed part way, so anything here can be null
     if (!m_display)
@@ -525,6 +527,8 @@ MuWM::init_commands()
 
     m_commands.add({"quit", [this](const std::string &) { quit(); },
                     "Exit the compositor"});
+    m_commands.add({"reload", [this](const std::string &) { reload(); },
+                    "Reload init.lua"});
     m_commands.add({"kill", [this](const std::string &) { kill_focused(); },
                     "Close the focused window"});
     m_commands.add({"focus-next", [this](const std::string &)
@@ -589,7 +593,7 @@ MuWM::init_default_keybindings()
     constexpr uint32_t mod   = WLR_MODIFIER_LOGO;
     constexpr uint32_t shift = WLR_MODIFIER_SHIFT;
 
-    // Defaults. Anything in [keybinds] of the config file replaces these.
+    // Defaults. Anything bound in init.lua replaces these.
     m_keybindings.bind(mod | shift, XKB_KEY_Return, "spawn $TERMINAL");
     m_keybindings.bind(mod | shift, XKB_KEY_c, "quit");
     m_keybindings.bind(mod | shift, XKB_KEY_q, "kill");
@@ -1003,7 +1007,3 @@ MuWM::adopt_orphans(Output &output)
     refocus();
 }
 
-void
-MuWM::reload()
-{
-}

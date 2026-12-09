@@ -30,6 +30,8 @@ public:
     // combination can't be parsed.
     bool bind(const std::string &combo, std::string command);
 
+    void clear() { m_bindings.clear(); }
+
     // Runs the bound command. Returns true if the key was bound, so the
     // caller doesn't forward it to the client.
     bool handle(uint32_t modifiers, xkb_keysym_t key) const;
