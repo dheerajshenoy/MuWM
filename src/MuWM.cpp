@@ -742,6 +742,19 @@ MuWM::on_lock_new_surface(wlr_session_lock_surface_v1 *ls)
 }
 
 void
+MuWM::focus_lock_surface(wlr_surface *surface)
+{
+    if (!m_locked || !surface
+        || !wlr_session_lock_surface_v1_try_from_wlr_surface(surface)
+        || m_seat->keyboard_state.focused_surface == surface)
+        return;
+
+    if (wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat))
+        wlr_seat_keyboard_notify_enter(m_seat, surface, kb->keycodes,
+                                       kb->num_keycodes, &kb->modifiers);
+}
+
+void
 MuWM::on_lock_unlock(void *)
 {
     m_locked = false; // only a real unlock clears this

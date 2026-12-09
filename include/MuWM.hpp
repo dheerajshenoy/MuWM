@@ -114,6 +114,8 @@ public:
     void set_exclusive_layer(LayerSurface *ls);
     // Toplevel holding keyboard focus, or nullptr (none, or a layer surface)
     Toplevel *old_toplevel();
+    // While locked: move keyboard focus to the lock surface under the pointer
+    void focus_lock_surface(wlr_surface *surface);
     bool locked() const
     {
         return m_locked;

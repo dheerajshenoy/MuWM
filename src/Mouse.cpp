@@ -85,6 +85,7 @@ Mouse::process_motion(uint32_t time)
     double sx, sy;
     if (wlr_surface *surface = surface_at(&sx, &sy))
     {
+        muwm.focus_lock_surface(surface); // no-op unless locked
         wlr_seat_pointer_notify_enter(muwm.seat(), surface, sx, sy);
         wlr_seat_pointer_notify_motion(muwm.seat(), time, sx, sy);
     }
