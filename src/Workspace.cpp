@@ -3,6 +3,10 @@
 #include "Output.hpp"
 #include "Toplevel.hpp"
 
+#include <algorithm>
+
+Workspace::Workspace(const Config &config) : config(config) {}
+
 void
 Workspace::add(Toplevel &t)
 {
@@ -51,7 +55,7 @@ Workspace::arrange_master_stack()
         return;
 
     const int n  = static_cast<int>(toplevels.size());
-    const int bw = focused->muwm.config.border.width;
+    const int bw = config.border.width;
 
     for (Toplevel *t : toplevels)
     {
@@ -62,6 +66,8 @@ Workspace::arrange_master_stack()
         wlr_box area = usable_area();
         int width    = area.width;
         int height   = area.height;
+
+        auto inner_gap = config.gaps.inner;
 
         if (n == 1)
         {
@@ -74,24 +80,33 @@ Workspace::arrange_master_stack()
 
         if (t == toplevels.front())
         {
-            wlr_xdg_toplevel_set_size(t->xdg_toplevel, width * 2 / 3 - 2 * bw,
+            wlr_xdg_toplevel_set_size(t->xdg_toplevel,
+                                      width * 2 / 3 - 2 * bw - inner_gap,
                                       height - 2 * bw);
-            wlr_scene_node_set_position(&t->tree->node, area.x + bw,
+            wlr_scene_node_set_position(&t->tree->node, area.x + bw + inner_gap,
                                         area.y + bw);
         }
         else
         {
-            const int stack_height = height / (n - 1);
-            wlr_xdg_toplevel_set_size(t->xdg_toplevel, width / 3 - 2 * bw,
-                                      stack_height - 2 * bw);
+            // Split the column evenly; the last window also takes the
+            // remainder, so the stack fills the whole height
+            const int stack_count  = n - 1;
+            const int stack_height = height / stack_count;
+            const int index        = static_cast<int>(std::distance(
+                toplevels.begin() + 1, std::ranges::find(toplevels, t)));
+            const bool last        = index == stack_count - 1;
+            const int cell_height
+                = last ? height - stack_height * index : stack_height;
+
+            // The gap goes between windows, so the last one has none below it
+            const int gap_below = last ? 0 : inner_gap;
+
+            wlr_xdg_toplevel_set_size(t->xdg_toplevel,
+                                      width / 3 - 2 * bw - inner_gap,
+                                      cell_height - 2 * bw - gap_below);
             wlr_scene_node_set_position(
-                &t->tree->node, area.x + width * 2 / 3 + bw,
-                area.y + bw
-                    + stack_height
-                          * static_cast<int>(std::distance(
-                              toplevels.begin() + 1,
-                              std::ranges::find(toplevels,
-                                                t)))); // index in stack
+                &t->tree->node, area.x + width * 2 / 3 + bw + inner_gap,
+                area.y + bw + stack_height * index);
         }
     }
 }
@@ -102,7 +117,7 @@ Workspace::arrange_monocle()
     if (toplevels.empty())
         return;
 
-    int bw = focused->muwm.config.border.width;
+    int bw = config.border.width;
 
     for (Toplevel *t : toplevels)
     {
@@ -120,11 +135,25 @@ Workspace::arrange_monocle()
 wlr_box
 Workspace::usable_area()
 {
-    if (output->usable_area.width > 0 && output->usable_area.height > 0)
-        return output->usable_area;
+    wlr_box usable = output->usable_area;
 
-    wlr_box usable{0, 0, 0, 0};
-    wlr_output_effective_resolution(output->output, &usable.width,
-                                    &usable.height);
+    // Not arranged yet: fall back to the whole output
+    if (usable.width <= 0 || usable.height <= 0)
+    {
+        usable = {};
+        wlr_output_effective_resolution(output->output, &usable.width,
+                                        &usable.height);
+    }
+
+    // Outer gap applies in both cases (it was skipped when usable_area was set)
+    const int gap = config.gaps.outer;
+    if (gap > 0)
+    {
+        usable.x += gap;
+        usable.y += gap;
+        usable.width  = std::max(0, usable.width - 2 * gap);
+        usable.height = std::max(0, usable.height - 2 * gap);
+    }
+
     return usable;
 }

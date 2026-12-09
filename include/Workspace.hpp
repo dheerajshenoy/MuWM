@@ -2,6 +2,7 @@
 
 #include "LayoutType.hpp"
 #include "wlroots.hpp"
+#include "Config.hpp"
 
 #include <vector>
 
@@ -10,12 +11,16 @@ struct Toplevel;
 
 struct Workspace
 {
+    Workspace(const Config &config);
+
     wlr_scene_tree *tree{nullptr};
 
     std::vector<Toplevel *> toplevels;
     Toplevel *focused{nullptr};
     LayoutType layout{LayoutType::MasterStack};
     Output *output{nullptr};
+
+    const Config &config;
 
     wlr_box usable_area();
     void add(Toplevel &);

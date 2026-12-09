@@ -6,7 +6,11 @@
 #include "Workspace.hpp"
 #include "wlroots.hpp"
 
-Output::Output(MuWM *muwm, wlr_output *output) : muwm(muwm), output(output) {}
+Output::Output(MuWM *muwm, wlr_output *output)
+    : muwm(muwm), output(output),
+      workspaces({muwm->config, muwm->config, muwm->config, muwm->config})
+{
+}
 
 bool
 Output::init()
@@ -96,8 +100,7 @@ void
 Output::on_commit(wlr_output_event_commit *event)
 {
     // The size or position changed (mode switch, VT switch back, transform)
-    constexpr uint32_t geometry = WLR_OUTPUT_STATE_MODE
-                                  | WLR_OUTPUT_STATE_SCALE
+    constexpr uint32_t geometry = WLR_OUTPUT_STATE_MODE | WLR_OUTPUT_STATE_SCALE
                                   | WLR_OUTPUT_STATE_TRANSFORM;
     if (event->state->committed & geometry)
         arrange_layers();
