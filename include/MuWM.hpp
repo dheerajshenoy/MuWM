@@ -153,6 +153,7 @@ private:
     void on_lock_unlock(void *);
     void on_lock_destroy(void *);
     void on_session_active(void *);
+    void adopt_orphans(Output &output);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;

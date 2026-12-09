@@ -84,6 +84,8 @@ Toplevel::on_unmap(void *)
     if (muwm.mouse().grabbed == this)
         muwm.mouse().end_grab();
 
+    orphan_workspace = -1; // an unmapped window must not be adopted later
+
     Workspace *ws = workspace;
     if (!ws)
         return;

@@ -20,6 +20,7 @@ struct Toplevel
     std::array<wlr_scene_rect *, 4> border{};
 
     bool floating{false};
+    int orphan_workspace{-1}; // workspace index it had when its output went away
     Toplevel *parent(); // nullptr if this isn't a child window
 
     void update_border();

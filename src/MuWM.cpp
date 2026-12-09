@@ -253,7 +253,9 @@ MuWM::on_new_output(wlr_output *output)
 
     if (new_output->init())
     {
+        Output *o = new_output.get();
         m_outputs.push_back(std::move(new_output));
+        adopt_orphans(*o);
     }
 }
 
@@ -822,6 +824,10 @@ MuWM::on_session_active(void *)
     for (auto &o : m_outputs)
         wlr_output_schedule_frame(o->output);
 
+    // The outputs may have come back with a different mode
+    for (auto &o : m_outputs)
+        o->arrange_layers();
+
     // Input devices are re-created after this, see on_new_input_device()
     refocus();
 }
@@ -866,4 +872,30 @@ MuWM::refocus()
     // Leave then enter, so the client sees the new keyboard and keymap
     clear_focus();
     focus(target);
+}
+
+// Windows left behind when the last output went away rejoin their workspace
+void
+MuWM::adopt_orphans(Output &output)
+{
+    bool adopted = false;
+    for (auto &t : m_toplevels)
+    {
+        if (t->workspace || t->orphan_workspace < 0
+            || t->orphan_workspace >= static_cast<int>(output.workspaces.size()))
+            continue;
+
+        Workspace &ws = output.workspaces[t->orphan_workspace];
+        t->orphan_workspace = -1;
+        ws.add(*t);
+        ws.focused = t.get();
+        adopted    = true;
+    }
+
+    if (!adopted)
+        return;
+
+    for (auto &ws : output.workspaces)
+        ws.arrange();
+    refocus();
 }

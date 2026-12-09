@@ -50,6 +50,7 @@ Output::init()
                              &Output::on_destroy);
     request_state_listener.connect(&output->events.request_state, this,
                                    &Output::on_request_state);
+    commit_listener.connect(&output->events.commit, this, &Output::on_commit);
 
     wlr_scene_tree *tree = &muwm->scene()->tree;
 
@@ -92,8 +93,30 @@ Output::init()
 }
 
 void
+Output::on_commit(wlr_output_event_commit *event)
+{
+    // The size or position changed (mode switch, VT switch back, transform)
+    constexpr uint32_t geometry = WLR_OUTPUT_STATE_MODE
+                                  | WLR_OUTPUT_STATE_SCALE
+                                  | WLR_OUTPUT_STATE_TRANSFORM;
+    if (event->state->committed & geometry)
+        arrange_layers();
+}
+
+void
 Output::arrange_layers()
 {
+    // The output may have moved in the layout
+    if (layout_output)
+        for (auto *t : layers)
+            if (t)
+                wlr_scene_node_set_position(&t->node, layout_output->x,
+                                            layout_output->y);
+    if (layout_output)
+        for (auto &ws : workspaces)
+            wlr_scene_node_set_position(&ws.tree->node, layout_output->x,
+                                        layout_output->y);
+
     wlr_box full{};
     wlr_output_effective_resolution(output, &full.width, &full.height);
     wlr_box usable{full};
@@ -154,6 +177,8 @@ Output::on_frame(void *data)
 void
 Output::on_destroy(void *)
 {
+    wlr_log(WLR_INFO, "Output %s destroyed", output->name);
+
     Output *other = nullptr;
     for (auto &o : muwm->outputs())
         if (o.get() != this)
@@ -172,9 +197,15 @@ Output::on_destroy(void *)
             ws.remove(*t);
 
             if (other)
+            {
                 other->workspaces[i].add(*t);
+            }
             else
+            {
+                // Last output: keep the window until one comes back
+                t->orphan_workspace = static_cast<int>(i);
                 wlr_scene_node_reparent(&t->tree->node, &muwm->scene()->tree);
+            }
         }
 
         wlr_scene_node_destroy(&ws.tree->node);
