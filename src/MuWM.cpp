@@ -2,6 +2,7 @@
 
 #include "Decoration.hpp"
 #include "Keyboard.hpp"
+#include "LayerSurface.hpp"
 #include "Mouse.hpp"
 #include "Output.hpp"
 #include "Popup.hpp"
@@ -164,9 +165,17 @@ MuWM::init()
         return false;
     }
 
+    m_layer_shell = wlr_layer_shell_v1_create(m_display, 4);
+    m_new_layer_surface_listener.connect(&m_layer_shell->events.new_surface,
+                                         this, &MuWM::on_new_layer_surface);
+
     m_socket_name = socket;
 
     setenv("WAYLAND_DISPLAY", socket, true);
+    setenv("XDG_SESSION_TYPE", "wayland", true);
+    setenv("XDG_CURRENT_DESKTOP", "MuWM", true);
+    setenv("XDG_SESSION_DESKTOP", "MuWM", true);
+    setenv("MUWM_SOCKET", socket, true);
 
     m_new_output_listener.connect(&m_backend->events.new_output, this,
                                   &MuWM::on_new_output);
@@ -251,6 +260,13 @@ MuWM::remove_popup(Popup *popup)
 {
     std::erase_if(m_popups,
                   [popup](const auto &p) { return p.get() == popup; });
+}
+
+void
+MuWM::remove_layer_surface(LayerSurface *layer_surface)
+{
+    std::erase_if(m_layer_surfaces, [layer_surface](const auto &ls)
+    { return ls.get() == layer_surface; });
 }
 
 void
@@ -546,4 +562,29 @@ MuWM::collect_family(Toplevel &root, std::vector<Toplevel *> &out)
     for (auto &child : m_toplevels)
         if (child->xdg_toplevel->parent == root.xdg_toplevel)
             collect_family(*child, out);
+}
+
+void
+MuWM::on_new_layer_surface(wlr_layer_surface_v1 *layer_surface)
+{
+    Output *out = nullptr;
+    if (layer_surface->output)
+        for (auto &o : m_outputs)
+            if (o->output == layer_surface->output)
+                out = o.get();
+    if (!out)
+        out = current_output();
+    if (!out)
+    {
+        wlr_layer_surface_v1_destroy(layer_surface);
+        return;
+    }
+
+    auto ls = std::make_unique<LayerSurface>(*this, *out, layer_surface);
+    if (!ls->scene_ls)
+    {
+        wlr_layer_surface_v1_destroy(layer_surface);
+        return;
+    }
+    m_layer_surfaces.push_back(std::move(ls));
 }

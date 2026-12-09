@@ -23,6 +23,11 @@ struct Output
     wlr_output *output{nullptr};
     wlr_scene_output *scene_output{nullptr};
     wlr_output_layout_output *layout_output{nullptr};
+    wlr_scene_tree *layers[4]{nullptr, nullptr, nullptr, nullptr};
+    wlr_box usable_area{};
+
+    void arrange_layers();
+
 
     void show(size_t index);
     void move_to_workspace(Toplevel &toplevel, size_t index);

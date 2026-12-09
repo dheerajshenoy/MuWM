@@ -22,6 +22,7 @@ add_executable(${PROJECT_NAME}
     src/KeybindingManager.cpp
     src/Popup.cpp
     src/Decoration.cpp
+    src/LayerSurface.cpp
 )
 
 pkg_get_variable(WP_DIR wayland-protocols pkgdatadir)
@@ -47,6 +48,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR})
 
 add_protocol(${PROJECT_NAME} ${WP_DIR}/stable/xdg-shell/xdg-shell.xml)
+add_protocol(${PROJECT_NAME} /usr/share/wlr-protocols/unstable/wlr-layer-shell-unstable-v1.xml)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     PkgConfig::DEPS)

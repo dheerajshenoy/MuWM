@@ -1,5 +1,6 @@
 #include "Output.hpp"
 
+#include "LayerSurface.hpp"
 #include "MuWM.hpp"
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
@@ -50,16 +51,63 @@ Output::init()
     request_state_listener.connect(&output->events.request_state, this,
                                    &Output::on_request_state);
 
+    wlr_scene_tree *tree = &muwm->scene()->tree;
+
+    auto make_layer = [&](int l)
+    {
+        layers[l] = wlr_scene_tree_create(tree);
+        wlr_scene_node_set_position(&layers[l]->node, layout_output->x,
+                                    layout_output->y);
+    };
+
+    make_layer(ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND);
+    make_layer(ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM);
+
     for (int i = 0; i < workspaces.size(); ++i)
     {
-        workspaces[i].tree = wlr_scene_tree_create(&muwm->scene()->tree);
+
+        workspaces[i].tree = wlr_scene_tree_create(tree);
         wlr_scene_node_set_position(&workspaces[i].tree->node, layout_output->x,
                                     layout_output->y);
         workspaces[i].output = this;
         workspaces[i].set_enabled(i == active);
     }
 
+    make_layer(ZWLR_LAYER_SHELL_V1_LAYER_TOP);
+    make_layer(ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY);
+
     return true;
+}
+
+void
+Output::arrange_layers()
+{
+    wlr_box full{};
+    wlr_output_effective_resolution(output, &full.width, &full.height);
+    wlr_box usable{full};
+
+    for (int pass = 0; pass < 2; pass++)
+    {
+        for (int l = ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY;
+             l >= ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND; l--)
+        {
+            for (auto &ls : muwm->layer_surfaces())
+            {
+                if (&ls->output != this || !ls->scene_ls
+                    || (int)ls->layer_surface->current.layer != l)
+                    continue;
+                bool exclusive = ls->layer_surface->current.exclusive_zone > 0;
+                if (exclusive != (pass == 0))
+                    continue;
+                wlr_scene_layer_surface_v1_configure(ls->scene_ls, &full,
+                                                     &usable);
+            }
+        }
+    }
+
+    usable_area = usable;
+    for (auto &ws : workspaces)
+        ws.arrange();
 }
 
 void

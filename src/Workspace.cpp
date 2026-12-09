@@ -59,31 +59,39 @@ Workspace::arrange_master_stack()
             || t->xdg_toplevel->scheduled.fullscreen)
             continue;
 
-        int width, height;
-        wlr_output_effective_resolution(output->output, &width, &height);
+        wlr_box area = usable_area();
+        int width    = area.width;
+        int height   = area.height;
 
         if (n == 1)
         {
-            wlr_xdg_toplevel_set_size(t->xdg_toplevel, width - 2 * bw, height - 2 * bw);
-            wlr_scene_node_set_position(&t->tree->node, bw, bw);
+            wlr_xdg_toplevel_set_size(t->xdg_toplevel, width - 2 * bw,
+                                      height - 2 * bw);
+            wlr_scene_node_set_position(&t->tree->node, area.x + bw,
+                                        area.y + bw);
             return;
         }
 
         if (t == toplevels.front())
         {
-            wlr_xdg_toplevel_set_size(t->xdg_toplevel, width * 2 / 3 - 2 * bw, height - 2 * bw);
-            wlr_scene_node_set_position(&t->tree->node, bw, bw);
+            wlr_xdg_toplevel_set_size(t->xdg_toplevel, width * 2 / 3 - 2 * bw,
+                                      height - 2 * bw);
+            wlr_scene_node_set_position(&t->tree->node, area.x + bw,
+                                        area.y + bw);
         }
         else
         {
             const int stack_height = height / (n - 1);
-            wlr_xdg_toplevel_set_size(t->xdg_toplevel, width / 3 - 2 * bw, stack_height - 2 * bw);
+            wlr_xdg_toplevel_set_size(t->xdg_toplevel, width / 3 - 2 * bw,
+                                      stack_height - 2 * bw);
             wlr_scene_node_set_position(
-                &t->tree->node, width * 2 / 3 + bw,
-                bw + stack_height
-                    * static_cast<int>(std::distance(
-                        toplevels.begin() + 1,
-                        std::ranges::find(toplevels, t)))); // index in stack
+                &t->tree->node, area.x + width * 2 / 3 + bw,
+                area.y + bw
+                    + stack_height
+                          * static_cast<int>(std::distance(
+                              toplevels.begin() + 1,
+                              std::ranges::find(toplevels,
+                                                t)))); // index in stack
         }
     }
 }
@@ -102,10 +110,21 @@ Workspace::arrange_monocle()
             || t->xdg_toplevel->scheduled.fullscreen)
             continue;
 
-        int width, height;
-        wlr_output_effective_resolution(output->output, &width, &height);
-        wlr_xdg_toplevel_set_size(t->xdg_toplevel, width - 2 * bw,
-                                  height - 2 * bw);
-        wlr_scene_node_set_position(&t->tree->node, bw, bw);
+        wlr_box area = usable_area();
+        wlr_xdg_toplevel_set_size(t->xdg_toplevel, area.width - 2 * bw,
+                                  area.height - 2 * bw);
+        wlr_scene_node_set_position(&t->tree->node, area.x + bw, area.y + bw);
     }
+}
+
+wlr_box
+Workspace::usable_area()
+{
+    if (output->usable_area.width > 0 && output->usable_area.height > 0)
+        return output->usable_area;
+
+    wlr_box usable{0, 0, 0, 0};
+    wlr_output_effective_resolution(output->output, &usable.width,
+                                    &usable.height);
+    return usable;
 }

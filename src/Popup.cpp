@@ -1,13 +1,21 @@
 #include "Popup.hpp"
 
+// Scene tree of an xdg surface (window or popup) or of a layer surface
+static wlr_scene_tree *
+parent_tree(wlr_surface *surface)
+{
+    if (auto *xdg = wlr_xdg_surface_try_from_wlr_surface(surface))
+        return static_cast<wlr_scene_tree *>(xdg->data);
+    if (auto *layer = wlr_layer_surface_v1_try_from_wlr_surface(surface))
+        return static_cast<wlr_scene_tree *>(layer->data);
+    return nullptr;
+}
+
 Popup::Popup(MuWM &muwm, wlr_xdg_popup *popup) : muwm(muwm), popup(popup)
 {
-    auto *parent = wlr_xdg_surface_try_from_wlr_surface(popup->parent);
-    if (parent && parent->data)
-    {
-        popup->base->data = wlr_scene_xdg_surface_create(
-            static_cast<wlr_scene_tree *>(parent->data), popup->base);
-    }
+    if (wlr_scene_tree *parent = parent_tree(popup->parent))
+        popup->base->data
+            = wlr_scene_xdg_surface_create(parent, popup->base);
 
     commit.connect(&popup->base->surface->events.commit, this,
                    &Popup::on_commit);
@@ -22,13 +30,12 @@ Popup::unconstrain()
     while (auto *p = wlr_xdg_popup_try_from_wlr_surface(surface))
         surface = p->parent;
 
-    auto *root = wlr_xdg_surface_try_from_wlr_surface(surface);
-    if (!root || !root->data)
+    wlr_scene_tree *root = parent_tree(surface);
+    if (!root)
         return;
 
     int x, y;
-    wlr_scene_node_coords(&static_cast<wlr_scene_tree *>(root->data)->node, &x,
-                          &y);
+    wlr_scene_node_coords(&root->node, &x, &y);
 
     wlr_box box;
     wlr_output_layout_get_box(

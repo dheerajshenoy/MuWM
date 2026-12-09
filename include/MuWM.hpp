@@ -8,6 +8,7 @@
 #include <memory>
 #include <vector>
 
+struct LayerSurface;
 struct Decoration;
 struct Workspace;
 struct Popup;
@@ -56,6 +57,7 @@ public:
     void remove_toplevel(Toplevel *toplevel);
     void remove_keyboard(Keyboard *keyboard);
     void remove_popup(Popup *popup);
+    void remove_layer_surface(LayerSurface *layer_surface);
     Output *current_output();
 
     const Config config;
@@ -63,6 +65,31 @@ public:
     std::vector<std::unique_ptr<Output>> &outputs()
     {
         return m_outputs;
+    }
+
+    std::vector<std::unique_ptr<Toplevel>> &toplevels()
+    {
+        return m_toplevels;
+    }
+
+    std::vector<std::unique_ptr<Keyboard>> &keyboards()
+    {
+        return m_keyboards;
+    }
+
+    std::vector<std::unique_ptr<Popup>> &popups()
+    {
+        return m_popups;
+    }
+
+    std::vector<std::unique_ptr<Decoration>> &decorations()
+    {
+        return m_decorations;
+    }
+
+    std::vector<std::unique_ptr<LayerSurface>> &layer_surfaces()
+    {
+        return m_layer_surfaces;
     }
 
     bool is_dragging(Toplevel &t);
@@ -96,6 +123,7 @@ private:
         wlr_seat_request_set_primary_selection_event *event);
     void on_new_popup(wlr_xdg_popup *popup);
     void on_new_decoration(wlr_xdg_toplevel_decoration_v1 *decoration);
+    void on_new_layer_surface(wlr_layer_surface_v1 *layer_surface);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -106,6 +134,7 @@ private:
         m_primary_selection_listener;
     Listener<MuWM, wlr_xdg_popup> m_new_popup_listener;
     Listener<MuWM, wlr_xdg_toplevel_decoration_v1> m_new_decoration_listener;
+    Listener<MuWM, wlr_layer_surface_v1> m_new_layer_surface_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -120,6 +149,7 @@ private:
     wlr_output *m_output{nullptr};
     wlr_scene_output_layout *m_scene_output_layout{nullptr};
     wlr_seat *m_seat{nullptr};
+    wlr_layer_shell_v1 *m_layer_shell{nullptr};
 
     std::string m_socket_name;
     std::vector<std::unique_ptr<Output>> m_outputs;
@@ -127,6 +157,7 @@ private:
     std::vector<std::unique_ptr<Keyboard>> m_keyboards;
     std::vector<std::unique_ptr<Popup>> m_popups;
     std::vector<std::unique_ptr<Decoration>> m_decorations;
+    std::vector<std::unique_ptr<LayerSurface>> m_layer_surfaces;
 
     KeybindingManager m_keybindings;
 
