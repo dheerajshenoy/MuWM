@@ -8,7 +8,7 @@
 #include "Popup.hpp"
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
-#include "toml.hpp"
+#include "lua.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -54,7 +54,7 @@ parse_index(const std::string &text)
 MuWM::MuWM()
 {
     init_commands();
-    read_toml_config();
+    init_lua();
 }
 
 MuWM::~MuWM()
@@ -72,6 +72,8 @@ MuWM::~MuWM()
     m_lock_unlock_listener.disconnect();
     m_lock_destroy_listener.disconnect();
     m_session_active_listener.disconnect();
+
+    lua_close(L);
 
     // init() may have failed part way, so anything here can be null
     if (!m_display)
@@ -100,62 +102,6 @@ MuWM::~MuWM()
         wl_event_source_remove(m_sigterm);
 
     wl_display_destroy(m_display);
-}
-
-void
-MuWM::read_toml_config()
-{
-    try
-    {
-        auto file = toml::parse_file("config.toml");
-
-        if (auto border = file["border"].as<toml::table>())
-        {
-            if (border->contains("width"))
-                config.border.width = (*border)["width"].value_or(2);
-            if (border->contains("focused_color"))
-            {
-                auto focused_color
-                    = (*border)["focused_color"].value_or("#0000ff");
-                float *rgba = parse_color(focused_color);
-                std::copy(rgba, rgba + 4, config.border.focused_color);
-            }
-
-            if (border->contains("unfocused_color"))
-            {
-                auto unfocused_color
-                    = (*border)["unfocused_color"].value_or("#808080");
-                float *rgba = parse_color(unfocused_color);
-                std::copy(rgba, rgba + 4, config.border.unfocused_color);
-            }
-
-            if (border->contains("smart"))
-                config.border.smart = (*border)["smart"].value_or(false);
-        }
-
-        if (auto keybinds = file["keybinds"].as<toml::table>())
-        {
-            for (const auto &[key, value] : *keybinds)
-            {
-                const auto command = value.value<std::string>();
-                if (!command)
-                {
-                    wlr_log(WLR_ERROR, "Keybind '%s' must be a string",
-                            std::string(key.str()).c_str());
-                    continue;
-                }
-
-                if (!m_keybindings.bind(std::string(key.str()), *command))
-                    wlr_log(WLR_ERROR, "Invalid key combination '%s'",
-                            std::string(key.str()).c_str());
-            }
-        }
-    }
-    catch (const toml::parse_error &e)
-    {
-        wlr_log(WLR_ERROR, "Failed to parse muwm.toml: %s", e.what());
-        init_default_keybindings();
-    }
 }
 
 bool
@@ -1055,4 +1001,9 @@ MuWM::adopt_orphans(Output &output)
     for (auto &ws : output.workspaces)
         ws.arrange();
     refocus();
+}
+
+void
+MuWM::reload()
+{
 }

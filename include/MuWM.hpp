@@ -3,11 +3,16 @@
 #include "Config.hpp"
 #include "KeybindingManager.hpp"
 #include "Listener.hpp"
+
+// clang-format off
+// clang-format on
+
 #include "wlroots.hpp"
 
 #include <memory>
 #include <vector>
 
+struct lua_State;
 struct LayerSurface;
 struct Decoration;
 struct Workspace;
@@ -135,9 +140,10 @@ public:
     void cycle_focus(int direction);
     void kill_focused();
     void quit();
+    void reload();
 
 private:
-    void read_toml_config();
+    void init_lua();
     void init_default_keybindings();
     void init_commands();
 
@@ -208,4 +214,6 @@ private:
 
     wl_event_source *m_sigint{nullptr};
     wl_event_source *m_sigterm{nullptr};
+
+    lua_State *L{nullptr};
 };

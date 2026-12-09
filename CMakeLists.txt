@@ -11,6 +11,8 @@ pkg_check_modules(DEPS REQUIRED IMPORTED_TARGET
     wayland-server
     xkbcommon)
 
+pkg_check_modules(LUAJIT REQUIRED luajit)
+
 add_executable(${PROJECT_NAME}
     src/main.cpp
     src/MuWM.cpp
@@ -24,6 +26,7 @@ add_executable(${PROJECT_NAME}
     src/Decoration.cpp
     src/LayerSurface.cpp
     src/CommandManager.cpp
+    src/Lua.cpp
 )
 
 pkg_get_variable(WP_DIR wayland-protocols pkgdatadir)
@@ -49,11 +52,19 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     third_party
     ${CMAKE_CURRENT_BINARY_DIR})
 
+target_include_directories(${PROJECT_NAME} SYSTEM PRIVATE
+    third_party/LuaBridge3
+    ${LUAJIT_INCLUDE_DIRS})
+
 add_protocol(${PROJECT_NAME} ${WP_DIR}/stable/xdg-shell/xdg-shell.xml)
 add_protocol(${PROJECT_NAME} /usr/share/wlr-protocols/unstable/wlr-layer-shell-unstable-v1.xml)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    PkgConfig::DEPS)
+    PkgConfig::DEPS
+    ${LUAJIT_LIBRARIES})
+
+target_link_directories(${PROJECT_NAME} PRIVATE
+    ${LUAJIT_LIBRARY_DIRS})
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     WLR_USE_UNSTABLE)
