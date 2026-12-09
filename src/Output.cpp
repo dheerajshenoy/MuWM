@@ -86,7 +86,7 @@ Output::arrange_layers()
     wlr_output_effective_resolution(output, &full.width, &full.height);
     wlr_box usable{full};
 
-    for (int pass = 0; pass < 2; pass++)
+    for (int pass = 0; pass < 2; pass++) // 0: exclusive zones, 1: the rest
     {
         for (int l = ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY;
              l >= ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND; l--)
@@ -104,6 +104,25 @@ Output::arrange_layers()
             }
         }
     }
+
+    LayerSurface *excl = nullptr;
+    for (int l = ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY;
+         l >= ZWLR_LAYER_SHELL_V1_LAYER_TOP && !excl; l--)
+        for (auto &ls : muwm->layer_surfaces())
+            if (&ls->output == this && ls->mapped
+                && (int)ls->layer_surface->current.layer == l
+                && ls->layer_surface->current.keyboard_interactive
+                       == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE)
+            {
+                excl = ls.get();
+                break;
+            }
+
+    LayerSurface *cur = muwm->exclusive_layer();
+    if (excl)
+        muwm->set_exclusive_layer(excl);
+    else if (cur && &cur->output == this)
+        muwm->set_exclusive_layer(nullptr);
 
     usable_area = usable;
     for (auto &ws : workspaces)

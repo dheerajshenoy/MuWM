@@ -99,8 +99,16 @@ public:
         return *m_mouse;
     }
 
+    LayerSurface *exclusive_layer() const
+    {
+        return m_exclusive_layer;
+    }
+
     Toplevel *toplevel_for(wlr_surface *surface);
     void collect_family(Toplevel &toplevel, std::vector<Toplevel *> &family);
+    void set_exclusive_layer(LayerSurface *ls);
+    // Toplevel holding keyboard focus, or nullptr (none, or a layer surface)
+    Toplevel *old_toplevel();
 
     // Interactive commands
     bool spawn(const std::string &command,
@@ -150,6 +158,7 @@ private:
     wlr_scene_output_layout *m_scene_output_layout{nullptr};
     wlr_seat *m_seat{nullptr};
     wlr_layer_shell_v1 *m_layer_shell{nullptr};
+    LayerSurface *m_exclusive_layer{nullptr};
 
     std::string m_socket_name;
     std::vector<std::unique_ptr<Output>> m_outputs;

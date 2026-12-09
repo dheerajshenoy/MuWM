@@ -27,11 +27,15 @@ LayerSurface::LayerSurface(MuWM &muwm, Output &output, wlr_layer_surface_v1 *ls)
 void
 LayerSurface::on_destroy(wlr_layer_surface_v1 *)
 {
+    MuWM &m     = muwm;
     Output *out = &output;
-    muwm.remove_layer_surface(this);
 
-    if (out)
-        out->arrange_layers();
+    // Release exclusive focus before we are deleted
+    if (m.exclusive_layer() == this)
+        m.set_exclusive_layer(nullptr);
+
+    m.remove_layer_surface(this); // deletes *this, touch no members after
+    out->arrange_layers();
 }
 
 void

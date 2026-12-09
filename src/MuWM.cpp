@@ -359,6 +359,26 @@ MuWM::focus(wlr_surface *surface)
     if (old == surface)
         return;
 
+    if (m_exclusive_layer
+        && surface != m_exclusive_layer->layer_surface->surface)
+        return;
+
+    if (auto *layer = wlr_layer_surface_v1_try_from_wlr_surface(surface))
+    {
+        if (layer->current.keyboard_interactive
+            == ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE)
+            return;
+
+        if (old)
+            if (auto *prev = wlr_xdg_toplevel_try_from_wlr_surface(old))
+                wlr_xdg_toplevel_set_activated(prev, false);
+
+        if (wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat))
+            wlr_seat_keyboard_notify_enter(m_seat, surface, kb->keycodes,
+                                           kb->num_keycodes, &kb->modifiers);
+        return;
+    }
+
     for (auto &t : m_toplevels)
     {
         if (t->xdg_toplevel->base->surface != surface)
@@ -369,11 +389,8 @@ MuWM::focus(wlr_surface *surface)
             t->workspace->focused = t.get();
         }
 
-        if (old)
-        {
-            if (auto *prev = wlr_xdg_toplevel_try_from_wlr_surface(old))
-                wlr_xdg_toplevel_set_activated(prev, false);
-        }
+        if (auto *prev = old_toplevel())
+            wlr_xdg_toplevel_set_activated(prev->xdg_toplevel, false);
 
         raise(*t);
         wlr_xdg_toplevel_set_activated(t->xdg_toplevel, true);
@@ -390,9 +407,8 @@ MuWM::focus(wlr_surface *surface)
 void
 MuWM::clear_focus()
 {
-    if (wlr_surface *old = m_seat->keyboard_state.focused_surface)
-        if (auto *prev = wlr_xdg_toplevel_try_from_wlr_surface(old))
-            wlr_xdg_toplevel_set_activated(prev, false);
+    if (auto *prev = old_toplevel())
+        wlr_xdg_toplevel_set_activated(prev->xdg_toplevel, false);
 
     wlr_seat_keyboard_notify_clear_focus(m_seat);
 }
@@ -587,4 +603,38 @@ MuWM::on_new_layer_surface(wlr_layer_surface_v1 *layer_surface)
         return;
     }
     m_layer_surfaces.push_back(std::move(ls));
+}
+
+void
+MuWM::set_exclusive_layer(LayerSurface *ls)
+{
+    if (m_exclusive_layer == ls)
+        return;
+    m_exclusive_layer = ls;
+
+    if (ls)
+    {
+        if (auto *prev = old_toplevel())
+            wlr_xdg_toplevel_set_activated(prev->xdg_toplevel, false);
+        wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat);
+        if (kb)
+            wlr_seat_keyboard_notify_enter(m_seat, ls->layer_surface->surface,
+                                           kb->keycodes, kb->num_keycodes,
+                                           &kb->modifiers);
+        return;
+    }
+
+    // Released: give focus back to the workspace's window
+    Output *o = current_output();
+    if (o && o->workspaces[o->active].focused)
+        focus(o->workspaces[o->active].focused->xdg_toplevel->base->surface);
+    else
+        clear_focus();
+}
+
+Toplevel *
+MuWM::old_toplevel()
+{
+    wlr_surface *focused = m_seat->keyboard_state.focused_surface;
+    return focused ? toplevel_for(focused) : nullptr;
 }
