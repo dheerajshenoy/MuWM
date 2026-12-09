@@ -36,6 +36,7 @@ Workspace::arrange()
     switch (layout)
     {
         case LayoutType::Floating:
+            // TODO: Reposition floating windows to avoid overlap
             return;
 
         case LayoutType::MasterStack:
@@ -89,8 +90,7 @@ Workspace::arrange_master_stack()
 
         if (t == toplevels.front())
         {
-            wlr_xdg_toplevel_set_size(t->xdg_toplevel,
-                                      width * 2 / 3 - 2 * bw,
+            wlr_xdg_toplevel_set_size(t->xdg_toplevel, width * 2 / 3 - 2 * bw,
                                       height - 2 * bw);
             wlr_scene_node_set_position(&t->tree->node, area.x + bw,
                                         area.y + bw);
