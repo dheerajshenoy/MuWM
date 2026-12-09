@@ -12,6 +12,8 @@ Newest first.
 - Keyboard focus for layer surfaces. Exclusive surfaces (launchers, lockers)
   take the keyboard while mapped and hand it back on unmap or destroy;
   on-demand surfaces are focused by clicking them.
+- Layer changes (`set_layer`) move the surface to the new layer, and clicking a
+  popup focuses its parent window or layer surface.
 - Install rule, and a new terminal keybinding.
 - Window borders and the master-stack layout.
 - Monocle layout and floating windows.

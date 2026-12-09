@@ -17,7 +17,7 @@ struct wlr_output_event_request_state;
 struct Output
 {
     Output(MuWM *muwm, wlr_output *output);
-    bool init(); // on failure, discard the Output
+    bool init();
 
     MuWM *muwm{nullptr};
     wlr_output *output{nullptr};
@@ -27,7 +27,6 @@ struct Output
     wlr_box usable_area{};
 
     void arrange_layers();
-
 
     void show(size_t index);
     void move_to_workspace(Toplevel &toplevel, size_t index);

@@ -76,6 +76,18 @@ Output::init()
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_TOP);
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY);
 
+    // Hotplugged while locked: cover the new output too
+    if (auto *t = muwm->lock_tree())
+    {
+        wlr_scene_node_raise_to_top(&t->node);
+
+        const float black[4] = {0, 0, 0, 1};
+        wlr_box box;
+        wlr_output_layout_get_box(muwm->output_layout(), output, &box);
+        auto *r = wlr_scene_rect_create(t, box.width, box.height, black);
+        wlr_scene_node_set_position(&r->node, box.x, box.y);
+    }
+
     return true;
 }
 

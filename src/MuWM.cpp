@@ -9,6 +9,7 @@
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
 
+#include <algorithm>
 #include <csignal>
 
 extern "C"
@@ -206,6 +207,11 @@ MuWM::init()
 
     m_mouse = std::make_unique<Mouse>(*this);
 
+    m_lock_manager = wlr_session_lock_manager_v1_create(m_display);
+
+    m_new_lock_listener.connect(&m_lock_manager->events.new_lock, this,
+                                &MuWM::on_new_lock);
+
     setup_keybindings();
     return true;
 }
@@ -353,7 +359,18 @@ MuWM::on_new_input_device(wlr_input_device *device)
 void
 MuWM::focus(wlr_surface *surface)
 {
+    if (m_locked)
+        return;
+
     surface = wlr_surface_get_root_surface(surface);
+
+    // Popups (of windows or layer surfaces) focus their root parent
+    while (auto *popup = wlr_xdg_popup_try_from_wlr_surface(surface))
+    {
+        if (!popup->parent)
+            break;
+        surface = wlr_surface_get_root_surface(popup->parent);
+    }
 
     wlr_surface *old = m_seat->keyboard_state.focused_surface;
     if (old == surface)
@@ -610,7 +627,11 @@ MuWM::set_exclusive_layer(LayerSurface *ls)
 {
     if (m_exclusive_layer == ls)
         return;
+
     m_exclusive_layer = ls;
+
+    if (m_locked)
+        return;
 
     if (ls)
     {
@@ -637,4 +658,118 @@ MuWM::old_toplevel()
 {
     wlr_surface *focused = m_seat->keyboard_state.focused_surface;
     return focused ? toplevel_for(focused) : nullptr;
+}
+
+void
+MuWM::on_new_lock(wlr_session_lock_v1 *lock)
+{
+    // someone is already locking
+    if (m_lock)
+    {
+        wlr_session_lock_v1_destroy(lock);
+        return;
+    }
+    m_lock = lock;
+
+    if (!m_lock_tree)
+        m_lock_tree = wlr_scene_tree_create(&m_scene->tree);
+    wlr_scene_node_raise_to_top(
+        &m_lock_tree->node); // above every output's layer trees
+
+    // Black rect per output, so outputs without a lock surface are still
+    // covered
+    for (auto &o : m_outputs)
+    {
+        wlr_box box;
+        wlr_output_layout_get_box(m_output_layout, o->output, &box);
+        float black[4] = {0, 0, 0, 1};
+        auto *r
+            = wlr_scene_rect_create(m_lock_tree, box.width, box.height, black);
+        wlr_scene_node_set_position(&r->node, box.x, box.y);
+    }
+
+    m_locked = true;
+    clear_focus();
+    m_lock_new_surface_listener.connect(&lock->events.new_surface, this,
+                                        &MuWM::on_lock_new_surface);
+    m_lock_unlock_listener.connect(&lock->events.unlock, this,
+                                   &MuWM::on_lock_unlock);
+    m_lock_destroy_listener.connect(&lock->events.destroy, this,
+                                    &MuWM::on_lock_destroy);
+
+    wlr_session_lock_v1_send_locked(lock);
+}
+
+namespace
+{
+// Follows one lock surface: focuses it on map, deletes itself on destroy
+struct LockSurfaceHook
+{
+    Listener<LockSurfaceHook> map, destroy;
+};
+} // namespace
+
+void
+MuWM::on_lock_new_surface(wlr_session_lock_surface_v1 *ls)
+{
+    auto it = std::ranges::find_if(
+        m_outputs, [ls](const auto &o) { return o->output == ls->output; });
+    if (it == m_outputs.end() || !m_lock_tree)
+        return;
+    Output *o = it->get();
+
+    wlr_box box;
+    wlr_output_layout_get_box(m_output_layout, ls->output, &box);
+
+    wlr_session_lock_surface_v1_configure(ls, box.width, box.height);
+    auto *tree = wlr_scene_subsurface_tree_create(m_lock_tree, ls->surface);
+    wlr_scene_node_set_position(&tree->node, box.x, box.y);
+
+    // Give it the keyboard once it maps (not through focus(), which is
+    // disabled while locked). Prefer the surface on the output under the cursor.
+    auto *hook = new LockSurfaceHook;
+    hook->map.connect(&ls->surface->events.map, hook,
+                      [this, ls, o](LockSurfaceHook *, void *)
+    {
+        if (m_seat->keyboard_state.focused_surface && o != current_output())
+            return;
+        if (wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat))
+            wlr_seat_keyboard_notify_enter(m_seat, ls->surface, kb->keycodes,
+                                           kb->num_keycodes, &kb->modifiers);
+    });
+    hook->destroy.connect(&ls->events.destroy, hook,
+                          [](LockSurfaceHook *h, void *) { delete h; });
+}
+
+void
+MuWM::on_lock_unlock(void *)
+{
+    m_locked = false; // only a real unlock clears this
+    wlr_scene_node_destroy(&m_lock_tree->node);
+    m_lock_tree = nullptr;
+
+    // restore focus: an exclusive layer surface still owns the keyboard
+    if (m_exclusive_layer)
+    {
+        if (wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat))
+            wlr_seat_keyboard_notify_enter(
+                m_seat, m_exclusive_layer->layer_surface->surface,
+                kb->keycodes, kb->num_keycodes, &kb->modifiers);
+        return;
+    }
+
+    Output *o = current_output();
+    if (o && o->workspaces[o->active].focused)
+        focus(o->workspaces[o->active].focused->xdg_toplevel->base->surface);
+    else
+        clear_focus();
+}
+
+void
+MuWM::on_lock_destroy(void *)
+{
+    m_lock = nullptr;
+    m_lock_new_surface_listener.disconnect();
+    m_lock_unlock_listener.disconnect();
+    m_lock_destroy_listener.disconnect();
 }

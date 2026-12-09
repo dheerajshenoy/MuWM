@@ -30,13 +30,16 @@ Keyboard::on_key(wlr_keyboard_key_event *event)
     const int n = xkb_keymap_key_get_syms_by_level(
         keyboard->keymap, event->keycode + 8, 0, 0, &syms);
 
-    if (event->state == WL_KEYBOARD_KEY_STATE_PRESSED && n > 0
+    // Compositor bindings are disabled while the session is locked
+    if (!muwm.locked() && event->state == WL_KEYBOARD_KEY_STATE_PRESSED
+        && n > 0
         && muwm.keybindings().handle(wlr_keyboard_get_modifiers(keyboard),
                                      syms[0]))
     {
         return;
     }
 
+    // While locked the seat focus is the lock surface, so this is safe
     wlr_seat_set_keyboard(muwm.seat(), keyboard);
     wlr_seat_keyboard_notify_key(muwm.seat(), event->time_msec, event->keycode,
                                  event->state);

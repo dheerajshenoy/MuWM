@@ -53,8 +53,18 @@ Mouse::on_motion_absolute(wlr_pointer_motion_absolute_event *e)
 wlr_surface *
 Mouse::surface_at(double *sx, double *sy)
 {
-    wlr_scene_node *node = wlr_scene_node_at(&muwm.scene()->tree.node,
-                                             cursor->x, cursor->y, sx, sy);
+    wlr_scene_node *node{nullptr};
+    if (muwm.locked())
+    {
+        node = wlr_scene_node_at(&muwm.lock_tree()->node, cursor->x, cursor->y,
+                                 sx, sy);
+    }
+    else
+    {
+        node = wlr_scene_node_at(&muwm.scene()->tree.node, cursor->x, cursor->y,
+                                 sx, sy);
+    }
+
     if (!node || node->type != WLR_SCENE_NODE_BUFFER)
         return nullptr;
 

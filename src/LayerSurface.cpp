@@ -7,6 +7,7 @@ LayerSurface::LayerSurface(MuWM &muwm, Output &output, wlr_layer_surface_v1 *ls)
     : muwm(muwm), output(output), layer_surface(ls)
 {
     ls->output = output.output;
+    layer      = ls->pending.layer;
     scene_ls   = wlr_scene_layer_surface_v1_create(
         output.layers[ls->pending.layer], ls);
     if (!scene_ls)
@@ -46,6 +47,14 @@ LayerSurface::on_commit(wlr_surface *surface)
         && now_mapped == mapped)
         return;
     mapped = now_mapped;
+
+    // The client may change layers with set_layer: move the scene tree
+    if (static_cast<int>(layer_surface->current.layer) != layer)
+    {
+        layer = layer_surface->current.layer;
+        wlr_scene_node_reparent(&scene_ls->tree->node, output.layers[layer]);
+    }
+
     output.arrange_layers();
 }
 

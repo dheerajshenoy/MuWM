@@ -9,6 +9,7 @@ struct LayerSurface
     wlr_layer_surface_v1 *layer_surface{nullptr};
     wlr_scene_layer_surface_v1 *scene_ls{nullptr};
     bool mapped{false};
+    int layer{0}; // layer the scene tree currently lives in
 
     LayerSurface(MuWM &muwm, Output &output, wlr_layer_surface_v1 *ls);
 

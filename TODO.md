@@ -67,8 +67,8 @@ finishing sections 1-4 should cover most of them.
 - [x] `layer-shell` (panels, launchers, notifications, wallpapers)
   - [x] Per-output layer trees, exclusive zones shrink the usable area
   - [x] Popups and keyboard focus (exclusive and on-demand)
-  - [ ] Handle `set_layer` requests (reparent into the new layer's tree)
-  - [ ] Focus layer surface popups (root surface lookup)
+  - [x] Handle `set_layer` requests (reparent into the new layer's tree)
+  - [x] Focus layer surface popups (root surface lookup)
 - [ ] `ext-session-lock` (screen lockers)
 - [ ] `screencopy` / `ext-image-copy-capture` (screenshots, screen sharing)
 - [ ] `xdg-desktop-portal-wlr` setup and activation environment

@@ -51,6 +51,11 @@ public:
         return m_scene_output_layout;
     }
 
+    wlr_scene_tree *lock_tree() const
+    {
+        return m_lock_tree;
+    }
+
     void raise(Toplevel &toplevel);
     void remove_decoration(Decoration *decoration);
     void remove_output(Output *output);
@@ -109,6 +114,10 @@ public:
     void set_exclusive_layer(LayerSurface *ls);
     // Toplevel holding keyboard focus, or nullptr (none, or a layer surface)
     Toplevel *old_toplevel();
+    bool locked() const
+    {
+        return m_locked;
+    }
 
     // Interactive commands
     bool spawn(const std::string &command,
@@ -132,6 +141,10 @@ private:
     void on_new_popup(wlr_xdg_popup *popup);
     void on_new_decoration(wlr_xdg_toplevel_decoration_v1 *decoration);
     void on_new_layer_surface(wlr_layer_surface_v1 *layer_surface);
+    void on_new_lock(wlr_session_lock_v1 *);
+    void on_lock_new_surface(wlr_session_lock_surface_v1 *);
+    void on_lock_unlock(void *);
+    void on_lock_destroy(void *);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -143,6 +156,9 @@ private:
     Listener<MuWM, wlr_xdg_popup> m_new_popup_listener;
     Listener<MuWM, wlr_xdg_toplevel_decoration_v1> m_new_decoration_listener;
     Listener<MuWM, wlr_layer_surface_v1> m_new_layer_surface_listener;
+    Listener<MuWM, wlr_session_lock_v1> m_new_lock_listener;
+    Listener<MuWM, wlr_session_lock_surface_v1> m_lock_new_surface_listener;
+    Listener<MuWM> m_lock_unlock_listener, m_lock_destroy_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -158,8 +174,12 @@ private:
     wlr_scene_output_layout *m_scene_output_layout{nullptr};
     wlr_seat *m_seat{nullptr};
     wlr_layer_shell_v1 *m_layer_shell{nullptr};
+    wlr_session_lock_manager_v1 *m_lock_manager{nullptr};
+    wlr_session_lock_v1 *m_lock{nullptr};
+    wlr_scene_tree *m_lock_tree{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
+    bool m_locked{false};
     std::string m_socket_name;
     std::vector<std::unique_ptr<Output>> m_outputs;
     std::vector<std::unique_ptr<Toplevel>> m_toplevels;
