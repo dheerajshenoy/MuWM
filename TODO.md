@@ -77,7 +77,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] `foreign-toplevel` management (taskbars)
 - [ ] `output-management` and `gamma-control`
 - [x] VT switching and `wlr_session` handling
-  - [ ] Test on a real TTY: VT switch (also while locked), focus and layout after returning
+  - [x] Test on a real TTY: VT switch (also while locked), focus and layout after returning
 
 ## 7. Robustness
 

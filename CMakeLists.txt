@@ -23,6 +23,7 @@ add_executable(${PROJECT_NAME}
     src/Popup.cpp
     src/Decoration.cpp
     src/LayerSurface.cpp
+    src/CommandManager.cpp
 )
 
 pkg_get_variable(WP_DIR wayland-protocols pkgdatadir)
@@ -45,6 +46,7 @@ endfunction()
 
 target_include_directories(${PROJECT_NAME} PRIVATE
     include
+    third_party
     ${CMAKE_CURRENT_BINARY_DIR})
 
 add_protocol(${PROJECT_NAME} ${WP_DIR}/stable/xdg-shell/xdg-shell.xml)

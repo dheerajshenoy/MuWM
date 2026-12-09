@@ -8,16 +8,54 @@
 #include "Popup.hpp"
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
+#include "toml.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <csignal>
+#include <optional>
 
 extern "C"
 {
 #include <unistd.h>
 }
 
-MuWM::MuWM() {}
+namespace
+{
+// Return float[4]
+float *
+parse_color(const std::string &color)
+{
+    static float rgba[4] = {0, 0, 0, 1};
+    if (color.size() != 7 || color[0] != '#')
+        return rgba;
+
+    for (int i = 0; i < 3; ++i)
+    {
+        std::string hex = color.substr(1 + i * 2, 2);
+        rgba[i] = static_cast<float>(std::stoi(hex, nullptr, 16)) / 255.0f;
+    }
+    return rgba;
+}
+
+// Parses a whole non-negative number; nullopt for "", "2x", "-1" and so on
+std::optional<int>
+parse_index(const std::string &text)
+{
+    int value            = 0;
+    const char *end      = text.data() + text.size();
+    const auto [ptr, ec] = std::from_chars(text.data(), end, value);
+    if (text.empty() || ec != std::errc{} || ptr != end || value < 0)
+        return std::nullopt;
+    return value;
+}
+} // namespace
+
+MuWM::MuWM()
+{
+    init_commands();
+    read_toml_config();
+}
 
 MuWM::~MuWM()
 {
@@ -62,6 +100,62 @@ MuWM::~MuWM()
         wl_event_source_remove(m_sigterm);
 
     wl_display_destroy(m_display);
+}
+
+void
+MuWM::read_toml_config()
+{
+    try
+    {
+        auto file = toml::parse_file("config.toml");
+
+        if (auto border = file["border"].as<toml::table>())
+        {
+            if (border->contains("width"))
+                config.border.width = (*border)["width"].value_or(2);
+            if (border->contains("focused_color"))
+            {
+                auto focused_color
+                    = (*border)["focused_color"].value_or("#0000ff");
+                float *rgba = parse_color(focused_color);
+                std::copy(rgba, rgba + 4, config.border.focused_color);
+            }
+
+            if (border->contains("unfocused_color"))
+            {
+                auto unfocused_color
+                    = (*border)["unfocused_color"].value_or("#808080");
+                float *rgba = parse_color(unfocused_color);
+                std::copy(rgba, rgba + 4, config.border.unfocused_color);
+            }
+
+            if (border->contains("smart"))
+                config.border.smart = (*border)["smart"].value_or(false);
+        }
+
+        if (auto keybinds = file["keybinds"].as<toml::table>())
+        {
+            for (const auto &[key, value] : *keybinds)
+            {
+                const auto command = value.value<std::string>();
+                if (!command)
+                {
+                    wlr_log(WLR_ERROR, "Keybind '%s' must be a string",
+                            std::string(key.str()).c_str());
+                    continue;
+                }
+
+                if (!m_keybindings.bind(std::string(key.str()), *command))
+                    wlr_log(WLR_ERROR, "Invalid key combination '%s'",
+                            std::string(key.str()).c_str());
+            }
+        }
+    }
+    catch (const toml::parse_error &e)
+    {
+        wlr_log(WLR_ERROR, "Failed to parse muwm.toml: %s", e.what());
+        init_default_keybindings();
+    }
 }
 
 bool
@@ -222,7 +316,6 @@ MuWM::init()
         m_session_active_listener.connect(&m_session->events.active, this,
                                           &MuWM::on_session_active);
 
-    setup_keybindings();
     return true;
 }
 
@@ -371,6 +464,16 @@ MuWM::on_new_input_device(wlr_input_device *device)
 }
 
 void
+MuWM::focus(Output *output)
+{
+    if (m_locked || !output)
+        return;
+
+    if (auto *t = output->workspaces[output->active].focused)
+        focus(t->xdg_toplevel->base->surface);
+}
+
+void
 MuWM::focus(wlr_surface *surface)
 {
     if (m_locked)
@@ -458,54 +561,105 @@ MuWM::current_output()
 }
 
 void
-MuWM::setup_keybindings()
+MuWM::init_commands()
+{
+    auto toplevel_in_focus = [this]() -> Toplevel *
+    {
+        wlr_surface *s = m_seat->keyboard_state.focused_surface;
+        return s ? toplevel_for(s) : nullptr;
+    };
+
+    m_commands.add({"spawn", [this](const std::string &arg)
+    {
+        if (arg.empty())
+            wlr_log(WLR_ERROR, "spawn needs a command");
+        else
+            spawn(arg);
+    }, "Run a shell command: spawn <command>"});
+
+    m_commands.add({"quit", [this](const std::string &) { quit(); },
+                    "Exit the compositor"});
+    m_commands.add({"kill", [this](const std::string &) { kill_focused(); },
+                    "Close the focused window"});
+    m_commands.add({"focus-next", [this](const std::string &)
+    { cycle_focus(1); }, "Focus the next window"});
+    m_commands.add({"focus-prev", [this](const std::string &)
+    { cycle_focus(-1); }, "Focus the previous window"});
+
+    m_commands.add({"toggle-fullscreen",
+                    [this, toplevel_in_focus](const std::string &)
+    {
+        if (Toplevel *t = toplevel_in_focus())
+            t->set_fullscreen(!t->xdg_toplevel->scheduled.fullscreen);
+    }, "Toggle fullscreen on the focused window"});
+
+    m_commands.add({"toggle-maximize",
+                    [this, toplevel_in_focus](const std::string &)
+    {
+        if (Toplevel *t = toplevel_in_focus())
+            t->set_maximized(!t->xdg_toplevel->scheduled.maximized);
+    }, "Toggle maximize on the focused window"});
+
+    m_commands.add({"toggle-floating",
+                    [this, toplevel_in_focus](const std::string &)
+    {
+        if (Toplevel *t = toplevel_in_focus())
+            t->set_floating(!t->floating);
+    }, "Toggle floating on the focused window"});
+
+    // Workspaces are numbered from 1 in commands and in the config file
+    m_commands.add({"workspace", [this](const std::string &arg)
+    {
+        const auto n = parse_index(arg);
+        if (!n || *n == 0)
+        {
+            wlr_log(WLR_ERROR, "workspace needs a number, got '%s'",
+                    arg.c_str());
+            return;
+        }
+        if (Output *o = current_output())
+            o->show(*n - 1);
+    }, "Show a workspace: workspace <number>"});
+
+    m_commands.add({"move-to-workspace",
+                    [this, toplevel_in_focus](const std::string &arg)
+    {
+        const auto n = parse_index(arg);
+        if (!n || *n == 0)
+        {
+            wlr_log(WLR_ERROR, "move-to-workspace needs a number, got '%s'",
+                    arg.c_str());
+            return;
+        }
+        if (Toplevel *t = toplevel_in_focus())
+            if (t->workspace && t->workspace->output)
+                t->workspace->output->move_to_workspace(*t, *n - 1);
+    }, "Move the focused window: move-to-workspace <number>"});
+}
+
+void
+MuWM::init_default_keybindings()
 {
     constexpr uint32_t mod   = WLR_MODIFIER_LOGO;
     constexpr uint32_t shift = WLR_MODIFIER_SHIFT;
 
-    m_keybindings.add(mod | shift, XKB_KEY_Return,
-                      [this] { spawn("$TERMINAL"); });
-    m_keybindings.add(mod | shift, XKB_KEY_c, [this] { quit(); });
-    m_keybindings.add(mod | shift, XKB_KEY_q, [this] { kill_focused(); });
+    // Defaults. Anything in [keybinds] of the config file replaces these.
+    m_keybindings.bind(mod | shift, XKB_KEY_Return, "spawn $TERMINAL");
+    m_keybindings.bind(mod | shift, XKB_KEY_c, "quit");
+    m_keybindings.bind(mod | shift, XKB_KEY_q, "kill");
 
-    m_keybindings.add(mod, XKB_KEY_j, [this] { cycle_focus(1); });
-    m_keybindings.add(mod, XKB_KEY_k, [this] { cycle_focus(-1); });
-    m_keybindings.add(mod, XKB_KEY_f, [this]
+    m_keybindings.bind(mod, XKB_KEY_j, "focus-next");
+    m_keybindings.bind(mod, XKB_KEY_k, "focus-prev");
+    m_keybindings.bind(mod, XKB_KEY_f, "toggle-fullscreen");
+    m_keybindings.bind(mod, XKB_KEY_m, "toggle-maximize");
+    m_keybindings.bind(mod, XKB_KEY_t, "toggle-floating");
+
+    for (int i = 1; i <= 4; ++i)
     {
-        if (wlr_surface *s = m_seat->keyboard_state.focused_surface)
-            if (Toplevel *t = toplevel_for(s))
-                t->set_fullscreen(!t->xdg_toplevel->scheduled.fullscreen);
-    });
-
-    m_keybindings.add(mod, XKB_KEY_m, [this]
-    {
-        if (wlr_surface *s = m_seat->keyboard_state.focused_surface)
-            if (Toplevel *t = toplevel_for(s))
-                t->set_maximized(!t->xdg_toplevel->scheduled.maximized);
-    });
-
-    m_keybindings.add(mod, XKB_KEY_t, [this]
-    {
-        if (wlr_surface *s = m_seat->keyboard_state.focused_surface)
-            if (Toplevel *t = toplevel_for(s))
-                t->set_floating(!t->floating);
-    });
-
-    for (int i = 0; i < 4; ++i)
-    {
-        m_keybindings.add(mod, XKB_KEY_1 + i, [this, i]
-        {
-            if (Output *o = current_output())
-                o->show(i);
-        });
-
-        m_keybindings.add(mod | shift, XKB_KEY_1 + i, [this, i]
-        {
-            if (wlr_surface *s = m_seat->keyboard_state.focused_surface)
-                if (Toplevel *t = toplevel_for(s))
-                    if (Output *o = t->workspace->output)
-                        o->move_to_workspace(*t, i);
-        });
+        m_keybindings.bind(mod, XKB_KEY_0 + i,
+                           "workspace " + std::to_string(i));
+        m_keybindings.bind(mod | shift, XKB_KEY_0 + i,
+                           "move-to-workspace " + std::to_string(i));
     }
 }
 
@@ -600,7 +754,8 @@ MuWM::quit()
     wl_display_terminate(m_display);
 }
 
-// Recursively collects a toplevel and all of its children into the given vector
+// Recursively collects a toplevel and all of its children into the given
+// vector
 void
 MuWM::collect_family(Toplevel &root, std::vector<Toplevel *> &out)
 {
@@ -856,7 +1011,8 @@ MuWM::refocus()
         if (target)
             if (wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat))
                 wlr_seat_keyboard_notify_enter(m_seat, target, kb->keycodes,
-                                               kb->num_keycodes, &kb->modifiers);
+                                               kb->num_keycodes,
+                                               &kb->modifiers);
         return;
     }
 
@@ -882,10 +1038,11 @@ MuWM::adopt_orphans(Output &output)
     for (auto &t : m_toplevels)
     {
         if (t->workspace || t->orphan_workspace < 0
-            || t->orphan_workspace >= static_cast<int>(output.workspaces.size()))
+            || t->orphan_workspace
+                   >= static_cast<int>(output.workspaces.size()))
             continue;
 
-        Workspace &ws = output.workspaces[t->orphan_workspace];
+        Workspace &ws       = output.workspaces[t->orphan_workspace];
         t->orphan_workspace = -1;
         ws.add(*t);
         ws.focused = t.get();

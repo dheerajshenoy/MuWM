@@ -39,8 +39,7 @@ Toplevel::on_commit(void *data)
 {
     if (xdg_toplevel->base->initial_commit)
     {
-        wlr_xdg_toplevel_set_size(xdg_toplevel, 0,
-                                  0); // Let the client choose it's size
+        wlr_xdg_toplevel_set_size(xdg_toplevel, 0, 0);
     }
 
     muwm.mouse().on_toplevel_commit(*this);

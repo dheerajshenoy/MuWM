@@ -65,7 +65,7 @@ public:
     void remove_layer_surface(LayerSurface *layer_surface);
     Output *current_output();
 
-    const Config config;
+    Config config;
 
     std::vector<std::unique_ptr<Output>> &outputs()
     {
@@ -130,13 +130,16 @@ public:
     bool spawn(const std::string &command,
                const std::vector<std::string> &args = {});
     void focus(wlr_surface *surface);
+    void focus(Output *output);
     void clear_focus();
     void cycle_focus(int direction);
     void kill_focused();
     void quit();
 
 private:
-    void setup_keybindings();
+    void read_toml_config();
+    void init_default_keybindings();
+    void init_commands();
 
     // slots
     void on_new_output(wlr_output *output);
@@ -199,7 +202,9 @@ private:
     std::vector<std::unique_ptr<Decoration>> m_decorations;
     std::vector<std::unique_ptr<LayerSurface>> m_layer_surfaces;
 
-    KeybindingManager m_keybindings;
+    // Declared before the keybindings, which refer to it
+    CommandManager m_commands;
+    KeybindingManager m_keybindings{m_commands};
 
     wl_event_source *m_sigint{nullptr};
     wl_event_source *m_sigterm{nullptr};
