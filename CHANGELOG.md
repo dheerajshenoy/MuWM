@@ -14,6 +14,9 @@ Newest first.
   on-demand surfaces are focused by clicking them.
 - Layer changes (`set_layer`) move the surface to the new layer, and clicking a
   popup focuses its parent window or layer surface.
+- `ext-session-lock` support: a black cover on every output (including ones
+  plugged in while locked), lock surfaces above all layers, and input gated
+  while locked. The screen stays locked if the lock client dies.
 - Install rule, and a new terminal keybinding.
 - Window borders and the master-stack layout.
 - Monocle layout and floating windows.

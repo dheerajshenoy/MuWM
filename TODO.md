@@ -69,7 +69,9 @@ finishing sections 1-4 should cover most of them.
   - [x] Popups and keyboard focus (exclusive and on-demand)
   - [x] Handle `set_layer` requests (reparent into the new layer's tree)
   - [x] Focus layer surface popups (root surface lookup)
-- [ ] `ext-session-lock` (screen lockers)
+- [x] `ext-session-lock` (screen lockers)
+  - [ ] Test with a real locker (`swaylock`) in a nested session
+  - [ ] Focus the lock surface under the cursor on multi-monitor setups
 - [ ] `screencopy` / `ext-image-copy-capture` (screenshots, screen sharing)
 - [ ] `xdg-desktop-portal-wlr` setup and activation environment
 - [ ] `foreign-toplevel` management (taskbars)
