@@ -7,7 +7,6 @@ muwm.quit = function() end
 ---Reloads the compositor
 muwm.reload = function() end
 
----@class Window
 ---Currently focused window operations
 muwm.win = {}
 
@@ -46,7 +45,6 @@ muwm.keymap = muwm.keymap or {}
 ---@param action fun() Lua function called when the key is pressed
 muwm.keymap.set = function(key, action) end
 
-
 ---@class Options
 ---Sets the options for the compositor
 ---@field border BorderOptions The border options for the compositor
@@ -67,3 +65,7 @@ muwm.opt.border = {}
 ---@field outer number? The size of the outer gaps between windows and the screen edge in pixels
 ---@field smart boolean? Whether to use smart gaps (only show gaps when there are multiple windows)
 muwm.opt.gaps = {}
+
+--- Sets the default layout for the compositor
+---@param layout string The name of the layout to set as default
+muwm.opt.default_layout = function(layout) end

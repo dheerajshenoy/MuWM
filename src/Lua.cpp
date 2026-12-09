@@ -103,6 +103,10 @@ MuWM::init_lua()
                         if (t["inner"].isNumber()) c->gaps.inner = t["inner"].cast<int>().value();
                         if (t["outer"].isNumber()) c->gaps.outer = t["outer"].cast<int>().value();
                         })
+
+                .addProperty("default_layout",
+                        +[](const Config* c) { return c->default_layout; },
+                        +[](Config* c, const std::string &layout) { c->default_layout = layout; })
             .endClass()
 
             .addFunction("quit", [this]() { quit(); })

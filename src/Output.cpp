@@ -68,12 +68,24 @@ Output::init()
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND);
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM);
 
+    LayoutType layout;
+    auto default_layout = muwm->config.default_layout;
+    if (default_layout == "monocle")
+        layout = LayoutType::Monocle;
+    else if (default_layout == "master_stack")
+        layout = LayoutType::MasterStack;
+    else if (default_layout == "floating")
+        layout = LayoutType::Floating;
+    else
+        layout = LayoutType::MasterStack;
+
     for (int i = 0; i < workspaces.size(); ++i)
     {
 
         workspaces[i].tree = wlr_scene_tree_create(tree);
         wlr_scene_node_set_position(&workspaces[i].tree->node, layout_output->x,
                                     layout_output->y);
+        workspaces[i].layout = layout;
         workspaces[i].output = this;
         workspaces[i].set_enabled(i == active);
     }

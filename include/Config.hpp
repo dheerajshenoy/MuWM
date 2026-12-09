@@ -1,7 +1,11 @@
 #pragma once
 
+#include <string>
+
 struct Config
 {
+    std::string default_layout{"tile"};
+
     struct Border
     {
         int width{2};
