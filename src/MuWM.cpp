@@ -22,21 +22,6 @@ extern "C"
 
 namespace
 {
-// Return float[4]
-float *
-parse_color(const std::string &color)
-{
-    static float rgba[4] = {0, 0, 0, 1};
-    if (color.size() != 7 || color[0] != '#')
-        return rgba;
-
-    for (int i = 0; i < 3; ++i)
-    {
-        std::string hex = color.substr(1 + i * 2, 2);
-        rgba[i] = static_cast<float>(std::stoi(hex, nullptr, 16)) / 255.0f;
-    }
-    return rgba;
-}
 
 // Parses a whole non-negative number; nullopt for "", "2x", "-1" and so on
 std::optional<int>
@@ -54,7 +39,6 @@ parse_index(const std::string &text)
 MuWM::MuWM()
 {
     init_commands();
-    init_default_keybindings(); // init.lua can replace these
     init_lua();
 }
 
@@ -74,6 +58,8 @@ MuWM::~MuWM()
     m_lock_destroy_listener.disconnect();
     m_session_active_listener.disconnect();
 
+    // The bindings hold Lua references, which must go before the state
+    m_keybindings.clear();
     if (L)
         lua_close(L);
 
@@ -422,6 +408,40 @@ MuWM::focus(Output *output)
 }
 
 void
+MuWM::focus(const char *direction)
+{
+    if (m_locked || !direction)
+        return;
+
+    Output *o = current_output();
+    if (!o)
+        return;
+
+    Workspace &ws = o->workspaces[o->active];
+
+    if (ws.toplevels.empty())
+        return;
+
+    Toplevel *focused = ws.focused;
+
+    if (!focused)
+        focused = ws.toplevels.front();
+
+    Toplevel *next = nullptr;
+
+    // direction is one of "left", "right", "up", "down"
+
+    // if (!strcmp(direction, "left"))
+    //     next = ws.find_adjacent(*focused, -1, 0);
+    // else if (!strcmp(direction, "right"))
+    //     next = ws.find_adjacent(*focused, 1, 0);
+    // else if (!strcmp(direction, "up"))
+    //     next = ws.find_adjacent(*focused, 0, -1);
+    // else if (!strcmp(direction, "down"))
+    //     next = ws.find_adjacent(*focused, 0, 1);
+}
+
+void
 MuWM::focus(wlr_surface *surface)
 {
     if (m_locked)
@@ -585,32 +605,6 @@ MuWM::init_commands()
             if (t->workspace && t->workspace->output)
                 t->workspace->output->move_to_workspace(*t, *n - 1);
     }, "Move the focused window: move-to-workspace <number>"});
-}
-
-void
-MuWM::init_default_keybindings()
-{
-    constexpr uint32_t mod   = WLR_MODIFIER_LOGO;
-    constexpr uint32_t shift = WLR_MODIFIER_SHIFT;
-
-    // Defaults. Anything bound in init.lua replaces these.
-    m_keybindings.bind(mod | shift, XKB_KEY_Return, "spawn $TERMINAL");
-    m_keybindings.bind(mod | shift, XKB_KEY_c, "quit");
-    m_keybindings.bind(mod | shift, XKB_KEY_q, "kill");
-
-    m_keybindings.bind(mod, XKB_KEY_j, "focus-next");
-    m_keybindings.bind(mod, XKB_KEY_k, "focus-prev");
-    m_keybindings.bind(mod, XKB_KEY_f, "toggle-fullscreen");
-    m_keybindings.bind(mod, XKB_KEY_m, "toggle-maximize");
-    m_keybindings.bind(mod, XKB_KEY_t, "toggle-floating");
-
-    for (int i = 1; i <= 4; ++i)
-    {
-        m_keybindings.bind(mod, XKB_KEY_0 + i,
-                           "workspace " + std::to_string(i));
-        m_keybindings.bind(mod | shift, XKB_KEY_0 + i,
-                           "move-to-workspace " + std::to_string(i));
-    }
 }
 
 void
@@ -1007,3 +1001,23 @@ MuWM::adopt_orphans(Output &output)
     refocus();
 }
 
+void
+MuWM::toggle_fullscreen()
+{
+    if (Toplevel *t = old_toplevel())
+        t->set_fullscreen(!t->xdg_toplevel->scheduled.fullscreen);
+}
+
+void
+MuWM::toggle_maximize()
+{
+    if (Toplevel *t = old_toplevel())
+        t->set_maximized(!t->xdg_toplevel->scheduled.maximized);
+}
+
+void
+MuWM::toggle_floating()
+{
+    if (Toplevel *t = old_toplevel())
+        t->set_floating(!t->floating);
+}

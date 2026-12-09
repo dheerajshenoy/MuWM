@@ -1,5 +1,6 @@
 #pragma once
 
+#include "CommandManager.hpp"
 #include "Config.hpp"
 #include "KeybindingManager.hpp"
 #include "Listener.hpp"
@@ -136,9 +137,13 @@ public:
                const std::vector<std::string> &args = {});
     void focus(wlr_surface *surface);
     void focus(Output *output);
+    void focus(const char *direction);
     void clear_focus();
     void cycle_focus(int direction);
     void kill_focused();
+    void toggle_fullscreen();
+    void toggle_maximize();
+    void toggle_floating();
     void quit();
     void reload();
 
@@ -146,7 +151,6 @@ private:
     void init_lua();
     void load_init_lua();
     void do_reload();
-    void init_default_keybindings();
     void init_commands();
 
     // slots
@@ -210,9 +214,8 @@ private:
     std::vector<std::unique_ptr<Decoration>> m_decorations;
     std::vector<std::unique_ptr<LayerSurface>> m_layer_surfaces;
 
-    // Declared before the keybindings, which refer to it
     CommandManager m_commands;
-    KeybindingManager m_keybindings{m_commands};
+    KeybindingManager m_keybindings;
 
     wl_event_source *m_sigint{nullptr};
     wl_event_source *m_sigterm{nullptr};

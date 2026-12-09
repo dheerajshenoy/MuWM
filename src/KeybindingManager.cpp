@@ -69,33 +69,23 @@ KeybindingManager::parse(const std::string &combo, uint32_t &modifiers,
     return true;
 }
 
-void
-KeybindingManager::bind(uint32_t modifiers, xkb_keysym_t key,
-                        std::string command)
-{
-    modifiers &= relevant_modifiers;
-    key = xkb_keysym_to_lower(key);
-
-    for (auto &b : m_bindings)
-    {
-        if (b.modifiers == modifiers && b.key == key)
-        {
-            b.command = std::move(command);
-            return;
-        }
-    }
-    m_bindings.push_back({modifiers, key, std::move(command)});
-}
-
 bool
-KeybindingManager::bind(const std::string &combo, std::string command)
+KeybindingManager::bind(const std::string &combo, luabridge::LuaRef callback)
 {
     uint32_t modifiers;
     xkb_keysym_t key;
     if (!parse(combo, modifiers, key))
         return false;
 
-    bind(modifiers, key, std::move(command));
+    for (auto &b : m_bindings)
+    {
+        if (b.modifiers == modifiers && b.key == key)
+        {
+            b.callback = std::move(callback);
+            return true;
+        }
+    }
+    m_bindings.push_back({modifiers, key, std::move(callback)});
     return true;
 }
 
@@ -111,9 +101,11 @@ KeybindingManager::handle(uint32_t modifiers, xkb_keysym_t key) const
         if (b.modifiers != modifiers || b.key != key)
             continue;
 
-        if (!m_commands.run(b.command))
-            wlr_log(WLR_ERROR, "Keybinding runs unknown command '%s'",
-                    b.command.c_str());
+        // The callback may rebind keys, which would invalidate b
+        luabridge::LuaRef callback = b.callback;
+        if (auto result = callback(); !result)
+            wlr_log(WLR_ERROR, "Keybinding callback failed: %s",
+                    result.message().c_str());
         return true; // the key is bound either way, don't leak it to clients
     }
     return false;

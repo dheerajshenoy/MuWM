@@ -54,8 +54,17 @@ Workspace::arrange_master_stack()
     if (toplevels.empty())
         return;
 
-    const int n  = static_cast<int>(toplevels.size());
+    int n        = 0;
     const int bw = config.border.width;
+
+    for (Toplevel *t : toplevels)
+    {
+        if (t->floating || t->xdg_toplevel->scheduled.maximized
+            || t->xdg_toplevel->scheduled.fullscreen)
+            continue;
+
+        n++;
+    }
 
     for (Toplevel *t : toplevels)
     {
@@ -81,9 +90,9 @@ Workspace::arrange_master_stack()
         if (t == toplevels.front())
         {
             wlr_xdg_toplevel_set_size(t->xdg_toplevel,
-                                      width * 2 / 3 - 2 * bw - inner_gap,
+                                      width * 2 / 3 - 2 * bw,
                                       height - 2 * bw);
-            wlr_scene_node_set_position(&t->tree->node, area.x + bw + inner_gap,
+            wlr_scene_node_set_position(&t->tree->node, area.x + bw,
                                         area.y + bw);
         }
         else
@@ -104,9 +113,9 @@ Workspace::arrange_master_stack()
             wlr_xdg_toplevel_set_size(t->xdg_toplevel,
                                       width / 3 - 2 * bw - inner_gap,
                                       cell_height - 2 * bw - gap_below);
-            wlr_scene_node_set_position(
-                &t->tree->node, area.x + width * 2 / 3 + bw + inner_gap,
-                area.y + bw + stack_height * index);
+            wlr_scene_node_set_position(&t->tree->node,
+                                        area.x + width * 2 / 3 + bw + inner_gap,
+                                        area.y + bw + stack_height * index);
         }
     }
 }

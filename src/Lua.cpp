@@ -1,5 +1,4 @@
 #include "MuWM.hpp"
-
 #include "Output.hpp"
 
 // clang-format off
@@ -14,7 +13,31 @@ namespace
 {
 namespace fs = std::filesystem;
 
-// $XDG_CONFIG_HOME/muwm/init.lua, ~/.config/muwm/init.lua, ./init.lua
+static void
+set_color(float (&dst)[4], luabridge::LuaRef t)
+{
+    if (!t.isTable())
+        return;
+    for (int i = 0; i < 4; ++i)
+        if (auto v = t[i + 1].cast<float>())
+            dst[i] = *v;
+}
+
+float *
+parse_color(const std::string &color)
+{
+    static float rgba[4] = {0, 0, 0, 1};
+    if (color.size() != 7 || color[0] != '#')
+        return rgba;
+
+    for (int i = 0; i < 3; ++i)
+    {
+        std::string hex = color.substr(1 + i * 2, 2);
+        rgba[i] = static_cast<float>(std::stoi(hex, nullptr, 16)) / 255.0f;
+    }
+    return rgba;
+}
+
 std::vector<fs::path>
 init_lua_candidates()
 {
@@ -26,6 +49,24 @@ init_lua_candidates()
     out.push_back("init.lua");
     return out;
 }
+
+const char *default_keybindings = R"lua(
+local set = muwm.keymap.set
+local function cmd(c) return function() muwm.cmd(c) end end
+
+set("Mod+Shift+Return", cmd("spawn $TERMINAL"))
+set("Mod+Shift+c", cmd("quit"))
+set("Mod+Shift+q", cmd("kill"))
+set("Mod+j", cmd("focus-next"))
+set("Mod+k", cmd("focus-prev"))
+set("Mod+f", cmd("toggle-fullscreen"))
+set("Mod+m", cmd("toggle-maximize"))
+set("Mod+t", cmd("toggle-floating"))
+for i = 1, 4 do
+    set("Mod+" .. i, cmd("workspace " .. i))
+    set("Mod+Shift+" .. i, cmd("move-to-workspace " .. i))
+end
+)lua";
 } // namespace
 
 void
@@ -39,27 +80,83 @@ MuWM::init_lua()
     }
     luaL_openlibs(L);
 
-    // These match stub.lua. The lambdas run on the compositor thread.
+    // clang-format off
     luabridge::getGlobalNamespace(L)
         .beginNamespace("muwm")
-        .addFunction("quit", [this] { quit(); })
-        .addFunction("reload", [this] { reload(); })
-        .addFunction("spawn",
-                     [this](const std::string &command)
-    {
-        // Run through the shell, so "kitty -e htop" works as one string
-        spawn(command);
-    })
-        .beginNamespace("keymap")
-        .addFunction("set",
-                     [this](const std::string &key, const std::string &command)
-    {
-        if (!m_keybindings.bind(key, command))
-            wlr_log(WLR_ERROR, "muwm.keymap.set: invalid key '%s'",
-                    key.c_str());
-    })
-        .endNamespace()
+
+            .beginClass<Config>("Config")
+                .addProperty("border",
+                        +[](const Config* c) { return const_cast<Config::Border*>(&c->border); },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        if (t["smart"].isBool())   c->border.smart = t["smart"].cast<bool>().value();
+                        if (t["width"].isNumber()) c->border.width = t["width"].cast<int>().value();
+                        if (t["focused_color"].isTable())   set_color(c->border.focused_color,   t["focused_color"]);
+                        if (t["unfocused_color"].isTable()) set_color(c->border.unfocused_color, t["unfocused_color"]);
+                        })
+
+                .addProperty("gaps",
+                        +[](const Config* c) { return const_cast<Config::Gaps*>(&c->gaps); },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        if (t["smart"].isBool())   c->gaps.smart = t["smart"].cast<bool>().value();
+                        if (t["inner"].isNumber()) c->gaps.inner = t["inner"].cast<int>().value();
+                        if (t["outer"].isNumber()) c->gaps.outer = t["outer"].cast<int>().value();
+                        })
+            .endClass()
+
+            .addFunction("quit", [this]() { quit(); })
+            .addFunction("reload", [this]() { reload(); })
+            .addFunction("spawn", [this](const std::string &command)
+            {
+                spawn(command);
+            })
+            .beginNamespace("win")
+                .addFunction("kill", [this]() { kill_focused(); })
+                .addFunction("toggle_fullscreen", [this]() { toggle_fullscreen(); })
+                .addFunction("toggle_maximize", [this]() { toggle_maximize(); })
+                // .addFunction("toggle_minimize", [this]() { toggle_minimize(); }) TODO
+                .addFunction("toggle_floating", [this]() { toggle_floating(); })
+                .addFunction("focus", [this](const char* direction) {
+                        focus(direction);
+                        })
+            .endNamespace()
+            .beginNamespace("keymap")
+                .addFunction("set", [this](const std::string &key,
+                            luabridge::LuaRef func)
+                    {
+                        if (!func.isFunction())
+                        {
+                            wlr_log(WLR_ERROR, "keymap.set: second argument is not a function");
+                            return;
+                        }
+
+                        m_keybindings.bind(key, func);
+                    })
+            .endNamespace()
+
         .endNamespace();
+    // clang-format on
+
+    lua_getglobal(L, "muwm");
+    lua_pushstring(L, "opt");
+
+    if (!luabridge::push(L, &config))
+    {
+        wlr_log(WLR_ERROR, "Failed to push config to Lua: %s",
+                lua_tostring(L, -1));
+    }
+
+    lua_rawset(L, -3);
+    lua_pop(L, 1); // pop muwm
+
+    // Defaults. Anything bound in init.lua replaces these.
+    if (luaL_dostring(L, default_keybindings) != 0)
+    {
+        wlr_log(WLR_ERROR, "Failed to set the default keybindings: %s",
+                lua_tostring(L, -1));
+        lua_pop(L, 1);
+    }
 
     load_init_lua();
 }
@@ -85,8 +182,6 @@ MuWM::load_init_lua()
     wlr_log(WLR_INFO, "No init.lua found, using the default configuration");
 }
 
-// A script can call muwm.reload(), so the Lua state it runs on must not be
-// destroyed from inside the call. Do it once control is back in the event loop.
 void
 MuWM::reload()
 {
@@ -94,9 +189,8 @@ MuWM::reload()
         return;
 
     m_reload_pending = true;
-    wl_event_loop_add_idle(
-        m_event_loop, [](void *data) { static_cast<MuWM *>(data)->do_reload(); },
-        this);
+    wl_event_loop_add_idle(m_event_loop, [](void *data)
+    { static_cast<MuWM *>(data)->do_reload(); }, this);
 }
 
 void
@@ -104,9 +198,7 @@ MuWM::do_reload()
 {
     m_reload_pending = false;
 
-    // Start from the defaults, then let init.lua override them
-    m_keybindings.clear();
-    init_default_keybindings();
+    m_keybindings.clear(); // before lua_close: it holds Lua references
 
     if (L)
     {
