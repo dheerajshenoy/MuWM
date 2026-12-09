@@ -26,13 +26,27 @@ Keyboard::Keyboard(MuWM &muwm, wlr_input_device *device)
 void
 Keyboard::on_key(wlr_keyboard_key_event *event)
 {
+    const bool pressed = event->state == WL_KEYBOARD_KEY_STATE_PRESSED;
+
+    // VT switch: needs the modifier-aware lookup (Ctrl+Alt+F1 becomes
+    // XF86Switch_VT_1). Works even while locked.
+    const xkb_keysym_t *vt_syms{nullptr};
+    const int vn = xkb_state_key_get_syms(keyboard->xkb_state,
+                                          event->keycode + 8, &vt_syms);
+    if (pressed && vn > 0 && vt_syms[0] >= XKB_KEY_XF86Switch_VT_1
+        && vt_syms[0] <= XKB_KEY_XF86Switch_VT_12)
+    {
+        muwm.change_vt(vt_syms[0] - XKB_KEY_XF86Switch_VT_1 + 1);
+        return;
+    }
+
+    // Bindings match the base (level 0) symbol, so Mod+Shift+q stays 'q'
     const xkb_keysym_t *syms{nullptr};
     const int n = xkb_keymap_key_get_syms_by_level(
         keyboard->keymap, event->keycode + 8, 0, 0, &syms);
 
     // Compositor bindings are disabled while the session is locked
-    if (!muwm.locked() && event->state == WL_KEYBOARD_KEY_STATE_PRESSED
-        && n > 0
+    if (!muwm.locked() && pressed && n > 0
         && muwm.keybindings().handle(wlr_keyboard_get_modifiers(keyboard),
                                      syms[0]))
     {

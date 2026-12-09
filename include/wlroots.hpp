@@ -10,10 +10,10 @@ extern "C"
 #include <wlr/types/wlr_layer_shell_v1.h>
 #undef namespace
 #include <wlr/types/wlr_pointer.h>
-#include <wlr/types/wlr_session_lock_v1.h>
 #include <wlr/types/wlr_primary_selection.h>
 #include <wlr/types/wlr_primary_selection_v1.h>
 #include <wlr/types/wlr_seat.h>
+#include <wlr/types/wlr_session_lock_v1.h>
 #include <wlr/types/wlr_subcompositor.h>
 #include <wlr/types/wlr_xcursor_manager.h>
 #include <wlr/types/wlr_xdg_decoration_v1.h>
@@ -22,6 +22,7 @@ extern "C"
 #include <wlr/util/log.h>
 #define static
 #include <wlr/backend.h>
+#include <wlr/backend/session.h>
 #include <wlr/types/wlr_cursor.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_scene.h>

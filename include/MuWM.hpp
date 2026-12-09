@@ -121,6 +121,11 @@ public:
         return m_locked;
     }
 
+    void change_vt(int vt);
+    // Re-send keyboard focus to whatever should have it (after VT switch or
+    // keyboard re-creation)
+    void refocus();
+
     // Interactive commands
     bool spawn(const std::string &command,
                const std::vector<std::string> &args = {});
@@ -147,6 +152,7 @@ private:
     void on_lock_new_surface(wlr_session_lock_surface_v1 *);
     void on_lock_unlock(void *);
     void on_lock_destroy(void *);
+    void on_session_active(void *);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -161,6 +167,7 @@ private:
     Listener<MuWM, wlr_session_lock_v1> m_new_lock_listener;
     Listener<MuWM, wlr_session_lock_surface_v1> m_lock_new_surface_listener;
     Listener<MuWM> m_lock_unlock_listener, m_lock_destroy_listener;
+    Listener<MuWM> m_session_active_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -179,6 +186,7 @@ private:
     wlr_session_lock_manager_v1 *m_lock_manager{nullptr};
     wlr_session_lock_v1 *m_lock{nullptr};
     wlr_scene_tree *m_lock_tree{nullptr};
+    wlr_session *m_session{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};

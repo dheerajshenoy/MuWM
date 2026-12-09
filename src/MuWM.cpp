@@ -28,6 +28,12 @@ MuWM::~MuWM()
     m_primary_selection_listener.disconnect();
     m_new_popup_listener.disconnect();
     m_new_decoration_listener.disconnect();
+    m_new_layer_surface_listener.disconnect();
+    m_new_lock_listener.disconnect();
+    m_lock_new_surface_listener.disconnect();
+    m_lock_unlock_listener.disconnect();
+    m_lock_destroy_listener.disconnect();
+    m_session_active_listener.disconnect();
 
     // init() may have failed part way, so anything here can be null
     if (!m_display)
@@ -88,7 +94,7 @@ MuWM::init()
     m_sigterm
         = wl_event_loop_add_signal(m_event_loop, SIGTERM, quit, m_display);
 
-    m_backend = wlr_backend_autocreate(m_event_loop, nullptr);
+    m_backend = wlr_backend_autocreate(m_event_loop, &m_session);
     if (!m_backend)
     {
         wlr_log(WLR_ERROR, "Failed to create wlr_backend");
@@ -211,6 +217,10 @@ MuWM::init()
 
     m_new_lock_listener.connect(&m_lock_manager->events.new_lock, this,
                                 &MuWM::on_new_lock);
+
+    if (m_session)
+        m_session_active_listener.connect(&m_session->events.active, this,
+                                          &MuWM::on_session_active);
 
     setup_keybindings();
     return true;
@@ -350,6 +360,8 @@ MuWM::on_new_input_device(wlr_input_device *device)
     if (device->type == WLR_INPUT_DEVICE_KEYBOARD)
     {
         m_keyboards.push_back(std::make_unique<Keyboard>(*this, device));
+        // After a VT switch the keyboards are new devices: restore focus
+        refocus(); // no-op when there is nothing to focus
     }
 
     wlr_seat_set_capabilities(m_seat, WL_SEAT_CAPABILITY_KEYBOARD
@@ -712,8 +724,8 @@ struct LockSurfaceHook
 void
 MuWM::on_lock_new_surface(wlr_session_lock_surface_v1 *ls)
 {
-    auto it = std::ranges::find_if(
-        m_outputs, [ls](const auto &o) { return o->output == ls->output; });
+    auto it = std::ranges::find_if(m_outputs, [ls](const auto &o)
+    { return o->output == ls->output; });
     if (it == m_outputs.end() || !m_lock_tree)
         return;
     Output *o = it->get();
@@ -726,7 +738,8 @@ MuWM::on_lock_new_surface(wlr_session_lock_surface_v1 *ls)
     wlr_scene_node_set_position(&tree->node, box.x, box.y);
 
     // Give it the keyboard once it maps (not through focus(), which is
-    // disabled while locked). Prefer the surface on the output under the cursor.
+    // disabled while locked). Prefer the surface on the output under the
+    // cursor.
     auto *hook = new LockSurfaceHook;
     hook->map.connect(&ls->surface->events.map, hook,
                       [this, ls, o](LockSurfaceHook *, void *)
@@ -766,8 +779,8 @@ MuWM::on_lock_unlock(void *)
     {
         if (wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat))
             wlr_seat_keyboard_notify_enter(
-                m_seat, m_exclusive_layer->layer_surface->surface,
-                kb->keycodes, kb->num_keycodes, &kb->modifiers);
+                m_seat, m_exclusive_layer->layer_surface->surface, kb->keycodes,
+                kb->num_keycodes, &kb->modifiers);
         return;
     }
 
@@ -785,4 +798,72 @@ MuWM::on_lock_destroy(void *)
     m_lock_new_surface_listener.disconnect();
     m_lock_unlock_listener.disconnect();
     m_lock_destroy_listener.disconnect();
+}
+
+void
+MuWM::change_vt(int vt)
+{
+    if (m_session)
+        wlr_session_change_vt(m_session, vt);
+}
+
+void
+MuWM::on_session_active(void *)
+{
+    if (!m_session->active)
+    {
+        // Deactivated: release held state so nothing sticks
+        m_mouse->end_grab();
+
+        wlr_seat_pointer_clear_focus(m_seat);
+        return;
+    }
+    // Reactivated: outputs come back by themselves, but force a repaint
+    for (auto &o : m_outputs)
+        wlr_output_schedule_frame(o->output);
+
+    // Input devices are re-created after this, see on_new_input_device()
+    refocus();
+}
+
+void
+MuWM::refocus()
+{
+    wlr_surface *target = nullptr;
+
+    if (m_locked)
+    {
+        if (m_lock)
+        {
+            wlr_session_lock_surface_v1 *ls;
+            wl_list_for_each(ls, &m_lock->surfaces, link)
+            {
+                if (ls->surface->mapped)
+                {
+                    target = ls->surface;
+                    break;
+                }
+            }
+        }
+
+        wlr_seat_keyboard_notify_clear_focus(m_seat);
+        if (target)
+            if (wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat))
+                wlr_seat_keyboard_notify_enter(m_seat, target, kb->keycodes,
+                                               kb->num_keycodes, &kb->modifiers);
+        return;
+    }
+
+    if (m_exclusive_layer)
+        target = m_exclusive_layer->layer_surface->surface;
+    else if (Output *o = current_output())
+        if (Toplevel *t = o->workspaces[o->active].focused)
+            target = t->xdg_toplevel->base->surface;
+
+    if (!target)
+        return;
+
+    // Leave then enter, so the client sees the new keyboard and keymap
+    clear_focus();
+    focus(target);
 }
