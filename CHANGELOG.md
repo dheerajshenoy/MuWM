@@ -14,6 +14,13 @@ Newest first.
   on-demand surfaces are focused by clicking them.
 - Layer changes (`set_layer`) move the surface to the new layer, and clicking a
   popup focuses its parent window or layer surface.
+- VT switching (Ctrl+Alt+F1-F12, also while locked). Grabs are released when the
+  session goes inactive, and keyboard focus is restored after returning because
+  libinput re-creates the keyboards.
+- The layout is re-arranged when an output's mode changes or the session
+  resumes, and layer and workspace trees follow the output's position.
+- Windows from the last output are kept when it goes away and rejoin their
+  workspace when an output comes back.
 - `ext-session-lock` support: a black cover on every output (including ones
   plugged in while locked), lock surfaces above all layers, and input gated
   while locked. The screen stays locked if the lock client dies.

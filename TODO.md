@@ -37,9 +37,9 @@ finishing sections 1-4 should cover most of them.
 - [x] Fixed workspaces per output, as scene trees under the root
 - [x] `Workspace::add`, `remove`, `set_enabled`
 - [x] Switch workspaces and move windows between them
-- [ ] Move windows off an unplugged output, including the last one
-- [ ] Reposition workspace trees when the output layout changes
-- [ ] Reassign orphaned windows when an output appears after the last one was removed
+- [x] Move windows off an unplugged output, including the last one
+- [x] Reposition workspace trees when the output layout changes
+- [x] Reassign orphaned windows when an output appears after the last one was removed
 - [ ] Multi-monitor focus
 - [ ] Output scale, transform, mode and position configuration
 
@@ -76,7 +76,8 @@ finishing sections 1-4 should cover most of them.
 - [ ] `xdg-desktop-portal-wlr` setup and activation environment
 - [ ] `foreign-toplevel` management (taskbars)
 - [ ] `output-management` and `gamma-control`
-- [ ] VT switching and `wlr_session` handling on real hardware
+- [x] VT switching and `wlr_session` handling
+  - [ ] Test on a real TTY: VT switch (also while locked), focus and layout after returning
 
 ## 7. Robustness
 
