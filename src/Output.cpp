@@ -69,7 +69,7 @@ Output::init()
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM);
 
     LayoutType layout;
-    auto default_layout = muwm->config.default_layout;
+    auto default_layout = muwm->config.layout;
     if (default_layout == "monocle")
         layout = LayoutType::Monocle;
     else if (default_layout == "master_stack")
