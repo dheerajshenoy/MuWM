@@ -29,4 +29,8 @@ struct Workspace
     void arrange();
     void arrange_master_stack();
     void arrange_monocle();
+
+    // The window next to `from` in the direction (dx, dy), where one of them
+    // is -1 or 1 and the other 0; nullptr if there is none
+    Toplevel *find_adjacent(Toplevel &from, int dx, int dy);
 };

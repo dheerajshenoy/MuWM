@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <charconv>
 #include <csignal>
+#include <cstring>
 #include <optional>
 
 extern "C"
@@ -507,14 +508,19 @@ MuWM::focus(const char *direction)
 
     // direction is one of "left", "right", "up", "down"
 
-    // if (!strcmp(direction, "left"))
-    //     next = ws.find_adjacent(*focused, -1, 0);
-    // else if (!strcmp(direction, "right"))
-    //     next = ws.find_adjacent(*focused, 1, 0);
-    // else if (!strcmp(direction, "up"))
-    //     next = ws.find_adjacent(*focused, 0, -1);
-    // else if (!strcmp(direction, "down"))
-    //     next = ws.find_adjacent(*focused, 0, 1);
+    if (!strcmp(direction, "left"))
+        next = ws.find_adjacent(*focused, -1, 0);
+    else if (!strcmp(direction, "right"))
+        next = ws.find_adjacent(*focused, 1, 0);
+    else if (!strcmp(direction, "up"))
+        next = ws.find_adjacent(*focused, 0, -1);
+    else if (!strcmp(direction, "down"))
+        next = ws.find_adjacent(*focused, 0, 1);
+    else
+        wlr_log(WLR_ERROR, "focus: unknown direction '%s'", direction);
+
+    if (next)
+        focus(next->xdg_toplevel->base->surface);
 }
 
 void

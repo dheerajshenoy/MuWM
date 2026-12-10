@@ -4,6 +4,9 @@
 #include "Toplevel.hpp"
 
 #include <algorithm>
+#include <cstdlib>
+#include <tuple>
+#include <utility>
 
 Workspace::Workspace(const Config &config) : config(config) {}
 
@@ -165,4 +168,62 @@ Workspace::usable_area()
     }
 
     return usable;
+}
+
+Toplevel *
+Workspace::find_adjacent(Toplevel &from, int dx, int dy)
+{
+    const bool horizontal = dx != 0;
+    const int dir         = horizontal ? dx : dy;
+    if (dir == 0)
+        return nullptr;
+
+    // A window's extent along the movement axis and across it. Tree positions
+    // are comparable because every window is a child of this workspace's tree
+    struct Span
+    {
+        int start, end;
+        int center() const { return (start + end) / 2; }
+    };
+    auto spans = [horizontal](Toplevel *t)
+    {
+        const wlr_box &g = t->xdg_toplevel->base->geometry;
+        const int x = t->tree->node.x, y = t->tree->node.y;
+        const Span sx{x, x + g.width}, sy{y, y + g.height};
+        return horizontal ? std::pair{sx, sy} : std::pair{sy, sx};
+    };
+
+    const auto [along, across] = spans(&from);
+
+    Toplevel *best = nullptr;
+    // Ranked by: overlapping across the axis first, then the gap along it,
+    // then how far the centres are apart across it
+    std::tuple<bool, int, int> best_score;
+
+    for (Toplevel *t : toplevels)
+    {
+        if (t == &from)
+            continue;
+
+        const auto [c_along, c_across] = spans(t);
+
+        // Must lie in the requested direction
+        if ((c_along.center() - along.center()) * dir <= 0)
+            continue;
+
+        const bool overlaps
+            = c_across.start < across.end && across.start < c_across.end;
+        const int gap = std::max(0, dir > 0 ? c_along.start - along.end
+                                            : along.start - c_along.end);
+        const int offset = std::abs(c_across.center() - across.center());
+
+        const std::tuple<bool, int, int> score{!overlaps, gap, offset};
+        if (!best || score < best_score)
+        {
+            best       = t;
+            best_score = score;
+        }
+    }
+
+    return best;
 }
