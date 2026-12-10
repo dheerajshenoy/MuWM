@@ -54,6 +54,10 @@ finishing sections 1-4 should cover most of them.
   - [x] Focus the lock surface under the cursor on multi-monitor setups
 - [x] `screencopy` / `ext-image-copy-capture` (screenshots, screen sharing)
 - [ ] `xdg-desktop-portal-wlr` setup and activation environment
+- [ ] systemd session setup (like `niri-session`), so portals start and stop with the session
+  - [ ] `muwm-session` script: refuse a second session, import the environment, run MuWM as a service, unset the environment on exit
+  - [ ] `muwm.service` bound to `graphical-session.target`, and a shutdown target that stops it
+  - [ ] `wayland-sessions/muwm.desktop` for display managers (`DesktopNames=MuWM`)
 - [ ] `foreign-toplevel` management (taskbars)
 - [ ] `output-management` and `gamma-control`
 - [x] VT switching and `wlr_session` handling
