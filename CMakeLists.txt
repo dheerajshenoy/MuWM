@@ -69,3 +69,5 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
 
 include(GNUInstallDirs)
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES data/muwm-portals.conf
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/xdg-desktop-portal)
