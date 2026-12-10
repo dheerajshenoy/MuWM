@@ -332,3 +332,85 @@ Output::index_of(Workspace &workspace)
 
     return -1;
 }
+
+Output *
+Output::find_adjacent(const char *direction)
+{
+    if (!direction)
+        return nullptr;
+
+    int dx = 0, dy = 0;
+    if (!strcmp(direction, "left"))
+        dx = -1;
+    else if (!strcmp(direction, "right"))
+        dx = 1;
+    else if (!strcmp(direction, "up"))
+        dy = -1;
+    else if (!strcmp(direction, "down"))
+        dy = 1;
+    else
+    {
+        wlr_log(WLR_ERROR, "find_adjacent: unknown direction '%s'", direction);
+        return nullptr;
+    }
+
+    const bool horizontal = dx != 0;
+    const int dir         = horizontal ? dx : dy;
+
+    // An output's extent along the movement axis and across it, in layout
+    // coordinates (effective resolution: scale and transform applied)
+    struct Span
+    {
+        int start, end;
+        int center() const { return (start + end) / 2; }
+    };
+    auto spans = [horizontal](const wlr_box &b)
+    {
+        const Span sx{b.x, b.x + b.width}, sy{b.y, b.y + b.height};
+        return horizontal ? std::pair{sx, sy} : std::pair{sy, sx};
+    };
+
+    wlr_box mine;
+    wlr_output_layout_get_box(muwm->output_layout(), output, &mine);
+    if (wlr_box_empty(&mine))
+        return nullptr;
+
+    const auto [along, across] = spans(mine);
+
+    Output *best = nullptr;
+    // Ranked by: overlapping across the axis first, then the gap along it,
+    // then how far the centres are apart across it
+    std::tuple<bool, int, int> best_score;
+
+    for (auto &o : muwm->outputs())
+    {
+        if (o.get() == this)
+            continue;
+
+        wlr_box b;
+        wlr_output_layout_get_box(muwm->output_layout(), o->output, &b);
+        if (wlr_box_empty(&b))
+            continue;
+
+        const auto [c_along, c_across] = spans(b);
+
+        // Must lie in the requested direction
+        if ((c_along.center() - along.center()) * dir <= 0)
+            continue;
+
+        const bool overlaps
+            = c_across.start < across.end && across.start < c_across.end;
+        const int gap = std::max(0, dir > 0 ? c_along.start - along.end
+                                            : along.start - c_along.end);
+        const int offset = std::abs(c_across.center() - across.center());
+
+        const std::tuple<bool, int, int> score{!overlaps, gap, offset};
+        if (!best || score < best_score)
+        {
+            best       = o.get();
+            best_score = score;
+        }
+    }
+
+    return best;
+}

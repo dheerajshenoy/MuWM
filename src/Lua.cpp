@@ -261,6 +261,18 @@ MuWM::init_lua()
             .addFunction("spawn", [this](const std::string &command) {
                     spawn(command);
                 })
+            .beginNamespace("output")
+                .addFunction("focus", [this](const char* direction) {
+                        focus_output(direction);
+                        })
+            .addFunction("focus_next", [this]() {
+                    focus_next_output();
+                })
+            .addFunction("focus_prev", [this]() {
+                    focus_prev_output();
+                })
+            .endNamespace()
+
             .beginNamespace("win")
                 .addFunction("kill", [this]() { kill_focused(); })
                 .addFunction("toggle_fullscreen", [this]() { toggle_fullscreen(); })

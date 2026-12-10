@@ -1,6 +1,21 @@
 ---@meta
 muwm = muwm or {}
 
+--- ####################################### muwm.output #########################################
+
+---Operations on currently focused output
+muwm.output = {}
+
+---Focuses the output in the given direction
+---@param direction "left" | "right" | "up" | "down"
+muwm.output.focus = function(direction) end
+
+---Focus the next output
+muwm.output.focus_next = function() end
+
+---Focus the previous output
+muwm.output.focus_prev = function() end
+
 --- ####################################### event handling #########################################
 
 ---Registers an event listener for the compositor
@@ -20,7 +35,7 @@ muwm.once = function(event, callback) end
 
 -- ####################################### muwm.win ##############################################
 
----Currently focused window operations
+---Operations on currently focused window
 muwm.win = {}
 
 ---Kills the currently focused window

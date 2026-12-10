@@ -142,6 +142,9 @@ public:
     // Interactive commands
     bool spawn(const std::string &command,
                const std::vector<std::string> &args = {});
+    void focus_output(const char *direction);
+    void focus_next_output();
+    void focus_prev_output();
     void focus(wlr_surface *surface);
     void focus(Output *output);
     void focus(const char *direction);
