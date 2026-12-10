@@ -9,6 +9,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(DEPS REQUIRED IMPORTED_TARGET
     wlroots-0.20
     wayland-server
+    libinput
     xkbcommon)
 
 pkg_check_modules(LUAJIT REQUIRED IMPORTED_TARGET luajit)

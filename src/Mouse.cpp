@@ -3,6 +3,7 @@
 #include "Toplevel.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <libinput.h>
 #include <linux/input-event-codes.h>
 
@@ -146,9 +147,14 @@ Mouse::on_button(wlr_pointer_button_event *e)
 void
 Mouse::on_axis(wlr_pointer_axis_event *e)
 {
-    wlr_seat_pointer_notify_axis(muwm.seat(), e->time_msec, e->orientation,
-                                 e->delta, e->delta_discrete, e->source,
-                                 e->relative_direction);
+    const float factor = e->source == WL_POINTER_AXIS_SOURCE_FINGER
+                             ? muwm.config.touchpad.scroll_factor
+                             : muwm.config.mouse.scroll_factor;
+
+    wlr_seat_pointer_notify_axis(
+        muwm.seat(), e->time_msec, e->orientation, e->delta * factor,
+        static_cast<int32_t>(std::lround(e->delta_discrete * factor)),
+        e->source, e->relative_direction);
 }
 
 void

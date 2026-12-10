@@ -29,8 +29,8 @@ struct Config
         bool left_handed          = false;
         bool natural_scroll       = false;
         int rotation              = 0;    // degrees
-        float scroll_factor       = 1.0f; // TODO: Implement scroll factor
-        float sensitivity         = 1.0f; // TODO: Implement mouse sensitivity
+        float scroll_factor       = 1.0f;
+        float sensitivity         = 0.0f; // [-1, 1], 0 = device default
     } mouse;
 
     struct Touchpad
@@ -39,9 +39,8 @@ struct Config
         bool drag           = true;
         bool tap_to_click   = true;
         bool natural_scroll = false;
-        bool left_handed    = false;
         float scroll_factor = 1.0f;
-        float sensitivity   = 1.0f; // TODO: Implement touchpad sensitivity
+        float sensitivity   = 0.0f; // [-1, 1], 0 = device default
     } touchpad;
 
     struct Border

@@ -399,6 +399,71 @@ MuWM::on_new_input_device(wlr_input_device *device)
 
     wlr_seat_set_capabilities(m_seat, WL_SEAT_CAPABILITY_KEYBOARD
                                           | WL_SEAT_CAPABILITY_POINTER);
+
+    libinput_device *ldev = wlr_libinput_get_device_handle(device);
+    if (!ldev)
+        return;
+
+    const bool is_touchpad = libinput_device_config_tap_get_finger_count(ldev) > 0;
+
+    const auto &accel_profile = config.mouse.accel_profile;
+    const float sensitivity
+        = is_touchpad ? config.touchpad.sensitivity : config.mouse.sensitivity;
+    const bool natural_scroll = is_touchpad ? config.touchpad.natural_scroll
+                                            : config.mouse.natural_scroll;
+
+    if (is_touchpad)
+    {
+        libinput_device_config_tap_set_enabled(
+            ldev, config.touchpad.tap_to_click ? LIBINPUT_CONFIG_TAP_ENABLED
+                                               : LIBINPUT_CONFIG_TAP_DISABLED);
+
+        libinput_device_config_tap_set_drag_lock_enabled(
+            ldev, config.touchpad.drag_lock
+                      ? LIBINPUT_CONFIG_DRAG_LOCK_ENABLED
+                      : LIBINPUT_CONFIG_DRAG_LOCK_DISABLED);
+
+        libinput_device_config_tap_set_drag_enabled(
+            ldev, config.touchpad.drag ? LIBINPUT_CONFIG_DRAG_ENABLED
+                                       : LIBINPUT_CONFIG_DRAG_DISABLED);
+    }
+    else
+    {
+        if (libinput_device_config_rotation_is_available(ldev))
+            libinput_device_config_rotation_set_angle(ldev,
+                                                      config.mouse.rotation);
+    }
+
+    if (libinput_device_config_scroll_has_natural_scroll(ldev))
+        libinput_device_config_scroll_set_natural_scroll_enabled(
+            ldev, natural_scroll ? 1 : 0);
+
+    if (libinput_device_config_left_handed_is_available(ldev))
+        libinput_device_config_left_handed_set(ldev,
+                                               config.mouse.left_handed ? 1 : 0);
+
+    if (libinput_device_config_accel_is_available(ldev))
+    {
+        if (!accel_profile.empty())
+        {
+            libinput_config_accel_profile profile
+                = LIBINPUT_CONFIG_ACCEL_PROFILE_NONE;
+
+            if (accel_profile == "flat")
+                profile = LIBINPUT_CONFIG_ACCEL_PROFILE_FLAT;
+            else if (accel_profile == "adaptive")
+                profile = LIBINPUT_CONFIG_ACCEL_PROFILE_ADAPTIVE;
+            else if (accel_profile == "custom")
+                profile = LIBINPUT_CONFIG_ACCEL_PROFILE_CUSTOM;
+
+            if (profile != LIBINPUT_CONFIG_ACCEL_PROFILE_NONE)
+                libinput_device_config_accel_set_profile(ldev, profile);
+        }
+
+        // libinput expects a speed in [-1, 1], 0 being the device default
+        libinput_device_config_accel_set_speed(
+            ldev, std::clamp(static_cast<double>(sensitivity), -1.0, 1.0));
+    }
 }
 
 void
