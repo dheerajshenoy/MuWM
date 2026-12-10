@@ -84,4 +84,4 @@ finishing sections 1-4 should cover most of them.
 - [x] Clean shutdown on `SIGINT` / `SIGTERM`
 - [ ] Handle GPU reset (`renderer.events.lost`)
 - [x] Logging via `wlr_log_init`
-- [ ] Configuration file
+- [x] Configuration file
