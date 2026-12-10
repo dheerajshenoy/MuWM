@@ -3,12 +3,13 @@
 #include "Toplevel.hpp"
 
 #include <algorithm>
+#include <libinput.h>
 #include <linux/input-event-codes.h>
 
 Mouse::Mouse(MuWM &muwm) : muwm(muwm), cursor(wlr_cursor_create())
 {
-    // TODO: Make the cursor size configurable
-    xcursor_manager = wlr_xcursor_manager_create(nullptr, 24);
+    xcursor_manager = wlr_xcursor_manager_create(
+        muwm.config.mouse.theme.c_str(), muwm.config.mouse.size);
 
     wlr_cursor_attach_output_layout(cursor, muwm.output_layout());
     motion.connect(&cursor->events.motion, this, &Mouse::on_motion);

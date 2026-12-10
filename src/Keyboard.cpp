@@ -5,15 +5,62 @@
 Keyboard::Keyboard(MuWM &muwm, wlr_input_device *device)
     : muwm(muwm), keyboard(wlr_keyboard_from_input_device(device))
 {
+    const auto &cfg = muwm.config.keyboard;
+
     xkb_context *context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
-    xkb_keymap *keymap = xkb_keymap_new_from_names(context, nullptr,
-                                                   XKB_KEYMAP_COMPILE_NO_FLAGS);
-    wlr_keyboard_set_keymap(keyboard, keymap);
-    xkb_keymap_unref(keymap);
+    xkb_keymap *keymap{nullptr};
+
+    if (!cfg.options_file.empty())
+    {
+        if (FILE *file = fopen(cfg.options_file.c_str(), "r"))
+        {
+            keymap = xkb_keymap_new_from_file(context, file,
+                                              XKB_KEYMAP_FORMAT_TEXT_V1,
+                                              XKB_KEYMAP_COMPILE_NO_FLAGS);
+            fclose(file);
+            if (!keymap)
+                wlr_log(WLR_ERROR, "Failed to parse keyboard file '%s'",
+                        cfg.options_file.c_str());
+        }
+        else
+        {
+            wlr_log(WLR_ERROR, "Failed to open keyboard file '%s': %s",
+                    cfg.options_file.c_str(), strerror(errno));
+        }
+    }
+
+    if (!keymap)
+    {
+        xkb_rule_names rules{};
+        if (!cfg.layout.empty())
+            rules.layout = cfg.layout.c_str();
+        if (!cfg.variant.empty())
+            rules.variant = cfg.variant.c_str();
+        if (!cfg.options.empty())
+            rules.options = cfg.options.c_str();
+        if (!cfg.model.empty())
+            rules.model = cfg.model.c_str();
+
+        keymap = xkb_keymap_new_from_names(context, &rules,
+                                           XKB_KEYMAP_COMPILE_NO_FLAGS);
+    }
+
+    if (!keymap)
+    {
+        wlr_log(WLR_ERROR, "Invalid keyboard config, using system defaults");
+        xkb_rule_names defaults{};
+        keymap = xkb_keymap_new_from_names(context, &defaults,
+                                           XKB_KEYMAP_COMPILE_NO_FLAGS);
+    }
+
+    if (keymap)
+    {
+        wlr_keyboard_set_keymap(keyboard, keymap);
+        xkb_keymap_unref(keymap);
+    }
     xkb_context_unref(context);
 
-    // TODO: Make these configurable
-    wlr_keyboard_set_repeat_info(keyboard, 25, 600); // 25 keys/s, 600ms delay
+    wlr_keyboard_set_repeat_info(keyboard, cfg.repeat_rate, cfg.repeat_delay);
 
     key.connect(&keyboard->events.key, this, &Keyboard::on_key);
     modifiers.connect(&keyboard->events.modifiers, this,
