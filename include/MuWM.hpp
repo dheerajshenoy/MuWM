@@ -141,6 +141,7 @@ public:
     void focus(const char *direction);
     void clear_focus();
     void cycle_focus(int direction);
+    void move_to_workspace(int n);
     void kill_focused();
     void toggle_fullscreen();
     void toggle_maximize();

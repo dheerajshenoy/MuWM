@@ -1103,3 +1103,14 @@ MuWM::toggle_floating()
     if (Toplevel *t = old_toplevel())
         t->set_floating(!t->floating);
 }
+
+void
+MuWM::move_to_workspace(int n)
+{
+    if (n < 1)
+        return;
+    wlr_surface *s = m_seat->keyboard_state.focused_surface;
+    Toplevel *t    = s ? toplevel_for(s) : nullptr;
+    if (t && t->workspace && t->workspace->output)
+        t->workspace->output->move_to_workspace(*t, n - 1);
+}

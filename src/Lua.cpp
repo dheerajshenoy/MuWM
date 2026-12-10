@@ -259,11 +259,7 @@ MuWM::init_lua()
                 .addFunction("focus_next", [this]() { cycle_focus(1); })
                 .addFunction("focus_prev", [this]() { cycle_focus(-1); })
                 .addFunction("move_to_workspace", [this](int n) {
-                        if (n < 1) return;
-                        wlr_surface *s = m_seat->keyboard_state.focused_surface;
-                        Toplevel *t = s ? toplevel_for(s) : nullptr;
-                        if (t && t->workspace && t->workspace->output)
-                            t->workspace->output->move_to_workspace(*t, n - 1);
+                        move_to_workspace(n);
                         })
                 .addFunction("focus", [this](const char* direction) {
                         focus(direction);
