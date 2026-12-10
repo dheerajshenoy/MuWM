@@ -879,7 +879,8 @@ MuWM::on_new_decoration(wlr_xdg_toplevel_decoration_v1 *decoration)
 void
 MuWM::quit()
 {
-    wl_display_terminate(m_display);
+    if (m_display)
+        wl_display_terminate(m_display);
 }
 
 // Recursively collects a toplevel and all of its children into the given
