@@ -1,11 +1,11 @@
 #include "MuWM.hpp"
 
+#include "Cursor.hpp"
 #include "Decoration.hpp"
 #include "Keyboard.hpp"
 #include "LayerSurface.hpp"
-#include "Cursor.hpp"
-#include "Pointer.hpp"
 #include "Output.hpp"
+#include "Pointer.hpp"
 #include "Popup.hpp"
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
@@ -75,8 +75,8 @@ MuWM::~MuWM()
 
     wl_display_destroy_clients(m_display);
 
-    m_cursor.reset(); // important to destroy the cursor before the seat, since it
-                      // uses the seat
+    m_cursor.reset(); // important to destroy the cursor before the seat, since
+                      // it uses the seat
 
     // Destroys the remaining outputs, so the scene must still be alive
     if (m_backend)
@@ -134,6 +134,9 @@ MuWM::init()
 
     m_toplevel_capture_listener.connect(&mgr->events.new_request, this,
                                         &MuWM::on_toplevel_capture_request);
+
+    wlr_viewporter_create(m_display);
+    wlr_fractional_scale_manager_v1_create(m_display, 1);
 
     m_foreign_toplevel_manager
         = wlr_foreign_toplevel_manager_v1_create(m_display);

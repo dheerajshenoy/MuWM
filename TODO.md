@@ -29,10 +29,10 @@ finishing sections 1-4 should cover most of them.
 - [x] Move windows off an unplugged output, including the last one
 - [x] Reposition workspace trees when the output layout changes
 - [x] Reassign orphaned windows when an output appears after the last one was removed
-- [ ] Multi-monitor focus
+- [x] Multi-monitor focus
 - [ ] Output scale, transform, mode and position configuration
 - [x] `xdg-decoration` (server or client side decorations)
-- [ ] `viewporter` and `fractional-scale`
+- [x] `viewporter` and `fractional-scale`
 - [x] `xdg-output`
 - [x] `primary-selection`
 - [ ] `cursor-shape`
