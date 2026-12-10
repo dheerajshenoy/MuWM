@@ -21,7 +21,8 @@ add_executable(${PROJECT_NAME}
     src/Toplevel.cpp
     src/Workspace.cpp
     src/Keyboard.cpp
-    src/Mouse.cpp
+    src/Cursor.cpp
+    src/Pointer.cpp
     src/KeybindingManager.cpp
     src/Popup.cpp
     src/Decoration.cpp

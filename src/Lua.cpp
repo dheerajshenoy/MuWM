@@ -1,4 +1,5 @@
 #include "MuWM.hpp"
+#include "Pointer.hpp"
 #include "Output.hpp"
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
@@ -382,6 +383,10 @@ MuWM::do_reload()
         L = nullptr;
     }
     init_lua();
+
+    for (auto &p : m_pointers)
+        if (libinput_device *ldev = wlr_libinput_get_device_handle(p->device))
+            apply_input_device_config(ldev);
 
     for (auto &o : m_outputs)
         for (auto &ws : o->workspaces)

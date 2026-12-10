@@ -1,4 +1,4 @@
-#include "Mouse.hpp"
+#include "Cursor.hpp"
 
 #include "Toplevel.hpp"
 
@@ -7,23 +7,23 @@
 #include <libinput.h>
 #include <linux/input-event-codes.h>
 
-Mouse::Mouse(MuWM &muwm) : muwm(muwm), cursor(wlr_cursor_create())
+Cursor::Cursor(MuWM &muwm) : muwm(muwm), cursor(wlr_cursor_create())
 {
     xcursor_manager = wlr_xcursor_manager_create(
         muwm.config.mouse.theme.c_str(), muwm.config.mouse.size);
 
     wlr_cursor_attach_output_layout(cursor, muwm.output_layout());
-    motion.connect(&cursor->events.motion, this, &Mouse::on_motion);
+    motion.connect(&cursor->events.motion, this, &Cursor::on_motion);
     motion_absolute.connect(&cursor->events.motion_absolute, this,
-                            &Mouse::on_motion_absolute);
-    button.connect(&cursor->events.button, this, &Mouse::on_button);
-    axis.connect(&cursor->events.axis, this, &Mouse::on_axis);
-    frame.connect(&cursor->events.frame, this, &Mouse::on_frame);
+                            &Cursor::on_motion_absolute);
+    button.connect(&cursor->events.button, this, &Cursor::on_button);
+    axis.connect(&cursor->events.axis, this, &Cursor::on_axis);
+    frame.connect(&cursor->events.frame, this, &Cursor::on_frame);
     set_cursor.connect(&muwm.seat()->events.request_set_cursor, this,
-                       &Mouse::on_set_cursor);
+                       &Cursor::on_set_cursor);
 }
 
-Mouse::~Mouse()
+Cursor::~Cursor()
 {
     // wlroots asserts that no listeners remain on destroy
     motion.disconnect();
@@ -38,14 +38,14 @@ Mouse::~Mouse()
 }
 
 void
-Mouse::on_motion(wlr_pointer_motion_event *e)
+Cursor::on_motion(wlr_pointer_motion_event *e)
 {
     wlr_cursor_move(cursor, &e->pointer->base, e->delta_x, e->delta_y);
     process_motion(e->time_msec);
 }
 
 void
-Mouse::on_motion_absolute(wlr_pointer_motion_absolute_event *e)
+Cursor::on_motion_absolute(wlr_pointer_motion_absolute_event *e)
 {
     // The nested backend uses this one
     wlr_cursor_warp_absolute(cursor, &e->pointer->base, e->x, e->y);
@@ -53,7 +53,7 @@ Mouse::on_motion_absolute(wlr_pointer_motion_absolute_event *e)
 }
 
 wlr_surface *
-Mouse::surface_at(double *sx, double *sy)
+Cursor::surface_at(double *sx, double *sy)
 {
     wlr_scene_node *node{nullptr};
     if (muwm.locked())
@@ -76,7 +76,7 @@ Mouse::surface_at(double *sx, double *sy)
 }
 
 void
-Mouse::process_motion(uint32_t time)
+Cursor::process_motion(uint32_t time)
 {
     if (grab != Grab::None)
     {
@@ -102,7 +102,7 @@ Mouse::process_motion(uint32_t time)
 }
 
 void
-Mouse::on_button(wlr_pointer_button_event *e)
+Cursor::on_button(wlr_pointer_button_event *e)
 {
     if (e->state == WL_POINTER_BUTTON_STATE_RELEASED)
     {
@@ -148,7 +148,7 @@ Mouse::on_button(wlr_pointer_button_event *e)
 }
 
 void
-Mouse::on_axis(wlr_pointer_axis_event *e)
+Cursor::on_axis(wlr_pointer_axis_event *e)
 {
     const float factor = e->source == WL_POINTER_AXIS_SOURCE_FINGER
                              ? muwm.config.touchpad.scroll_factor
@@ -161,13 +161,13 @@ Mouse::on_axis(wlr_pointer_axis_event *e)
 }
 
 void
-Mouse::on_frame(void *)
+Cursor::on_frame(void *)
 {
     wlr_seat_pointer_notify_frame(muwm.seat());
 }
 
 void
-Mouse::on_set_cursor(wlr_seat_pointer_request_set_cursor_event *e)
+Cursor::on_set_cursor(wlr_seat_pointer_request_set_cursor_event *e)
 {
     // Only the window under the pointer may change the cursor image
     if (e->seat_client == muwm.seat()->pointer_state.focused_client)
@@ -175,7 +175,7 @@ Mouse::on_set_cursor(wlr_seat_pointer_request_set_cursor_event *e)
 }
 
 void
-Mouse::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
+Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
 {
     if (t.xdg_toplevel->scheduled.fullscreen
         || t.xdg_toplevel->scheduled.maximized)
@@ -199,7 +199,7 @@ Mouse::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
 }
 
 void
-Mouse::end_grab()
+Cursor::end_grab()
 {
     if (grab == Grab::Resize)
         wlr_xdg_toplevel_set_resizing(grabbed->xdg_toplevel, false);
@@ -209,7 +209,7 @@ Mouse::end_grab()
 }
 
 void
-Mouse::update_grab()
+Cursor::update_grab()
 {
     const int dx = cursor->x - grab_x;
     const int dy = cursor->y - grab_y;
@@ -239,7 +239,7 @@ Mouse::update_grab()
 }
 
 void
-Mouse::on_toplevel_commit(Toplevel &t)
+Cursor::on_toplevel_commit(Toplevel &t)
 {
     if (grab != Grab::Resize || grabbed != &t)
         return;

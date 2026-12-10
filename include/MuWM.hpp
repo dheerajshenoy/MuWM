@@ -16,7 +16,8 @@ struct Decoration;
 struct Workspace;
 struct Popup;
 struct Keyboard;
-struct Mouse;
+struct Cursor;
+struct Pointer;
 struct Toplevel;
 struct Output;
 
@@ -74,6 +75,7 @@ public:
     void remove_output(Output *output);
     void remove_toplevel(Toplevel *toplevel);
     void remove_keyboard(Keyboard *keyboard);
+    void remove_pointer(Pointer *pointer);
     void remove_popup(Popup *popup);
     void remove_layer_surface(LayerSurface *layer_surface);
     Output *current_output();
@@ -112,9 +114,9 @@ public:
 
     bool is_dragging(Toplevel &t);
 
-    Mouse &mouse()
+    Cursor &cursor()
     {
-        return *m_mouse;
+        return *m_cursor;
     }
 
     LayerSurface *exclusive_layer() const
@@ -165,6 +167,7 @@ private:
     void do_reload();
     void init_commands();
     void set_activated(Toplevel *toplevel, bool activated);
+    void apply_input_device_config(libinput_device *d);
 
     // slots
     void on_new_output(wlr_output *output);
@@ -212,7 +215,7 @@ private:
     wlr_scene *m_scene{nullptr};
     wlr_renderer *m_renderer{nullptr};
     wlr_backend *m_backend{nullptr};
-    std::unique_ptr<Mouse> m_mouse{nullptr};
+    std::unique_ptr<Cursor> m_cursor{nullptr};
     wlr_compositor *m_compositor{nullptr};
     wlr_output *m_output{nullptr};
     wlr_scene_output_layout *m_scene_output_layout{nullptr};
@@ -231,6 +234,7 @@ private:
     std::vector<std::unique_ptr<Output>> m_outputs;
     std::vector<std::unique_ptr<Toplevel>> m_toplevels;
     std::vector<std::unique_ptr<Keyboard>> m_keyboards;
+    std::vector<std::unique_ptr<Pointer>> m_pointers;
     std::vector<std::unique_ptr<Popup>> m_popups;
     std::vector<std::unique_ptr<Decoration>> m_decorations;
     std::vector<std::unique_ptr<LayerSurface>> m_layer_surfaces;

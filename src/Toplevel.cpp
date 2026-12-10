@@ -1,6 +1,6 @@
 #include "Toplevel.hpp"
 
-#include "Mouse.hpp"
+#include "Cursor.hpp"
 #include "Output.hpp"
 
 Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
@@ -51,7 +51,7 @@ Toplevel::on_commit(void *data)
         wlr_xdg_toplevel_set_size(xdg_toplevel, 0, 0);
     }
 
-    muwm.mouse().on_toplevel_commit(*this);
+    muwm.cursor().on_toplevel_commit(*this);
     update_border();
 }
 
@@ -147,8 +147,8 @@ Toplevel::on_map(void *data)
 void
 Toplevel::on_unmap(void *)
 {
-    if (muwm.mouse().grabbed == this)
-        muwm.mouse().end_grab();
+    if (muwm.cursor().grabbed == this)
+        muwm.cursor().end_grab();
 
     wlr_scene_node_set_enabled(&tree->node, false);
 
@@ -210,14 +210,14 @@ void
 Toplevel::on_request_move(void *)
 {
     if (muwm.is_dragging(*this))
-        muwm.mouse().begin_grab(*this, Mouse::Grab::Move, 0);
+        muwm.cursor().begin_grab(*this, Cursor::Grab::Move, 0);
 }
 
 void
 Toplevel::on_request_resize(wlr_xdg_toplevel_resize_event *event)
 {
     if (muwm.is_dragging(*this))
-        muwm.mouse().begin_grab(*this, Mouse::Grab::Resize, event->edges);
+        muwm.cursor().begin_grab(*this, Cursor::Grab::Resize, event->edges);
 }
 
 void

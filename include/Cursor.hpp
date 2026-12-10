@@ -4,7 +4,7 @@
 #include "MuWM.hpp"
 #include "wlroots.hpp"
 
-struct Mouse
+struct Cursor
 {
     enum class Grab
     {
@@ -13,8 +13,8 @@ struct Mouse
         Resize
     };
 
-    explicit Mouse(MuWM &muwm);
-    ~Mouse();
+    explicit Cursor(MuWM &muwm);
+    ~Cursor();
 
     MuWM &muwm;
     wlr_cursor *cursor{nullptr};
@@ -25,12 +25,12 @@ struct Mouse
     wlr_box grab_box{};          // window position and size at the start
     uint32_t grab_edges{0};      // edges being resized
 
-    Listener<Mouse, wlr_pointer_motion_event> motion;
-    Listener<Mouse, wlr_pointer_motion_absolute_event> motion_absolute;
-    Listener<Mouse, wlr_pointer_button_event> button;
-    Listener<Mouse, wlr_pointer_axis_event> axis;
-    Listener<Mouse> frame;
-    Listener<Mouse, wlr_seat_pointer_request_set_cursor_event> set_cursor;
+    Listener<Cursor, wlr_pointer_motion_event> motion;
+    Listener<Cursor, wlr_pointer_motion_absolute_event> motion_absolute;
+    Listener<Cursor, wlr_pointer_button_event> button;
+    Listener<Cursor, wlr_pointer_axis_event> axis;
+    Listener<Cursor> frame;
+    Listener<Cursor, wlr_seat_pointer_request_set_cursor_event> set_cursor;
 
     void on_motion(wlr_pointer_motion_event *);
     void on_motion_absolute(wlr_pointer_motion_absolute_event *);

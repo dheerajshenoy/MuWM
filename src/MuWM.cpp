@@ -3,7 +3,8 @@
 #include "Decoration.hpp"
 #include "Keyboard.hpp"
 #include "LayerSurface.hpp"
-#include "Mouse.hpp"
+#include "Cursor.hpp"
+#include "Pointer.hpp"
 #include "Output.hpp"
 #include "Popup.hpp"
 #include "Toplevel.hpp"
@@ -74,8 +75,8 @@ MuWM::~MuWM()
 
     wl_display_destroy_clients(m_display);
 
-    m_mouse.reset(); // important to destroy the mouse before the seat, since it
-                     // uses the seat
+    m_cursor.reset(); // important to destroy the cursor before the seat, since it
+                      // uses the seat
 
     // Destroys the remaining outputs, so the scene must still be alive
     if (m_backend)
@@ -292,7 +293,7 @@ MuWM::init()
         &m_seat->events.request_set_primary_selection, this,
         &MuWM::on_request_set_primary_selection);
 
-    m_mouse = std::make_unique<Mouse>(*this);
+    m_cursor = std::make_unique<Cursor>(*this);
 
     m_lock_manager = wlr_session_lock_manager_v1_create(m_display);
 
@@ -388,6 +389,13 @@ MuWM::remove_keyboard(Keyboard *keyboard)
 }
 
 void
+MuWM::remove_pointer(Pointer *pointer)
+{
+    std::erase_if(m_pointers,
+                  [pointer](const auto &p) { return p.get() == pointer; });
+}
+
+void
 MuWM::on_new_xdg_toplevel(wlr_xdg_toplevel *xdg_toplevel)
 {
     m_toplevels.push_back(std::make_unique<Toplevel>(*this, xdg_toplevel));
@@ -443,7 +451,10 @@ void
 MuWM::on_new_input_device(wlr_input_device *device)
 {
     if (device->type == WLR_INPUT_DEVICE_POINTER)
-        wlr_cursor_attach_input_device(m_mouse->cursor, device);
+    {
+        wlr_cursor_attach_input_device(m_cursor->cursor, device);
+        m_pointers.push_back(std::make_unique<Pointer>(*this, device));
+    }
 
     if (device->type == WLR_INPUT_DEVICE_KEYBOARD)
     {
@@ -459,6 +470,12 @@ MuWM::on_new_input_device(wlr_input_device *device)
     if (!ldev)
         return;
 
+    apply_input_device_config(ldev);
+}
+
+void
+MuWM::apply_input_device_config(libinput_device *ldev)
+{
     const bool is_touchpad
         = libinput_device_config_tap_get_finger_count(ldev) > 0;
 
@@ -683,7 +700,7 @@ Output *
 MuWM::current_output()
 {
     wlr_output *under = wlr_output_layout_output_at(
-        m_output_layout, m_mouse->cursor->x, m_mouse->cursor->y);
+        m_output_layout, m_cursor->cursor->x, m_cursor->cursor->y);
 
     for (auto &o : m_outputs)
         if (o->output == under)
@@ -1080,7 +1097,7 @@ MuWM::on_session_active(void *)
     if (!m_session->active)
     {
         // Deactivated: release held state so nothing sticks
-        m_mouse->end_grab();
+        m_cursor->end_grab();
 
         wlr_seat_pointer_clear_focus(m_seat);
         return;
