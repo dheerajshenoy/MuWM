@@ -42,6 +42,25 @@ muwm.win.toggle_maximize = function() end
 --- Toggle the minimize state of the currently focused window
 muwm.win.toggle_minimize = function() end
 
+--- Focus the next window on the current workspace
+muwm.win.focus_next = function() end
+
+--- Focus the previous window on the current workspace
+muwm.win.focus_prev = function() end
+
+--- Move the focused window to a workspace
+---@param n integer The workspace number, starting at 1
+muwm.win.move_to_workspace = function(n) end
+
+-- ####################################### muwm.workspace ##########################################
+
+---Workspace operations
+muwm.workspace = {}
+
+--- Show a workspace on the current output
+---@param n integer The workspace number, starting at 1
+muwm.workspace.show = function(n) end
+
 
 --- ###################################### muwm.keymap ##############################################
 
@@ -59,12 +78,20 @@ muwm.keymap.set = function(key, action) end
 ---Sets the options for the compositor
 ---@field border BorderOptions The border options for the compositor
 ---@field gaps GapsOptions The gaps options for the compositor
+---@field keyboard KeyboardOptions The keyboard options for the compositor
+---@field mouse MouseOptions The mouse options for the compositor
+---@field touchpad TouchpadOptions The touchpad options for the compositor
+---@field layout string The default layout for the compositor
 muwm.opt = {}
+
+---A color: "#rrggbb", "#rrggbbaa", or {r, g, b, a?} with components in [0, 1].
+---Reading a color back always gives the table form.
+---@alias Color string | number[]
 
 ---@class BorderOptions
 ---Sets the border options for a window
----@field focused_color string? The color of the border when the window is focused
----@field unfocused_color string? The color of the border when the window is unfocused
+---@field focused_color Color? The color of the border when the window is focused
+---@field unfocused_color Color? The color of the border when the window is unfocused
 ---@field smart boolean? Whether to use smart borders (only show borders when there are multiple windows)
 ---@field width number? The width of the border in pixels
 muwm.opt.border = {}
@@ -76,9 +103,42 @@ muwm.opt.border = {}
 ---@field smart boolean? Whether to use smart gaps (only show gaps when there are multiple windows)
 muwm.opt.gaps = {}
 
---- Sets the default layout for the compositor
----@param layout string The name of the layout to set as default
-muwm.opt.default_layout = function(layout) end
+---@class KeyboardOptions
+---Sets the keyboard options for the compositor
+---@field repeat_rate number? Key repeat rate in keys per second
+---@field repeat_delay number? Delay before key repeat starts, in milliseconds
+---@field layout string? XKB layout, e.g. "us"
+---@field model string? XKB model
+---@field variant string? XKB variant
+---@field options string? XKB options, e.g. "ctrl:nocaps"
+---@field options_file string? Path to a file with XKB options
+muwm.opt.keyboard = {}
+
+---@class MouseOptions
+---Sets the mouse options for the compositor
+---@field theme string? The cursor theme
+---@field size number? The cursor size in pixels
+---@field accel_profile "flat" | "adaptive" | "custom"? The pointer acceleration profile (also applies to touchpads)
+---@field sensitivity number? Pointer speed in [-1, 1], 0 being the device default
+---@field left_handed boolean? Swap the left and right buttons (also applies to touchpads)
+---@field natural_scroll boolean? Invert the scroll direction
+---@field scroll_factor number? Multiplier applied to scroll distance
+---@field rotation number? Rotation of the pointer motion, in degrees
+muwm.opt.mouse = {}
+
+---@class TouchpadOptions
+---Sets the touchpad options for the compositor
+---@field tap_to_click boolean? Tap to click
+---@field drag boolean? Tap and drag
+---@field drag_lock boolean? Keep dragging after lifting the finger briefly
+---@field natural_scroll boolean? Invert the scroll direction
+---@field scroll_factor number? Multiplier applied to scroll distance
+---@field sensitivity number? Pointer speed in [-1, 1], 0 being the device default
+muwm.opt.touchpad = {}
+
+---The default layout for the compositor
+---@type string
+muwm.opt.layout = ""
 
 -- ####################################### misc ##############################################
 
@@ -92,6 +152,3 @@ muwm.reload = function() end
 ---@param command string
 muwm.spawn = function(command) end
 
----Runs a built-in command by name, e.g. "focus-next" or "workspace 2"
----@param command string
-muwm.cmd = function(command) end

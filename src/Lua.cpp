@@ -1,11 +1,15 @@
 #include "MuWM.hpp"
 #include "Output.hpp"
+#include "Toplevel.hpp"
+#include "Workspace.hpp"
 
 // clang-format off
 #include <lua.hpp>
 #include <LuaBridge/LuaBridge.h> // order is important: must be after lua.hpp
 // clang-format on
 
+#include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <filesystem>
 
@@ -26,29 +30,50 @@ get_event_type_from_string(const std::string &event_name)
         throw std::invalid_argument("Unknown event name: " + event_name);
 }
 
+// Accepts "#rrggbb", "#rrggbbaa" or a table {r, g, b[, a]} of floats in [0, 1]
 static void
-set_color(float (&dst)[4], luabridge::LuaRef t)
+set_color(float (&dst)[4], luabridge::LuaRef v)
 {
-    if (!t.isTable())
+    if (v.isTable())
+    {
+        for (int i = 0; i < 4; ++i)
+            if (auto c = v[i + 1].cast<float>())
+                dst[i] = *c;
         return;
-    for (int i = 0; i < 4; ++i)
-        if (auto v = t[i + 1].cast<float>())
-            dst[i] = *v;
+    }
+
+    if (!v.isString())
+        return;
+
+    const std::string hex = v.cast<std::string>().value();
+    const bool valid
+        = (hex.size() == 7 || hex.size() == 9) && hex[0] == '#'
+          && hex.find_first_not_of("0123456789abcdefABCDEF", 1)
+                 == std::string::npos;
+    if (!valid)
+    {
+        wlr_log(WLR_ERROR, "Invalid color '%s': expected #rrggbb or #rrggbbaa",
+                hex.c_str());
+        return;
+    }
+
+    float rgba[4] = {0, 0, 0, 1};
+    for (size_t i = 0; i < (hex.size() - 1) / 2; ++i)
+        rgba[i] = std::stoi(hex.substr(1 + i * 2, 2), nullptr, 16) / 255.0f;
+    std::copy(std::begin(rgba), std::end(rgba), dst);
 }
 
-float *
-parse_color(const std::string &color)
+static std::array<float, 4>
+get_color(const float (&c)[4])
 {
-    static float rgba[4] = {0, 0, 0, 1};
-    if (color.size() != 7 || color[0] != '#')
-        return rgba;
+    return {c[0], c[1], c[2], c[3]};
+}
 
-    for (int i = 0; i < 3; ++i)
-    {
-        std::string hex = color.substr(1 + i * 2, 2);
-        rgba[i] = static_cast<float>(std::stoi(hex, nullptr, 16)) / 255.0f;
-    }
-    return rgba;
+static int
+normalize_rotation(int degrees)
+{
+    // libinput takes an angle in [0, 360)
+    return ((degrees % 360) + 360) % 360;
 }
 
 std::vector<fs::path>
@@ -65,19 +90,18 @@ init_lua_candidates()
 
 const char *default_keybindings = R"lua(
 local set = muwm.keymap.set
-local function cmd(c) return function() muwm.cmd(c) end end
 
-set("Mod+Shift+Return", cmd("spawn $TERMINAL"))
-set("Mod+Shift+c", cmd("quit"))
-set("Mod+Shift+q", cmd("kill"))
-set("Mod+j", cmd("focus-next"))
-set("Mod+k", cmd("focus-prev"))
-set("Mod+f", cmd("toggle-fullscreen"))
-set("Mod+m", cmd("toggle-maximize"))
-set("Mod+t", cmd("toggle-floating"))
+set("Mod+Shift+Return", function() muwm.spawn("$TERMINAL") end)
+set("Mod+Shift+c", muwm.quit)
+set("Mod+Shift+q", muwm.win.kill)
+set("Mod+j", muwm.win.focus_next)
+set("Mod+k", muwm.win.focus_prev)
+set("Mod+f", muwm.win.toggle_fullscreen)
+set("Mod+m", muwm.win.toggle_maximize)
+set("Mod+t", muwm.win.toggle_floating)
 for i = 1, 4 do
-    set("Mod+" .. i, cmd("workspace " .. i))
-    set("Mod+Shift+" .. i, cmd("move-to-workspace " .. i))
+    set("Mod+" .. i, function() muwm.workspace.show(i) end)
+    set("Mod+Shift+" .. i, function() muwm.win.move_to_workspace(i) end)
 end
 )lua";
 } // namespace
@@ -97,6 +121,55 @@ MuWM::init_lua()
     luabridge::getGlobalNamespace(L)
         .beginNamespace("muwm")
 
+            .beginClass<Config::Border>("BorderOptions")
+                .addPropertyReadWrite("width", &Config::Border::width)
+                .addPropertyReadWrite("smart", &Config::Border::smart)
+                .addProperty("focused_color",
+                        +[](const Config::Border* b) { return get_color(b->focused_color); },
+                        +[](Config::Border* b, luabridge::LuaRef v) { set_color(b->focused_color, v); })
+                .addProperty("unfocused_color",
+                        +[](const Config::Border* b) { return get_color(b->unfocused_color); },
+                        +[](Config::Border* b, luabridge::LuaRef v) { set_color(b->unfocused_color, v); })
+            .endClass()
+
+            .beginClass<Config::Gaps>("GapsOptions")
+                .addPropertyReadWrite("smart", &Config::Gaps::smart)
+                .addPropertyReadWrite("inner", &Config::Gaps::inner)
+                .addPropertyReadWrite("outer", &Config::Gaps::outer)
+            .endClass()
+
+            .beginClass<Config::Keyboard>("KeyboardOptions")
+                .addPropertyReadWrite("repeat_rate",  &Config::Keyboard::repeat_rate)
+                .addPropertyReadWrite("repeat_delay", &Config::Keyboard::repeat_delay)
+                .addPropertyReadWrite("model",        &Config::Keyboard::model)
+                .addPropertyReadWrite("variant",      &Config::Keyboard::variant)
+                .addPropertyReadWrite("options",      &Config::Keyboard::options)
+                .addPropertyReadWrite("options_file", &Config::Keyboard::options_file)
+                .addPropertyReadWrite("layout",       &Config::Keyboard::layout)
+            .endClass()
+
+            .beginClass<Config::Mouse>("MouseOptions")
+                .addPropertyReadWrite("accel_profile",  &Config::Mouse::accel_profile)
+                .addPropertyReadWrite("theme",          &Config::Mouse::theme)
+                .addPropertyReadWrite("size",           &Config::Mouse::size)
+                .addPropertyReadWrite("left_handed",    &Config::Mouse::left_handed)
+                .addPropertyReadWrite("natural_scroll", &Config::Mouse::natural_scroll)
+                .addPropertyReadWrite("scroll_factor",  &Config::Mouse::scroll_factor)
+                .addPropertyReadWrite("sensitivity",    &Config::Mouse::sensitivity)
+                .addProperty("rotation",
+                        +[](const Config::Mouse* m) { return m->rotation; },
+                        +[](Config::Mouse* m, int deg) { m->rotation = normalize_rotation(deg); })
+            .endClass()
+
+            .beginClass<Config::Touchpad>("TouchpadOptions")
+                .addPropertyReadWrite("drag_lock",      &Config::Touchpad::drag_lock)
+                .addPropertyReadWrite("drag",           &Config::Touchpad::drag)
+                .addPropertyReadWrite("tap_to_click",   &Config::Touchpad::tap_to_click)
+                .addPropertyReadWrite("natural_scroll", &Config::Touchpad::natural_scroll)
+                .addPropertyReadWrite("scroll_factor",  &Config::Touchpad::scroll_factor)
+                .addPropertyReadWrite("sensitivity",    &Config::Touchpad::sensitivity)
+            .endClass()
+
             .beginClass<Config>("Config")
                 .addProperty("border",
                         +[](const Config* c) { return const_cast<Config::Border*>(&c->border); },
@@ -104,8 +177,8 @@ MuWM::init_lua()
                         if (!t.isTable()) return;
                         if (t["smart"].isBool())   c->border.smart = t["smart"].cast<bool>().value();
                         if (t["width"].isNumber()) c->border.width = t["width"].cast<int>().value();
-                        if (t["focused_color"].isTable())   set_color(c->border.focused_color,   t["focused_color"]);
-                        if (t["unfocused_color"].isTable()) set_color(c->border.unfocused_color, t["unfocused_color"]);
+                        set_color(c->border.focused_color,   t["focused_color"]);
+                        set_color(c->border.unfocused_color, t["unfocused_color"]);
                         })
 
                 .addProperty("gaps",
@@ -136,6 +209,24 @@ MuWM::init_lua()
                         if (!t.isTable()) return;
                         if (t["theme"].isString()) c->mouse.theme = t["theme"].cast<std::string>().value();
                         if (t["size"].isNumber())   c->mouse.size  = t["size"].cast<int>().value();
+                        if (t["accel_profile"].isString()) c->mouse.accel_profile  = t["accel_profile"].cast<std::string>().value();
+                        if (t["left_handed"].isBool())     c->mouse.left_handed    = t["left_handed"].cast<bool>().value();
+                        if (t["natural_scroll"].isBool())  c->mouse.natural_scroll = t["natural_scroll"].cast<bool>().value();
+                        if (t["scroll_factor"].isNumber()) c->mouse.scroll_factor  = t["scroll_factor"].cast<float>().value();
+                        if (t["sensitivity"].isNumber())   c->mouse.sensitivity    = t["sensitivity"].cast<float>().value();
+                        if (t["rotation"].isNumber())      c->mouse.rotation       = normalize_rotation(t["rotation"].cast<int>().value());
+                        })
+
+                .addProperty("touchpad",
+                        +[](const Config* c) { return const_cast<Config::Touchpad*>(&c->touchpad); },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        if (t["tap_to_click"].isBool())    c->touchpad.tap_to_click   = t["tap_to_click"].cast<bool>().value();
+                        if (t["drag"].isBool())            c->touchpad.drag           = t["drag"].cast<bool>().value();
+                        if (t["drag_lock"].isBool())       c->touchpad.drag_lock      = t["drag_lock"].cast<bool>().value();
+                        if (t["natural_scroll"].isBool())  c->touchpad.natural_scroll = t["natural_scroll"].cast<bool>().value();
+                        if (t["scroll_factor"].isNumber()) c->touchpad.scroll_factor  = t["scroll_factor"].cast<float>().value();
+                        if (t["sensitivity"].isNumber())   c->touchpad.sensitivity    = t["sensitivity"].cast<float>().value();
                         })
 
                 .addProperty("layout",
@@ -166,8 +257,24 @@ MuWM::init_lua()
                 .addFunction("toggle_maximize", [this]() { toggle_maximize(); })
                 // .addFunction("toggle_minimize", [this]() { toggle_minimize(); }) TODO
                 .addFunction("toggle_floating", [this]() { toggle_floating(); })
+                .addFunction("focus_next", [this]() { cycle_focus(1); })
+                .addFunction("focus_prev", [this]() { cycle_focus(-1); })
+                .addFunction("move_to_workspace", [this](int n) {
+                        if (n < 1) return;
+                        wlr_surface *s = m_seat->keyboard_state.focused_surface;
+                        Toplevel *t = s ? toplevel_for(s) : nullptr;
+                        if (t && t->workspace && t->workspace->output)
+                            t->workspace->output->move_to_workspace(*t, n - 1);
+                        })
                 .addFunction("focus", [this](const char* direction) {
                         focus(direction);
+                        })
+            .endNamespace()
+            .beginNamespace("workspace")
+                .addFunction("show", [this](int n) {
+                        if (n < 1) return;
+                        if (Output *o = current_output())
+                            o->show(n - 1);
                         })
             .endNamespace()
             .beginNamespace("keymap")
