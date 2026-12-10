@@ -33,7 +33,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] Output scale, transform, mode and position configuration
 - [x] `xdg-decoration` (server or client side decorations)
 - [ ] `viewporter` and `fractional-scale`
-- [ ] `xdg-output`
+- [x] `xdg-output`
 - [x] `primary-selection`
 - [ ] `cursor-shape`
 - [ ] `xdg-activation`
@@ -53,13 +53,31 @@ finishing sections 1-4 should cover most of them.
   - [x] Test with a real locker (`swaylock`) in a nested session
   - [x] Focus the lock surface under the cursor on multi-monitor setups
 - [x] `screencopy` / `ext-image-copy-capture` (screenshots, screen sharing)
-- [ ] `xdg-desktop-portal-wlr` setup and activation environment
+- [x] `xdg-desktop-portal-wlr` setup and activation environment
 - [ ] systemd session setup (like `niri-session`), so portals start and stop with the session
   - [ ] `muwm-session` script: refuse a second session, import the environment, run MuWM as a service, unset the environment on exit
   - [ ] `muwm.service` bound to `graphical-session.target`, and a shutdown target that stops it
   - [ ] `wayland-sessions/muwm.desktop` for display managers (`DesktopNames=MuWM`)
 - [x] `foreign-toplevel` management (taskbars)
 - [ ] `output-management` and `gamma-control`
+- [ ] `output-power-management` (turning screens off, e.g. `wlopm`)
+- [ ] `data-control`, `wlr` and `ext` (clipboard managers)
+- [ ] `virtual-keyboard` and `virtual-pointer` (`wtype`, remote desktop)
+- [ ] `keyboard-shortcuts-inhibit` (VMs, remote desktop)
+- [ ] `xdg-foreign` v1 and v2 (portal dialogs attached to the app's window)
+- [ ] `single-pixel-buffer`
+- [ ] `linux-drm-syncobj` (explicit sync, needed on NVIDIA)
+- [ ] `content-type` and `tearing-control` (games, video)
+- [ ] `ext-workspace` (workspace modules in bars)
+- [ ] `security-context` (Flatpak sandboxing)
+- [ ] `xdg-dialog`, `xdg-toplevel-icon`, `xdg-toplevel-tag` and `xdg-system-bell`
+- [ ] `alpha-modifier`
+- [ ] `transient-seat` (remote desktop)
+- [ ] `drm-lease` (VR headsets)
+- [ ] `color-management` and `color-representation` (HDR)
+- [ ] `export-dmabuf` (older capture tools, e.g. `wlrobs`)
+- [ ] `server-decoration` (older KDE decoration protocol)
+- [ ] `fixes`
 - [x] VT switching and `wlr_session` handling
   - [x] Test on a real TTY: VT switch (also while locked), focus and layout after returning
 - [x] Clean shutdown on `SIGINT` / `SIGTERM`
