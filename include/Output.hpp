@@ -29,7 +29,7 @@ struct Output
 
     void arrange_layers();
 
-    void show(size_t index);
+    void show_workspace(size_t index);
     void move_to_workspace(Toplevel &toplevel, size_t index);
     void on_frame(void *data);
     void on_destroy(void *data);

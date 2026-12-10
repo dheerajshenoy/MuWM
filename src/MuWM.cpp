@@ -670,7 +670,7 @@ MuWM::init_commands()
             return;
         }
         if (Output *o = current_output())
-            o->show(*n - 1);
+            o->show_workspace(*n - 1);
     }, "Show a workspace: workspace <number>"});
 
     m_commands.add({"move-to-workspace",
@@ -1068,7 +1068,12 @@ MuWM::adopt_orphans(Output &output)
                    >= static_cast<int>(output.workspaces.size()))
             continue;
 
-        Workspace &ws       = output.workspaces[t->orphan_workspace];
+        // If the window is sticky, it goes to the active workspace. Otherwise,
+        // it goes to the workspace it was on before the output went away.
+        std::size_t dest = t->is_sticky()
+                               ? output.active
+                               : static_cast<std::size_t>(t->orphan_workspace);
+        Workspace &ws    = output.workspaces[dest];
         t->orphan_workspace = -1;
         ws.add(*t);
         ws.focused = t.get();
@@ -1095,6 +1100,17 @@ MuWM::toggle_maximize()
 {
     if (Toplevel *t = old_toplevel())
         t->set_maximized(!t->xdg_toplevel->scheduled.maximized);
+}
+
+void
+MuWM::toggle_sticky()
+{
+    if (Toplevel *t = old_toplevel())
+    {
+        while (Toplevel *p = t->parent())
+            t = p;
+        t->set_sticky(!t->sticky);
+    }
 }
 
 void

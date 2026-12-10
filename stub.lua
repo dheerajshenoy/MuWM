@@ -39,6 +39,9 @@ muwm.win.toggle_floating = function() end
 --- Toggle the maximize state of the currently focused window
 muwm.win.toggle_maximize = function() end
 
+--- Toggle the sticky state of the currently focused window
+muwm.win.toggle_sticky = function() end
+
 --- Toggle the minimize state of the currently focused window
 muwm.win.toggle_minimize = function() end
 
@@ -138,7 +141,15 @@ muwm.opt.touchpad = {}
 
 ---The default layout for the compositor
 ---@type string
-muwm.opt.layout = ""
+muwm.opt.layout = "master_stack"
+
+---Whether the focused window follows the mouse pointer
+---@type boolean
+muwm.opt.focus_follows_mouse = true
+
+---Whether to use client-side decorations (CSD) for windows that support it. If false, the compositor will draw its own borders and titlebars.
+---@type boolean
+muwm.opt.client_side_decorations = false
 
 -- ####################################### misc ##############################################
 
@@ -151,4 +162,3 @@ muwm.reload = function() end
 ---Runs a command through the shell, e.g. "kitty -e htop"
 ---@param command string
 muwm.spawn = function(command) end
-

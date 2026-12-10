@@ -138,6 +138,18 @@ Toplevel::set_maximized(bool maximized)
 }
 
 void
+Toplevel::set_sticky(bool s)
+{
+    sticky = s;
+
+    // Child windows take their sticky colour from this one, so redraw them too
+    std::vector<Toplevel *> family;
+    muwm.collect_family(*this, family);
+    for (Toplevel *t : family)
+        t->update_border();
+}
+
+void
 Toplevel::set_fullscreen(bool fullscreen)
 {
     wlr_xdg_toplevel_set_fullscreen(xdg_toplevel, fullscreen);
@@ -254,8 +266,13 @@ Toplevel::update_border()
         {w, 0, b, h},           // right
     };
 
-    const float *focused   = muwm.config.border.focused_color;
-    const float *unfocused = muwm.config.border.unfocused_color;
+    const bool is_sticky = this->is_sticky();
+
+    const float *focused   = is_sticky ? muwm.config.border.sticky_focused_color
+                                       : muwm.config.border.focused_color;
+    const float *unfocused = is_sticky
+                                 ? muwm.config.border.sticky_unfocused_color
+                                 : muwm.config.border.unfocused_color;
 
     for (int i = 0; i < 4; ++i)
     {
@@ -266,4 +283,13 @@ Toplevel::update_border()
         wlr_scene_rect_set_color(
             border[i], xdg_toplevel->current.activated ? focused : unfocused);
     }
+}
+
+bool
+Toplevel::is_sticky()
+{
+    for (Toplevel *t = this; t; t = t->parent())
+        if (t->sticky)
+            return true;
+    return false;
 }

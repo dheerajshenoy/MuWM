@@ -145,6 +145,7 @@ public:
     void kill_focused();
     void toggle_fullscreen();
     void toggle_maximize();
+    void toggle_sticky();
     void toggle_floating();
     void quit();
     void reload();

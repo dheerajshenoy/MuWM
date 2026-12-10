@@ -20,7 +20,11 @@ struct Toplevel
     std::array<wlr_scene_rect *, 4> border{};
 
     bool floating{false};
-    int orphan_workspace{-1}; // workspace index it had when its output went away
+    bool sticky{false};
+
+    // workspace index it had when its output went away
+    int orphan_workspace{-1};
+
     Toplevel *parent(); // nullptr if this isn't a child window
 
     void update_border();
@@ -34,10 +38,12 @@ struct Toplevel
     void on_request_fullscreen(void *);
     void on_request_minimize(void *);
 
+    bool is_sticky();
+    void set_sticky(bool sticky);
     void set_maximized(bool maximized);
     void set_fullscreen(bool fullscreen);
     void set_floating(bool floating);
-    void update_geometry(); // fill the output or restore, based on the above
+    void update_geometry();
 
     Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel);
 

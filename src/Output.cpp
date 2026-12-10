@@ -206,14 +206,18 @@ Output::on_destroy(void *)
     {
         Workspace &ws = workspaces[i];
 
-        while (!ws.toplevels.empty())
+        // Move front to back, so the stacking order (dialogs above their
+        // parents) is kept on the new output
+        const std::vector<Toplevel *> moving = ws.toplevels;
+        for (Toplevel *t : moving)
         {
-            Toplevel *t = ws.toplevels.back();
             ws.remove(*t);
 
             if (other)
             {
-                other->workspaces[i].add(*t);
+                // sticky windows stay on the current workspace
+                std::size_t dest = t->is_sticky() ? other->active : i;
+                other->workspaces[dest].add(*t);
             }
             else
             {
@@ -227,16 +231,42 @@ Output::on_destroy(void *)
     }
 
     wlr_scene_output_destroy(scene_output);
-    muwm->remove_output(this); // deletes this, so it must be last
+
+    if (other)
+        for (auto &ws : other->workspaces)
+            ws.arrange();
+
+    // remove_output deletes this, so keep muwm in a local. Refocus only once
+    // this output is gone, or current_output() could still pick it
+    MuWM *m = muwm;
+    m->remove_output(this);
+
+    if (other)
+        m->refocus();
 }
 
 void
-Output::show(std::size_t index)
+Output::show_workspace(std::size_t index)
 {
     if (index >= workspaces.size() || index == active)
         return;
 
     workspaces[active].set_enabled(false);
+
+    std::vector<Toplevel *> sticky;
+    for (Toplevel *t : workspaces[active].toplevels)
+        if (t->is_sticky())
+            sticky.push_back(t);
+
+    for (Toplevel *t : sticky)
+    {
+        workspaces[active].remove(*t);
+        workspaces[index].add(*t);
+    }
+
+    if (!workspaces[index].focused && !sticky.empty())
+        workspaces[index].focused = sticky.back();
+
     active = index;
     workspaces[active].set_enabled(true);
 
@@ -244,6 +274,8 @@ Output::show(std::size_t index)
         muwm->focus(t->xdg_toplevel->base->surface);
     else
         muwm->clear_focus();
+
+    workspaces[active].arrange();
 }
 
 void
@@ -266,6 +298,9 @@ Output::move_to_workspace(Toplevel &toplevel, size_t index)
     Toplevel *root = &toplevel;
     while (Toplevel *p = root->parent())
         root = p;
+
+    // An explicit move pins the window to the target workspace
+    root->set_sticky(false);
 
     std::vector<Toplevel *> family;
     muwm->collect_family(*root, family);

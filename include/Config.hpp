@@ -9,7 +9,6 @@ struct Config
     bool modal_parent_blocking = true;  // TODO: Implement modal parent blocking
     bool resize_on_border      = false; // TODO: Implement resize on border
     bool focus_follows_mouse   = true;
-
     bool client_side_decorations = false;
 
     struct Keyboard
@@ -47,10 +46,12 @@ struct Config
 
     struct Border
     {
-        int width                = 2;
-        float focused_color[4]   = {1.0f, 0.0f, 0.0f, 1.0f};
-        float unfocused_color[4] = {0.5f, 0.5f, 0.5f, 1.0f};
-        bool smart               = false;
+        int width                       = 2;
+        float focused_color[4]          = {1.0f, 0.0f, 0.0f, 1.0f};
+        float unfocused_color[4]        = {0.5f, 0.5f, 0.5f, 1.0f};
+        float sticky_focused_color[4]   = {0.0f, 1.0f, 0.0f, 1.0f};
+        float sticky_unfocused_color[4] = {0.0f, 0.5f, 0.0f, 1.0f};
+        bool smart                      = false;
     } border;
 
     struct Gaps

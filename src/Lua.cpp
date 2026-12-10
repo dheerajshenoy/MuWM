@@ -129,6 +129,12 @@ MuWM::init_lua()
                 .addProperty("unfocused_color",
                         +[](const Config::Border* b) { return get_color(b->unfocused_color); },
                         +[](Config::Border* b, luabridge::LuaRef v) { set_color(b->unfocused_color, v); })
+                .addProperty("sticky_focused_color",
+                        +[](const Config::Border* b) { return get_color(b->sticky_focused_color); },
+                        +[](Config::Border* b, luabridge::LuaRef v) { set_color(b->sticky_focused_color, v); })
+                .addProperty("sticky_unfocused_color",
+                        +[](const Config::Border* b) { return get_color(b->sticky_unfocused_color); },
+                        +[](Config::Border* b, luabridge::LuaRef v) { set_color(b->sticky_unfocused_color, v); })
             .endClass()
 
             .beginClass<Config::Gaps>("GapsOptions")
@@ -170,6 +176,9 @@ MuWM::init_lua()
             .endClass()
 
             .beginClass<Config>("Config")
+                .addPropertyReadWrite("focus_follows_mouse", &Config::focus_follows_mouse)
+                .addPropertyReadWrite("client_side_decorations", &Config::client_side_decorations)
+                .addPropertyReadWrite("layout", &Config::layout)
                 .addProperty("border",
                         +[](const Config* c) { return const_cast<Config::Border*>(&c->border); },
                         +[](Config* c, luabridge::LuaRef t) {
@@ -178,6 +187,8 @@ MuWM::init_lua()
                         if (t["width"].isNumber()) c->border.width = t["width"].cast<int>().value();
                         set_color(c->border.focused_color,   t["focused_color"]);
                         set_color(c->border.unfocused_color, t["unfocused_color"]);
+                        set_color(c->border.sticky_focused_color, t["sticky_focused_color"]);
+                        set_color(c->border.sticky_unfocused_color, t["sticky_unfocused_color"]);
                         })
 
                 .addProperty("gaps",
@@ -227,10 +238,6 @@ MuWM::init_lua()
                         if (t["scroll_factor"].isNumber()) c->touchpad.scroll_factor  = t["scroll_factor"].cast<float>().value();
                         if (t["sensitivity"].isNumber())   c->touchpad.sensitivity    = t["sensitivity"].cast<float>().value();
                         })
-
-                .addProperty("layout",
-                        +[](const Config* c) { return c->layout; },
-                        +[](Config* c, const std::string &layout) { c->layout = layout; })
             .endClass()
 
             .addFunction("on", [this](const std::string &event_name, luabridge::LuaRef func) {
@@ -254,6 +261,7 @@ MuWM::init_lua()
                 .addFunction("kill", [this]() { kill_focused(); })
                 .addFunction("toggle_fullscreen", [this]() { toggle_fullscreen(); })
                 .addFunction("toggle_maximize", [this]() { toggle_maximize(); })
+                .addFunction("toggle_sticky", [this]() { toggle_sticky(); })
                 // .addFunction("toggle_minimize", [this]() { toggle_minimize(); }) TODO
                 .addFunction("toggle_floating", [this]() { toggle_floating(); })
                 .addFunction("focus_next", [this]() { cycle_focus(1); })
@@ -269,7 +277,7 @@ MuWM::init_lua()
                 .addFunction("show", [this](int n) {
                         if (n < 1) return;
                         if (Output *o = current_output())
-                            o->show(n - 1);
+                            o->show_workspace(n - 1);
                         })
             .endNamespace()
             .beginNamespace("keymap")
