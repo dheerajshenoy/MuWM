@@ -1,6 +1,6 @@
 #include "MuWM.hpp"
-#include "Pointer.hpp"
 #include "Output.hpp"
+#include "Pointer.hpp"
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
 
@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 
@@ -74,6 +75,100 @@ normalize_rotation(int degrees)
 {
     // libinput takes an angle in [0, 360)
     return ((degrees % 360) + 360) % 360;
+}
+
+// Reads one entry of muwm.opt.outputs. Invalid fields are logged and left
+// unset, so the rest of the entry still applies.
+static Config::OutputConfig
+parse_output(const std::string &name, const luabridge::LuaRef &t)
+{
+    Config::OutputConfig out;
+    const char *n = name.c_str();
+
+    if (t["scale"].isNumber())
+    {
+        const float scale = t["scale"].cast<float>().value();
+        if (scale > 0)
+            out.scale = scale;
+        else
+            wlr_log(WLR_ERROR, "outputs[%s].scale must be > 0", n);
+    }
+
+    if (t["transform"].isString())
+    {
+        const std::string tr = t["transform"].cast<std::string>().value();
+        if (tr == "normal")
+            out.rotation = 0;
+        else if (tr == "90" || tr == "180" || tr == "270")
+            out.rotation = std::stoi(tr);
+        else
+            wlr_log(WLR_ERROR,
+                    "outputs[%s].transform must be \"normal\", \"90\", "
+                    "\"180\" or \"270\", got '%s'",
+                    n, tr.c_str());
+    }
+
+    if (const luabridge::LuaRef m = t["mode"]; m.isTable())
+    {
+        if (m["width"].isNumber() && m["height"].isNumber())
+        {
+            Config::OutputConfig::Mode mode;
+            mode.width  = m["width"].cast<int>().value();
+            mode.height = m["height"].cast<int>().value();
+            if (m["refresh"].isNumber()) // Hz in Lua, mHz in wlroots
+                mode.refresh = static_cast<int>(
+                    std::lround(m["refresh"].cast<double>().value() * 1000));
+            out.mode = mode;
+        }
+        else
+            wlr_log(WLR_ERROR, "outputs[%s].mode needs a width and a height",
+                    n);
+    }
+
+    const bool has_x = t["x"].isNumber(), has_y = t["y"].isNumber();
+    if (has_x && has_y)
+        out.position = Config::OutputConfig::Position{
+            t["x"].cast<int>().value(), t["y"].cast<int>().value()};
+    else if (has_x || has_y)
+        wlr_log(WLR_ERROR, "outputs[%s] needs both x and y to be positioned",
+                n);
+
+    if (t["enabled"].isBool())
+        out.enabled = t["enabled"].cast<bool>().value();
+
+    return out;
+}
+
+// The reverse of parse_output, so muwm.opt.outputs can be read back
+static luabridge::LuaRef
+output_to_table(lua_State *L, const Config::OutputConfig &o)
+{
+    luabridge::LuaRef t = luabridge::newTable(L);
+
+    if (o.scale)
+        t["scale"] = *o.scale;
+    if (o.rotation)
+        t["transform"]
+            = *o.rotation == 0 ? std::string("normal")
+                               : std::to_string(*o.rotation);
+    if (o.mode)
+    {
+        luabridge::LuaRef m = luabridge::newTable(L);
+        m["width"]          = o.mode->width;
+        m["height"]         = o.mode->height;
+        if (o.mode->refresh)
+            m["refresh"] = o.mode->refresh / 1000.0;
+        t["mode"] = m;
+    }
+    if (o.position)
+    {
+        t["x"] = o.position->x;
+        t["y"] = o.position->y;
+    }
+    if (o.enabled)
+        t["enabled"] = *o.enabled;
+
+    return t;
 }
 
 std::vector<fs::path>
@@ -194,6 +289,15 @@ MuWM::init_lua()
                         set_color(c->border.sticky_unfocused_color, t["sticky_unfocused_color"]);
                         })
 
+                .addProperty("outputs",
+                        +[](const Config* c) { return const_cast<std::unordered_map<std::string, Config::OutputConfig>*>(&c->outputs); },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        for (luabridge::Iterator it(t); !it.isNil(); ++it)
+                        {
+                        }
+                        })
+
                 .addProperty("gaps",
                         +[](const Config* c) { return const_cast<Config::Gaps*>(&c->gaps); },
                         +[](Config* c, luabridge::LuaRef t) {
@@ -228,6 +332,30 @@ MuWM::init_lua()
                         if (t["scroll_factor"].isNumber()) c->mouse.scroll_factor  = t["scroll_factor"].cast<float>().value();
                         if (t["sensitivity"].isNumber())   c->mouse.sensitivity    = t["sensitivity"].cast<float>().value();
                         if (t["rotation"].isNumber())      c->mouse.rotation       = normalize_rotation(t["rotation"].cast<int>().value());
+                        })
+
+                // Assigning replaces every entry. Reading returns a copy, so
+                // muwm.opt.outputs["eDP-1"] = {...} on its own has no effect
+                .addProperty("outputs",
+                        +[](const Config* c, lua_State* L) {
+                        luabridge::LuaRef t = luabridge::newTable(L);
+                        for (const auto &[name, o] : c->outputs)
+                            t[name] = output_to_table(L, o);
+                        return t;
+                        },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        c->outputs.clear();
+                        for (const auto &[key, value] : luabridge::pairs(t))
+                        {
+                            if (!key.isString() || !value.isTable())
+                            {
+                                wlr_log(WLR_ERROR, "muwm.opt.outputs: entries must be name = { ... }");
+                                continue;
+                            }
+                            const std::string name = key.cast<std::string>().value();
+                            c->outputs[name] = parse_output(name, value);
+                        }
                         })
 
                 .addProperty("touchpad",

@@ -172,6 +172,21 @@ muwm.opt.focus_follows_mouse = true
 ---@type boolean
 muwm.opt.client_side_decorations = false
 
+---@class OutputOptions
+---Options for a single output
+---@field scale number? The scale factor for the output
+---@field transform "normal" | "90" | "180" | "270"? Rotation of the output
+---@field mode { width: number, height: number, refresh: number }? Resolution in pixels and refresh rate in Hz, e.g. { width = 2560, height = 1440, refresh = 144 }
+---@field enabled boolean? Whether the output is enabled
+---@field x number? The x position in layout coordinates (after scaling: a 2560 wide output at scale 2 is 1280 wide)
+---@field y number? The y position in layout coordinates (after scaling)
+
+---Per-output options, keyed by output name (e.g. "eDP-1", "HDMI-A-1").
+---Assign the whole table: reading it returns a copy, so
+---`muwm.opt.outputs["eDP-1"] = {...}` on its own has no effect.
+---@type table<string, OutputOptions>
+muwm.opt.outputs = {}
+
 -- ####################################### misc ##############################################
 
 ---Quits the compositor

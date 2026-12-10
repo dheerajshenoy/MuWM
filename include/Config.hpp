@@ -1,6 +1,8 @@
 #pragma once
 
+#include <optional>
 #include <string>
+#include <unordered_map>
 
 struct Config
 {
@@ -62,4 +64,30 @@ struct Config
         int inner  = 10;
         int outer  = 10;
     } gaps;
+
+    // Every field is optional: an unset field keeps the output's own value
+    // (preferred mode, scale 1, no rotation, placed automatically)
+    struct OutputConfig
+    {
+        struct Mode
+        {
+            int width   = 0;
+            int height  = 0;
+            int refresh = 0; // mHz, 0 lets the backend pick
+        };
+
+        struct Position
+        {
+            int x = 0; // layout coordinates
+            int y = 0;
+        };
+
+        std::optional<float> scale;
+        std::optional<int> rotation; // degrees: 0, 90, 180 or 270
+        std::optional<Mode> mode;
+        std::optional<Position> position;
+        std::optional<bool> enabled;
+    };
+
+    std::unordered_map<std::string, OutputConfig> outputs;
 };
