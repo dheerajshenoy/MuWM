@@ -16,6 +16,10 @@ Workspace::add(Toplevel &t)
     toplevels.push_back(&t);
     t.workspace = this;
     wlr_scene_node_reparent(&t.tree->node, tree);
+
+    if (t.toplevel_handle && output)
+        wlr_foreign_toplevel_handle_v1_output_enter(t.toplevel_handle,
+                                                    output->output);
 }
 
 void
@@ -23,6 +27,11 @@ Workspace::remove(Toplevel &t)
 {
     std::erase(toplevels, &t);
     t.workspace = nullptr;
+
+    if (t.toplevel_handle && output)
+        wlr_foreign_toplevel_handle_v1_output_leave(t.toplevel_handle,
+                                                    output->output);
+
     if (focused == &t)
         focused = toplevels.empty() ? nullptr : toplevels.back();
 }

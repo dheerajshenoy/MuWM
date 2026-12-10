@@ -115,11 +115,32 @@ MuWM::init()
 
     m_foreign_toplevel_list
         = wlr_ext_foreign_toplevel_list_v1_create(m_display, 1);
+    if (!m_foreign_toplevel_list)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_ext_foreign_toplevel_list_v1");
+        return false;
+    }
 
     auto *mgr = wlr_ext_foreign_toplevel_image_capture_source_manager_v1_create(
         m_display, 1);
+    if (!mgr)
+    {
+        wlr_log(WLR_ERROR,
+                "Failed to create "
+                "wlr_ext_foreign_toplevel_image_capture_source_manager_v1");
+        return false;
+    }
+
     m_toplevel_capture_listener.connect(&mgr->events.new_request, this,
                                         &MuWM::on_toplevel_capture_request);
+
+    m_foreign_toplevel_manager
+        = wlr_foreign_toplevel_manager_v1_create(m_display);
+    if (!m_foreign_toplevel_manager)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_foreign_toplevel_manager_v1");
+        return false;
+    }
 
     m_event_loop = wl_display_get_event_loop(m_display);
     if (!m_event_loop)
@@ -597,8 +618,8 @@ MuWM::focus(wlr_surface *surface)
             return;
 
         if (old)
-            if (auto *prev = wlr_xdg_toplevel_try_from_wlr_surface(old))
-                wlr_xdg_toplevel_set_activated(prev, false);
+            if (Toplevel *prev = toplevel_for(old))
+                set_activated(prev, false);
 
         if (wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat))
             wlr_seat_keyboard_notify_enter(m_seat, surface, kb->keycodes,
@@ -617,10 +638,10 @@ MuWM::focus(wlr_surface *surface)
         }
 
         if (auto *prev = old_toplevel())
-            wlr_xdg_toplevel_set_activated(prev->xdg_toplevel, false);
+            set_activated(prev, false);
 
         raise(*t);
-        wlr_xdg_toplevel_set_activated(t->xdg_toplevel, true);
+        set_activated(t.get(), true);
 
         if (wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat))
         {
@@ -635,7 +656,7 @@ void
 MuWM::clear_focus()
 {
     if (auto *prev = old_toplevel())
-        wlr_xdg_toplevel_set_activated(prev->xdg_toplevel, false);
+        set_activated(prev, false);
 
     wlr_seat_keyboard_notify_clear_focus(m_seat);
 }
@@ -874,7 +895,9 @@ MuWM::set_exclusive_layer(LayerSurface *ls)
     if (ls)
     {
         if (auto *prev = old_toplevel())
-            wlr_xdg_toplevel_set_activated(prev->xdg_toplevel, false);
+        {
+            set_activated(prev, false);
+        }
         wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat);
         if (kb)
             wlr_seat_keyboard_notify_enter(m_seat, ls->layer_surface->surface,
@@ -1192,4 +1215,13 @@ MuWM::on_toplevel_capture_request(
 
     wlr_ext_foreign_toplevel_image_capture_source_manager_v1_request_accept(
         req, t->capture_source);
+}
+
+void
+MuWM::set_activated(Toplevel *toplevel, bool activated)
+{
+    wlr_xdg_toplevel_set_activated(toplevel->xdg_toplevel, activated);
+    if (toplevel->toplevel_handle) // null while unmapped
+        wlr_foreign_toplevel_handle_v1_set_activated(toplevel->toplevel_handle,
+                                                     activated);
 }

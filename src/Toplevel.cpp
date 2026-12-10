@@ -32,6 +32,7 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
                                &Toplevel::on_request_fullscreen);
     request_minimize.connect(&xdg_toplevel->events.request_minimize, this,
                              &Toplevel::on_request_minimize);
+
     title_changed.connect(&xdg_toplevel->events.set_title, this,
                           &Toplevel::on_title_or_appid_change);
     appid_changed.connect(&xdg_toplevel->events.set_app_id, this,
@@ -85,6 +86,43 @@ Toplevel::on_map(void *data)
     if (foreign_handle)
         foreign_handle->data = this;
 
+    toplevel_handle = wlr_foreign_toplevel_handle_v1_create(
+        muwm.foreign_toplevel_manager());
+
+    if (toplevel_handle)
+    {
+        foreign_request_activate.connect(
+            &toplevel_handle->events.request_activate, this,
+            &Toplevel::on_toplevel_request_activate);
+
+        foreign_request_close.connect(&toplevel_handle->events.request_close,
+                                      this,
+                                      &Toplevel::on_toplevel_request_close);
+
+        foreign_request_maximize.connect(
+            &toplevel_handle->events.request_maximize, this,
+            &Toplevel::on_toplevel_request_maximize);
+
+        foreign_request_fullscreen.connect(
+            &toplevel_handle->events.request_fullscreen, this,
+            &Toplevel::on_toplevel_request_fullscreen);
+
+        toplevel_handle->data = this;
+
+        if (xdg_toplevel->title)
+            wlr_foreign_toplevel_handle_v1_set_title(toplevel_handle,
+                                                     xdg_toplevel->title);
+
+        if (xdg_toplevel->app_id)
+            wlr_foreign_toplevel_handle_v1_set_app_id(toplevel_handle,
+                                                      xdg_toplevel->app_id);
+
+        // Workspace::add ran above, before this handle existed
+        if (workspace && workspace->output)
+            wlr_foreign_toplevel_handle_v1_output_enter(
+                toplevel_handle, workspace->output->output);
+    }
+
     if (!workspace)
     {
         // No output to put it on yet: park it like a window whose output went
@@ -118,6 +156,17 @@ Toplevel::on_unmap(void *)
     {
         wlr_ext_foreign_toplevel_handle_v1_destroy(foreign_handle);
         foreign_handle = nullptr;
+    }
+
+    if (toplevel_handle)
+    {
+        foreign_request_activate.disconnect();
+        foreign_request_close.disconnect();
+        foreign_request_maximize.disconnect();
+        foreign_request_fullscreen.disconnect();
+
+        wlr_foreign_toplevel_handle_v1_destroy(toplevel_handle);
+        toplevel_handle = nullptr;
     }
 
     orphan_workspace = -1; // an unmapped window must not be adopted later
@@ -175,6 +224,11 @@ void
 Toplevel::set_maximized(bool maximized)
 {
     wlr_xdg_toplevel_set_maximized(xdg_toplevel, maximized);
+
+    if (toplevel_handle)
+        wlr_foreign_toplevel_handle_v1_set_maximized(toplevel_handle,
+                                                     maximized);
+
     update_geometry();
 }
 
@@ -194,6 +248,11 @@ void
 Toplevel::set_fullscreen(bool fullscreen)
 {
     wlr_xdg_toplevel_set_fullscreen(xdg_toplevel, fullscreen);
+
+    if (toplevel_handle)
+        wlr_foreign_toplevel_handle_v1_set_fullscreen(toplevel_handle,
+                                                      fullscreen);
+
     update_geometry();
 }
 
@@ -341,12 +400,64 @@ Toplevel::is_sticky()
 void
 Toplevel::on_title_or_appid_change(void *)
 {
-    if (!foreign_handle) // these can fire before the window is mapped
+
+    if (foreign_handle)
+    {
+        wlr_ext_foreign_toplevel_handle_v1_state state{
+            .title  = xdg_toplevel->title,
+            .app_id = xdg_toplevel->app_id,
+        };
+        wlr_ext_foreign_toplevel_handle_v1_update_state(foreign_handle, &state);
+    }
+
+    if (toplevel_handle)
+    {
+        if (xdg_toplevel->title)
+            wlr_foreign_toplevel_handle_v1_set_title(toplevel_handle,
+                                                     xdg_toplevel->title);
+
+        if (xdg_toplevel->app_id)
+            wlr_foreign_toplevel_handle_v1_set_app_id(toplevel_handle,
+                                                      xdg_toplevel->app_id);
+    }
+}
+
+void
+Toplevel::on_toplevel_request_activate(
+    wlr_foreign_toplevel_handle_v1_activated_event *event)
+{
+    if (!workspace || !workspace->output)
         return;
 
-    wlr_ext_foreign_toplevel_handle_v1_state state{
-        .title  = xdg_toplevel->title,
-        .app_id = xdg_toplevel->app_id,
-    };
-    wlr_ext_foreign_toplevel_handle_v1_update_state(foreign_handle, &state);
+    const int index = workspace->output->index_of(*workspace);
+    if (index < 0)
+        return;
+
+    workspace->output->show_workspace(index);
+
+    muwm.focus(xdg_toplevel->base->surface);
+}
+
+void
+Toplevel::on_toplevel_request_maximize(
+    wlr_foreign_toplevel_handle_v1_maximized_event *event)
+{
+    set_maximized(event->maximized);
+}
+
+void
+Toplevel::on_toplevel_request_fullscreen(
+    wlr_foreign_toplevel_handle_v1_fullscreen_event *event)
+{
+    set_fullscreen(event->fullscreen);
+}
+
+void
+Toplevel::on_toplevel_request_close(void *)
+{
+    if (auto *toplevel
+        = wlr_xdg_toplevel_try_from_wlr_surface(xdg_toplevel->base->surface))
+    {
+        wlr_xdg_toplevel_send_close(toplevel);
+    }
 }

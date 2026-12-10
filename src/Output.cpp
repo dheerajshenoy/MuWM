@@ -322,3 +322,13 @@ Output::move_to_workspace(Toplevel &toplevel, size_t index)
     else
         muwm->clear_focus();
 }
+
+int
+Output::index_of(Workspace &workspace)
+{
+    for (std::size_t i = 0; i < workspaces.size(); ++i)
+        if (&workspaces[i] == &workspace)
+            return i;
+
+    return -1;
+}

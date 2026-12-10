@@ -29,6 +29,7 @@ struct Output
 
     void arrange_layers();
 
+    int index_of(Workspace &workspace);
     void show_workspace(size_t index);
     void move_to_workspace(Toplevel &toplevel, size_t index);
     void on_frame(void *data);

@@ -5,7 +5,6 @@
 #include "EventDispatcher.hpp"
 #include "KeybindingManager.hpp"
 #include "Listener.hpp"
-
 #include "wlroots.hpp"
 
 #include <memory>
@@ -63,6 +62,11 @@ public:
     wlr_ext_foreign_toplevel_list_v1 *foreign_toplevel_list() const
     {
         return m_foreign_toplevel_list;
+    }
+
+    wlr_foreign_toplevel_manager_v1 *foreign_toplevel_manager() const
+    {
+        return m_foreign_toplevel_manager;
     }
 
     void raise(Toplevel &toplevel);
@@ -157,6 +161,7 @@ private:
     void load_init_lua();
     void do_reload();
     void init_commands();
+    void set_activated(Toplevel *toplevel, bool activated);
 
     // slots
     void on_new_output(wlr_output *output);
@@ -215,6 +220,7 @@ private:
     wlr_scene_tree *m_lock_tree{nullptr};
     wlr_session *m_session{nullptr};
     wlr_ext_foreign_toplevel_list_v1 *m_foreign_toplevel_list{nullptr};
+    wlr_foreign_toplevel_manager_v1 *m_foreign_toplevel_manager{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};
