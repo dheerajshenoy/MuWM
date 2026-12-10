@@ -44,6 +44,8 @@ MuWM::MuWM()
 
 MuWM::~MuWM()
 {
+    m_event_dispatcher.dispatch(EventType::Shutdown);
+
     m_new_output_listener.disconnect();
     m_new_xdg_toplevel_listener.disconnect();
     m_new_input_listener.disconnect();
@@ -264,6 +266,8 @@ MuWM::run()
 
     // Clients are served once the event loop below is running
     wl_display_run(m_display);
+
+    m_event_dispatcher.dispatch(EventType::Startup);
     return true;
 }
 

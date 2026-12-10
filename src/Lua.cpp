@@ -13,6 +13,19 @@ namespace
 {
 namespace fs = std::filesystem;
 
+static EventType
+get_event_type_from_string(const std::string &event_name)
+{
+    if (event_name == "startup")
+        return EventType::Startup;
+    else if (event_name == "config_reload")
+        return EventType::ConfigReload;
+    else if (event_name == "shutdown")
+        return EventType::Shutdown;
+    else
+        throw std::invalid_argument("Unknown event name: " + event_name);
+}
+
 static void
 set_color(float (&dst)[4], luabridge::LuaRef t)
 {
@@ -109,6 +122,18 @@ MuWM::init_lua()
                         +[](Config* c, const std::string &layout) { c->default_layout = layout; })
             .endClass()
 
+            .addFunction("on", [this](const std::string &event_name, luabridge::LuaRef func) {
+                    EventType event_type = get_event_type_from_string(event_name);
+                    m_event_dispatcher.add(event_type, func);
+                })
+            .addFunction("off", [this](const std::string &event_name, luabridge::LuaRef func) {
+                    EventType event_type = get_event_type_from_string(event_name);
+                    m_event_dispatcher.remove(event_type, func);
+                })
+            .addFunction("once", [this](const std::string &event_name, luabridge::LuaRef func) {
+                    EventType event_type = get_event_type_from_string(event_name);
+                    m_event_dispatcher.add(event_type, func, true);
+                })
             .addFunction("quit", [this]() { quit(); })
             .addFunction("reload", [this]() { reload(); })
             .addFunction("spawn", [this](const std::string &command)
@@ -214,4 +239,6 @@ MuWM::do_reload()
     for (auto &o : m_outputs)
         for (auto &ws : o->workspaces)
             ws.arrange();
+
+    m_event_dispatcher.dispatch(EventType::ConfigReload);
 }

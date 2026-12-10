@@ -2,6 +2,7 @@
 
 #include "CommandManager.hpp"
 #include "Config.hpp"
+#include "EventDispatcher.hpp"
 #include "KeybindingManager.hpp"
 #include "Listener.hpp"
 
@@ -222,4 +223,6 @@ private:
 
     lua_State *L{nullptr};
     bool m_reload_pending{false};
+
+    EventDispatcher m_event_dispatcher;
 };
