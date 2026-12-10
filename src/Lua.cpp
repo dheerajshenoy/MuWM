@@ -117,9 +117,30 @@ MuWM::init_lua()
                         if (t["outer"].isNumber()) c->gaps.outer = t["outer"].cast<int>().value();
                         })
 
-                .addProperty("default_layout",
-                        +[](const Config* c) { return c->default_layout; },
-                        +[](Config* c, const std::string &layout) { c->default_layout = layout; })
+                .addProperty("keyboard",
+                        +[](const Config* c) { return const_cast<Config::Keyboard*>(&c->keyboard); },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        if (t["repeat_rate"].isNumber())  c->keyboard.repeat_rate  = t["repeat_rate"].cast<int>().value();
+                        if (t["repeat_delay"].isNumber()) c->keyboard.repeat_delay = t["repeat_delay"].cast<int>().value();
+                        if (t["model"].isString())        c->keyboard.model        = t["model"].cast<std::string>().value();
+                        if (t["layout"].isString())       c->keyboard.layout       = t["layout"].cast<std::string>().value();
+                        if (t["variant"].isString())      c->keyboard.variant      = t["variant"].cast<std::string>().value();
+                        if (t["options"].isString())      c->keyboard.options      = t["options"].cast<std::string>().value();
+                        if (t["options_file"].isString()) c->keyboard.options_file = t["options_file"].cast<std::string>().value();
+                        })
+
+                .addProperty("mouse",
+                        +[](const Config* c) { return const_cast<Config::Mouse*>(&c->mouse); },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        if (t["theme"].isString()) c->mouse.theme = t["theme"].cast<std::string>().value();
+                        if (t["size"].isNumber())   c->mouse.size  = t["size"].cast<int>().value();
+                        })
+
+                .addProperty("layout",
+                        +[](const Config* c) { return c->layout; },
+                        +[](Config* c, const std::string &layout) { c->layout = layout; })
             .endClass()
 
             .addFunction("on", [this](const std::string &event_name, luabridge::LuaRef func) {
@@ -136,10 +157,9 @@ MuWM::init_lua()
                 })
             .addFunction("quit", [this]() { quit(); })
             .addFunction("reload", [this]() { reload(); })
-            .addFunction("spawn", [this](const std::string &command)
-            {
-                spawn(command);
-            })
+            .addFunction("spawn", [this](const std::string &command) {
+                    spawn(command);
+                })
             .beginNamespace("win")
                 .addFunction("kill", [this]() { kill_focused(); })
                 .addFunction("toggle_fullscreen", [this]() { toggle_fullscreen(); })
