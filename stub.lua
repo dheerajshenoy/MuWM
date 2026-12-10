@@ -1,11 +1,24 @@
 ---@meta
 muwm = muwm or {}
 
----Quits the compositor
-muwm.quit = function() end
+--- ####################################### event handling #########################################
 
----Reloads the compositor
-muwm.reload = function() end
+---Registers an event listener for the compositor
+---@param event string The name of the event to listen to
+---@param callback fun() The function to call when the event is triggered
+muwm.on = function(event, callback) end
+
+--- Unregisters an event listener for the compositor
+---@param event string The name of the event to stop listening to
+---@param callback fun() The function to remove from the event listeners
+muwm.off = function(event, callback) end
+
+--- Registers a one-time event listener for the compositor
+---@param event string The name of the event to listen to
+---@param callback fun() The function to call when the event is triggered
+muwm.once = function(event, callback) end
+
+-- ####################################### muwm.win ##############################################
 
 ---Currently focused window operations
 muwm.win = {}
@@ -29,13 +42,8 @@ muwm.win.toggle_maximize = function() end
 --- Toggle the minimize state of the currently focused window
 muwm.win.toggle_minimize = function() end
 
----Runs a command through the shell, e.g. "kitty -e htop"
----@param command string
-muwm.spawn = function(command) end
 
----Runs a built-in command by name, e.g. "focus-next" or "workspace 2"
----@param command string
-muwm.cmd = function(command) end
+--- ###################################### muwm.keymap ##############################################
 
 ---@class Keymap
 muwm.keymap = muwm.keymap or {}
@@ -44,6 +52,8 @@ muwm.keymap = muwm.keymap or {}
 ---@param key string The key to bind
 ---@param action fun() Lua function called when the key is pressed
 muwm.keymap.set = function(key, action) end
+
+--- ##################################### muwm.opt #################################################
 
 ---@class Options
 ---Sets the options for the compositor
@@ -69,3 +79,19 @@ muwm.opt.gaps = {}
 --- Sets the default layout for the compositor
 ---@param layout string The name of the layout to set as default
 muwm.opt.default_layout = function(layout) end
+
+-- ####################################### misc ##############################################
+
+---Quits the compositor
+muwm.quit = function() end
+
+---Reloads the compositor
+muwm.reload = function() end
+
+---Runs a command through the shell, e.g. "kitty -e htop"
+---@param command string
+muwm.spawn = function(command) end
+
+---Runs a built-in command by name, e.g. "focus-next" or "workspace 2"
+---@param command string
+muwm.cmd = function(command) end
