@@ -23,6 +23,7 @@ extern "C"
 #define static
 #include <wlr/backend.h>
 #include <wlr/backend/session.h>
+#include <wlr/backend/libinput.h>
 #include <wlr/types/wlr_cursor.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_scene.h>
