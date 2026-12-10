@@ -19,9 +19,12 @@ Decoration::apply()
     // first commit
     if (handle->toplevel->base->initialized)
     {
-        // TODO: support client-side decorations
-        wlr_xdg_toplevel_decoration_v1_set_mode(
-            handle, WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE);
+        if (muwm.config.client_side_decorations)
+            wlr_xdg_toplevel_decoration_v1_set_mode(
+                handle, WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE);
+        else
+            wlr_xdg_toplevel_decoration_v1_set_mode(
+                handle, WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE);
     }
 }
 
