@@ -36,12 +36,14 @@ struct Config
 
     struct Touchpad
     {
-        bool drag_lock      = true;
-        bool drag           = true;
-        bool tap_to_click   = true;
-        bool natural_scroll = false;
-        float scroll_factor = 1.0f;
-        float sensitivity   = 0.0f; // [-1, 1], 0 = device default
+        std::string tap_button_map = "lrm";
+        bool drag_lock             = true;
+        bool drag                  = true;
+        bool tap_to_click          = true;
+        bool natural_scroll        = false;
+        int drag_3fg               = 0;
+        float scroll_factor        = 1.0f;
+        float sensitivity          = 0.0f; // [-1, 1], 0 = device default
     } touchpad;
 
     struct Border

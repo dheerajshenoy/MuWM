@@ -434,6 +434,22 @@ MuWM::on_new_input_device(wlr_input_device *device)
         libinput_device_config_tap_set_drag_enabled(
             ldev, config.touchpad.drag ? LIBINPUT_CONFIG_DRAG_ENABLED
                                        : LIBINPUT_CONFIG_DRAG_DISABLED);
+
+        libinput_config_3fg_drag_state drag3fg_state;
+
+        if (config.touchpad.drag_3fg == 0)
+            drag3fg_state = LIBINPUT_CONFIG_3FG_DRAG_DISABLED;
+        else if (config.touchpad.drag_3fg == 1)
+            drag3fg_state = LIBINPUT_CONFIG_3FG_DRAG_ENABLED_3FG;
+        else
+            drag3fg_state = LIBINPUT_CONFIG_3FG_DRAG_ENABLED_4FG;
+
+        libinput_device_config_3fg_drag_set_enabled(ldev, drag3fg_state);
+
+        libinput_device_config_tap_set_button_map(
+            ldev, config.touchpad.tap_button_map == "lrm"
+                      ? LIBINPUT_CONFIG_TAP_MAP_LRM
+                      : LIBINPUT_CONFIG_TAP_MAP_LMR);
     }
     else
     {

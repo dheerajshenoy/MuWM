@@ -85,6 +85,8 @@ muwm.keymap.set = function(key, action) end
 ---@field mouse MouseOptions The mouse options for the compositor
 ---@field touchpad TouchpadOptions The touchpad options for the compositor
 ---@field layout string The default layout for the compositor
+---@field focus_follows_mouse boolean Whether the focused window follows the mouse pointer
+---@field client_side_decorations boolean Whether to use client-side decorations for windows that support it
 muwm.opt = {}
 
 ---A color: "#rrggbb", "#rrggbbaa", or {r, g, b, a?} with components in [0, 1].
@@ -95,6 +97,8 @@ muwm.opt = {}
 ---Sets the border options for a window
 ---@field focused_color Color? The color of the border when the window is focused
 ---@field unfocused_color Color? The color of the border when the window is unfocused
+---@field sticky_focused_color Color? The color of the border when a sticky window is focused
+---@field sticky_unfocused_color Color? The color of the border when a sticky window is unfocused
 ---@field smart boolean? Whether to use smart borders (only show borders when there are multiple windows)
 ---@field width number? The width of the border in pixels
 muwm.opt.border = {}
@@ -137,6 +141,8 @@ muwm.opt.mouse = {}
 ---@field natural_scroll boolean? Invert the scroll direction
 ---@field scroll_factor number? Multiplier applied to scroll distance
 ---@field sensitivity number? Pointer speed in [-1, 1], 0 being the device default
+---@field tap_button_map "lrm" | "lmr"? Buttons for 1, 2 and 3 finger taps: left-right-middle or left-middle-right
+---@field drag_3fg 0 | 1 | 2? Three/four finger drag: 0 off, 1 three fingers, 2 four fingers
 muwm.opt.touchpad = {}
 
 ---The default layout for the compositor

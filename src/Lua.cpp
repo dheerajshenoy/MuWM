@@ -173,6 +173,8 @@ MuWM::init_lua()
                 .addPropertyReadWrite("natural_scroll", &Config::Touchpad::natural_scroll)
                 .addPropertyReadWrite("scroll_factor",  &Config::Touchpad::scroll_factor)
                 .addPropertyReadWrite("sensitivity",    &Config::Touchpad::sensitivity)
+                .addPropertyReadWrite("tap_button_map", &Config::Touchpad::tap_button_map)
+                .addPropertyReadWrite("drag_3fg",       &Config::Touchpad::drag_3fg)
             .endClass()
 
             .beginClass<Config>("Config")
@@ -237,6 +239,8 @@ MuWM::init_lua()
                         if (t["natural_scroll"].isBool())  c->touchpad.natural_scroll = t["natural_scroll"].cast<bool>().value();
                         if (t["scroll_factor"].isNumber()) c->touchpad.scroll_factor  = t["scroll_factor"].cast<float>().value();
                         if (t["sensitivity"].isNumber())   c->touchpad.sensitivity    = t["sensitivity"].cast<float>().value();
+                        if (t["tap_button_map"].isString()) c->touchpad.tap_button_map = t["tap_button_map"].cast<std::string>().value();
+                        if (t["drag_3fg"].isNumber())      c->touchpad.drag_3fg       = t["drag_3fg"].cast<int>().value();
                         })
             .endClass()
 
