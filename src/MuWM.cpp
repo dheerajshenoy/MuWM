@@ -46,7 +46,6 @@ MuWM::MuWM()
 MuWM::~MuWM()
 {
     m_event_dispatcher.dispatch(EventType::Shutdown);
-
     m_new_output_listener.disconnect();
     m_new_xdg_toplevel_listener.disconnect();
     m_new_input_listener.disconnect();
@@ -60,6 +59,7 @@ MuWM::~MuWM()
     m_lock_unlock_listener.disconnect();
     m_lock_destroy_listener.disconnect();
     m_session_active_listener.disconnect();
+    m_toplevel_capture_listener.disconnect();
 
     // The bindings and listeners hold Lua references, which must go before
     // the state
@@ -238,6 +238,8 @@ MuWM::init()
     // systemd user service and needs to know the wayland socket to connect to.
     if (m_session)
     {
+        // NOTE: Only when we own the session: nested, this would hijack the
+        // parent session's services.
         spawn("dbus-update-activation-environment --systemd WAYLAND_DISPLAY "
               "XDG_CURRENT_DESKTOP");
     }
