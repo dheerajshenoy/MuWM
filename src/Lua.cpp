@@ -46,10 +46,9 @@ set_color(float (&dst)[4], luabridge::LuaRef v)
         return;
 
     const std::string hex = v.cast<std::string>().value();
-    const bool valid
-        = (hex.size() == 7 || hex.size() == 9) && hex[0] == '#'
-          && hex.find_first_not_of("0123456789abcdefABCDEF", 1)
-                 == std::string::npos;
+    const bool valid = (hex.size() == 7 || hex.size() == 9) && hex[0] == '#'
+                       && hex.find_first_not_of("0123456789abcdefABCDEF", 1)
+                              == std::string::npos;
     if (!valid)
     {
         wlr_log(WLR_ERROR, "Invalid color '%s': expected #rrggbb or #rrggbbaa",
@@ -354,7 +353,8 @@ MuWM::do_reload()
 {
     m_reload_pending = false;
 
-    m_keybindings.clear(); // before lua_close: it holds Lua references
+    m_keybindings.clear();
+    m_event_dispatcher.clear();
 
     if (L)
     {

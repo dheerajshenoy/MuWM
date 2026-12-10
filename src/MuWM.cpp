@@ -60,8 +60,10 @@ MuWM::~MuWM()
     m_lock_destroy_listener.disconnect();
     m_session_active_listener.disconnect();
 
-    // The bindings hold Lua references, which must go before the state
+    // The bindings and listeners hold Lua references, which must go before
+    // the state
     m_keybindings.clear();
+    m_event_dispatcher.clear();
     if (L)
         lua_close(L);
 
@@ -264,10 +266,14 @@ MuWM::run()
         return false;
     }
 
+    wl_event_loop_add_idle(m_event_loop, [](void *data) {
+        static_cast<MuWM *>(data)->m_event_dispatcher.dispatch(
+            EventType::Startup);
+    }, this);
+
     // Clients are served once the event loop below is running
     wl_display_run(m_display);
 
-    m_event_dispatcher.dispatch(EventType::Startup);
     return true;
 }
 
@@ -404,7 +410,8 @@ MuWM::on_new_input_device(wlr_input_device *device)
     if (!ldev)
         return;
 
-    const bool is_touchpad = libinput_device_config_tap_get_finger_count(ldev) > 0;
+    const bool is_touchpad
+        = libinput_device_config_tap_get_finger_count(ldev) > 0;
 
     const auto &accel_profile = config.mouse.accel_profile;
     const float sensitivity
@@ -439,8 +446,8 @@ MuWM::on_new_input_device(wlr_input_device *device)
             ldev, natural_scroll ? 1 : 0);
 
     if (libinput_device_config_left_handed_is_available(ldev))
-        libinput_device_config_left_handed_set(ldev,
-                                               config.mouse.left_handed ? 1 : 0);
+        libinput_device_config_left_handed_set(
+            ldev, config.mouse.left_handed ? 1 : 0);
 
     if (libinput_device_config_accel_is_available(ldev))
     {

@@ -5,43 +5,46 @@
 void
 EventDispatcher::dispatch(EventType event)
 {
-    auto it = listeners.find(event);
-    if (it != listeners.end())
+    auto it = m_listeners.find(event);
+    if (it == m_listeners.end())
+        return;
+
+    const std::vector<EventListener> snapshot
+        = it->second; // callbacks may mutate the real one
+    std::vector<uint64_t> fired_once;
+
+    for (const auto &l : snapshot)
     {
-        for (const auto &listener : it->second)
-        {
-            listener(event);
-        }
+        auto result = l.fn(); // see the error-handling note below
+        if (l.once)
+            fired_once.push_back(l.id);
     }
+
+    // Look the event up again: a callback may have added the first listener
+    // of another event and rehashed the map, invalidating `it`
+    auto &vec = m_listeners[event];
+    std::erase_if(vec, [&](const EventListener &l)
+    { return std::ranges::find(fired_once, l.id) != fired_once.end(); });
 }
 
 void
-EventDispatcher::add(EventType event, std::function<void(EventType)> listener,
-                     bool once)
+EventDispatcher::add(EventType event, luabridge::LuaRef fn, bool once)
 {
-    listeners[event].push_back(listener);
-    if (once)
-    {
-        auto wrapper = [this, event, listener](EventType e)
-        {
-            listener(e);
-            remove(event, listener);
-        };
-        listeners[event].back() = wrapper;
-    }
+    m_listeners[event].push_back({next_id++, std::move(fn), once});
 }
 
 void
-EventDispatcher::remove(EventType event,
-                        std::function<void(EventType)> listener)
+EventDispatcher::remove(EventType event, const luabridge::LuaRef &fn)
 {
-    auto it = listeners.find(event);
-    if (it != listeners.end())
-    {
-        auto &vec = it->second;
-        vec.erase(std::remove_if(vec.begin(), vec.end(),
-                                 [&](const std::function<void(EventType)> &l)
-        { return l.target_type() == listener.target_type(); }),
-                  vec.end());
-    }
+    auto it = m_listeners.find(event);
+    if (it == m_listeners.end())
+        return;
+    std::erase_if(it->second,
+                  [&](const EventListener &l) { return l.fn == fn; });
+}
+
+void
+EventDispatcher::clear()
+{
+    m_listeners.clear();
 }
