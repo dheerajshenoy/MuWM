@@ -52,7 +52,7 @@ finishing sections 1-4 should cover most of them.
 - [x] `ext-session-lock` (screen lockers)
   - [x] Test with a real locker (`swaylock`) in a nested session
   - [x] Focus the lock surface under the cursor on multi-monitor setups
-- [ ] `screencopy` / `ext-image-copy-capture` (screenshots, screen sharing)
+- [x] `screencopy` / `ext-image-copy-capture` (screenshots, screen sharing)
 - [ ] `xdg-desktop-portal-wlr` setup and activation environment
 - [ ] `foreign-toplevel` management (taskbars)
 - [ ] `output-management` and `gamma-control`

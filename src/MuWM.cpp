@@ -231,6 +231,17 @@ MuWM::init()
     setenv("XDG_SESSION_DESKTOP", "MuWM", true);
     setenv("MUWM_SOCKET", socket, true);
 
+    // Launch dbus-update-activation-environment to propagate WAYLAND_DISPLAY
+    // and XDG_CURRENT_DESKTOP to systemd user services, so that they can use
+    // the wayland socket and know that they are running under MuWM. This is
+    // needed for example for the notification daemon to work, since it is a
+    // systemd user service and needs to know the wayland socket to connect to.
+    if (m_session)
+    {
+        spawn("dbus-update-activation-environment --systemd WAYLAND_DISPLAY "
+              "XDG_CURRENT_DESKTOP");
+    }
+
     m_new_output_listener.connect(&m_backend->events.new_output, this,
                                   &MuWM::on_new_output);
 
