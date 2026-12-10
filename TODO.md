@@ -58,7 +58,7 @@ finishing sections 1-4 should cover most of them.
   - [ ] `muwm-session` script: refuse a second session, import the environment, run MuWM as a service, unset the environment on exit
   - [ ] `muwm.service` bound to `graphical-session.target`, and a shutdown target that stops it
   - [ ] `wayland-sessions/muwm.desktop` for display managers (`DesktopNames=MuWM`)
-- [ ] `foreign-toplevel` management (taskbars)
+- [x] `foreign-toplevel` management (taskbars)
 - [ ] `output-management` and `gamma-control`
 - [x] VT switching and `wlr_session` handling
   - [x] Test on a real TTY: VT switch (also while locked), focus and layout after returning
