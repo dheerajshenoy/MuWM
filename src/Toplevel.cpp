@@ -237,6 +237,9 @@ Toplevel::set_floating(bool f)
 void
 Toplevel::update_geometry()
 {
+    if (!workspace)
+        return;
+
     Output *output = workspace->output;
     if (!output)
         return;
