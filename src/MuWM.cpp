@@ -110,6 +110,17 @@ MuWM::init()
         return false;
     }
 
+    wlr_ext_output_image_capture_source_manager_v1_create(m_display, 1);
+    wlr_ext_image_copy_capture_manager_v1_create(m_display, 1);
+
+    m_foreign_toplevel_list
+        = wlr_ext_foreign_toplevel_list_v1_create(m_display, 1);
+
+    auto *mgr = wlr_ext_foreign_toplevel_image_capture_source_manager_v1_create(
+        m_display, 1);
+    m_toplevel_capture_listener.connect(&mgr->events.new_request, this,
+                                        &MuWM::on_toplevel_capture_request);
+
     m_event_loop = wl_display_get_event_loop(m_display);
     if (!m_event_loop)
     {
@@ -164,6 +175,9 @@ MuWM::init()
         wlr_log(WLR_ERROR, "Failed to create wlr_output_layout");
         return false;
     }
+
+    wlr_screencopy_manager_v1_create(m_display);
+    wlr_xdg_output_manager_v1_create(m_display, m_output_layout);
 
     m_scene = wlr_scene_create();
     if (!m_scene)
@@ -1145,4 +1159,24 @@ MuWM::move_to_workspace(int n)
     Toplevel *t    = s ? toplevel_for(s) : nullptr;
     if (t && t->workspace && t->workspace->output)
         t->workspace->output->move_to_workspace(*t, n - 1);
+}
+
+void
+MuWM::on_toplevel_capture_request(
+    wlr_ext_foreign_toplevel_image_capture_source_manager_v1_request *req)
+{
+    auto *t = static_cast<Toplevel *>(req->toplevel_handle->data);
+    if (!t)
+        return;
+
+    if (!t->capture_source)
+        t->capture_source
+            = wlr_ext_image_capture_source_v1_create_with_scene_node(
+                &t->surface_tree->node, wl_display_get_event_loop(m_display),
+                m_allocator, m_renderer);
+    if (!t->capture_source)
+        return;
+
+    wlr_ext_foreign_toplevel_image_capture_source_manager_v1_request_accept(
+        req, t->capture_source);
 }

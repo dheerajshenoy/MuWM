@@ -6,10 +6,14 @@
 Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
     : muwm(muwm), xdg_toplevel(xdg_toplevel)
 {
-    tree
-        = wlr_scene_xdg_surface_create(&muwm.scene()->tree, xdg_toplevel->base);
+    tree         = wlr_scene_tree_create(&muwm.scene()->tree);
+    surface_tree = wlr_scene_xdg_surface_create(tree, xdg_toplevel->base);
+    border_tree  = wlr_scene_tree_create(tree);
+    xdg_toplevel->base->data = surface_tree;
 
-    xdg_toplevel->base->data = tree;
+    // tree is our own container, so wlroots won't hide it for us: keep the
+    // borders hidden until the window maps
+    wlr_scene_node_set_enabled(&tree->node, false);
 
     commit.connect(&xdg_toplevel->base->surface->events.commit, this,
                    &Toplevel::on_commit);
@@ -28,9 +32,13 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
                                &Toplevel::on_request_fullscreen);
     request_minimize.connect(&xdg_toplevel->events.request_minimize, this,
                              &Toplevel::on_request_minimize);
+    title_changed.connect(&xdg_toplevel->events.set_title, this,
+                          &Toplevel::on_title_or_appid_change);
+    appid_changed.connect(&xdg_toplevel->events.set_app_id, this,
+                          &Toplevel::on_title_or_appid_change);
 
     for (auto &rect : border)
-        rect = wlr_scene_rect_create(tree, 0, 0,
+        rect = wlr_scene_rect_create(border_tree, 0, 0,
                                      muwm.config.border.unfocused_color);
 }
 
@@ -49,6 +57,8 @@ Toplevel::on_commit(void *data)
 void
 Toplevel::on_map(void *data)
 {
+    wlr_scene_node_set_enabled(&tree->node, true);
+
     Toplevel *p = parent();
     if (p && p->workspace)
     {
@@ -65,6 +75,24 @@ Toplevel::on_map(void *data)
         o->workspaces[o->active].add(*this);
     }
 
+    // Capturing a single window, for screenshot etc.
+    wlr_ext_foreign_toplevel_handle_v1_state state{
+        .title  = xdg_toplevel->title,
+        .app_id = xdg_toplevel->app_id,
+    };
+    foreign_handle = wlr_ext_foreign_toplevel_handle_v1_create(
+        muwm.foreign_toplevel_list(), &state);
+    if (foreign_handle)
+        foreign_handle->data = this;
+
+    if (!workspace)
+    {
+        // No output to put it on yet: park it like a window whose output went
+        // away, so adopt_orphans places it on workspace 1 when one appears
+        orphan_workspace = 0;
+        return;
+    }
+
     if (xdg_toplevel->requested.maximized)
         set_maximized(true);
     if (xdg_toplevel->requested.fullscreen)
@@ -74,6 +102,7 @@ Toplevel::on_map(void *data)
         muwm.focus(xdg_toplevel->base->surface);
     else if (workspace)
         workspace->focused = this;
+
     workspace->arrange();
 }
 
@@ -82,6 +111,14 @@ Toplevel::on_unmap(void *)
 {
     if (muwm.mouse().grabbed == this)
         muwm.mouse().end_grab();
+
+    wlr_scene_node_set_enabled(&tree->node, false);
+
+    if (foreign_handle)
+    {
+        wlr_ext_foreign_toplevel_handle_v1_destroy(foreign_handle);
+        foreign_handle = nullptr;
+    }
 
     orphan_workspace = -1; // an unmapped window must not be adopted later
 
@@ -113,6 +150,10 @@ Toplevel::on_unmap(void *)
 void
 Toplevel::on_destroy(void *data)
 {
+    // wlroots only destroys surface_tree; the container and the borders in
+    // it are ours to destroy
+    wlr_scene_node_destroy(&tree->node);
+
     muwm.remove_toplevel(this); // deletes this, so it must be last
 }
 
@@ -292,4 +333,17 @@ Toplevel::is_sticky()
         if (t->sticky)
             return true;
     return false;
+}
+
+void
+Toplevel::on_title_or_appid_change(void *)
+{
+    if (!foreign_handle) // these can fire before the window is mapped
+        return;
+
+    wlr_ext_foreign_toplevel_handle_v1_state state{
+        .title  = xdg_toplevel->title,
+        .app_id = xdg_toplevel->app_id,
+    };
+    wlr_ext_foreign_toplevel_handle_v1_update_state(foreign_handle, &state);
 }

@@ -6,9 +6,6 @@
 #include "KeybindingManager.hpp"
 #include "Listener.hpp"
 
-// clang-format off
-// clang-format on
-
 #include "wlroots.hpp"
 
 #include <memory>
@@ -31,7 +28,7 @@ public:
     ~MuWM();
 
     bool init();
-    bool run(); // blocks until the compositor quits
+    bool run();
 
     wlr_output_layout *output_layout() const
     {
@@ -61,6 +58,11 @@ public:
     wlr_scene_tree *lock_tree() const
     {
         return m_lock_tree;
+    }
+
+    wlr_ext_foreign_toplevel_list_v1 *foreign_toplevel_list() const
+    {
+        return m_foreign_toplevel_list;
     }
 
     void raise(Toplevel &toplevel);
@@ -172,6 +174,9 @@ private:
     void on_lock_destroy(void *);
     void on_session_active(void *);
     void adopt_orphans(Output &output);
+    void on_toplevel_capture_request(
+        wlr_ext_foreign_toplevel_image_capture_source_manager_v1_request
+            *request);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -187,6 +192,9 @@ private:
     Listener<MuWM, wlr_session_lock_surface_v1> m_lock_new_surface_listener;
     Listener<MuWM> m_lock_unlock_listener, m_lock_destroy_listener;
     Listener<MuWM> m_session_active_listener;
+    Listener<MuWM,
+             wlr_ext_foreign_toplevel_image_capture_source_manager_v1_request>
+        m_toplevel_capture_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -206,6 +214,7 @@ private:
     wlr_session_lock_v1 *m_lock{nullptr};
     wlr_scene_tree *m_lock_tree{nullptr};
     wlr_session *m_session{nullptr};
+    wlr_ext_foreign_toplevel_list_v1 *m_foreign_toplevel_list{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};
