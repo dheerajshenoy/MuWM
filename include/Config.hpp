@@ -9,7 +9,6 @@ struct Config
     std::string layout         = "master_stack";
     bool allow_tearing         = false; // TODO: Implement tearing handling
     bool modal_parent_blocking = true;  // TODO: Implement modal parent blocking
-    bool resize_on_border      = false; // TODO: Implement resize on border
     bool focus_follows_mouse   = true;
     bool client_side_decorations = false;
 
@@ -65,8 +64,6 @@ struct Config
         int outer  = 10;
     } gaps;
 
-    // Every field is optional: an unset field keeps the output's own value
-    // (preferred mode, scale 1, no rotation, placed automatically)
     struct OutputConfig
     {
         struct Mode
@@ -82,6 +79,7 @@ struct Config
             int y = 0;
         };
 
+        std::optional<bool> adaptive_sync;
         std::optional<float> scale;
         std::optional<int> rotation; // degrees: 0, 90, 180 or 270
         std::optional<Mode> mode;

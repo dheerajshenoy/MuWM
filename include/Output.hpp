@@ -28,6 +28,7 @@ struct Output
     wlr_box usable_area{};
 
     void arrange_layers();
+    bool apply_config(const Config::OutputConfig &opconfig);
 
     Output *find_adjacent(const char *direction);
 

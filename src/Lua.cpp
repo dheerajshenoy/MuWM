@@ -99,12 +99,14 @@ parse_output(const std::string &name, const luabridge::LuaRef &t)
         const std::string tr = t["transform"].cast<std::string>().value();
         if (tr == "normal")
             out.rotation = 0;
-        else if (tr == "90" || tr == "180" || tr == "270")
+        else if (tr == "90" || tr == "180" || tr == "270" || tr == "-1"
+                 || tr == "-90" || tr == "-180" || tr == "-270")
             out.rotation = std::stoi(tr);
         else
             wlr_log(WLR_ERROR,
                     "outputs[%s].transform must be \"normal\", \"90\", "
-                    "\"180\" or \"270\", got '%s'",
+                    "\"180\" or \"270\" or \"-1\", \"-90\", \"-180\" or "
+                    "\"-270\", got '%s'",
                     n, tr.c_str());
     }
 
@@ -136,6 +138,9 @@ parse_output(const std::string &name, const luabridge::LuaRef &t)
     if (t["enabled"].isBool())
         out.enabled = t["enabled"].cast<bool>().value();
 
+    if (t["adaptive_sync"].isBool())
+        out.adaptive_sync = t["adaptive_sync"].cast<bool>().value();
+
     return out;
 }
 
@@ -166,6 +171,8 @@ output_to_table(lua_State *L, const Config::OutputConfig &o)
     }
     if (o.enabled)
         t["enabled"] = *o.enabled;
+    if (o.adaptive_sync)
+        t["adaptive_sync"] = *o.adaptive_sync;
 
     return t;
 }
@@ -507,8 +514,14 @@ MuWM::do_reload()
             apply_input_device_config(ldev);
 
     for (auto &o : m_outputs)
+    {
+        // A removed entry falls back to the defaults
+        const auto it = config.outputs.find(o->output->name);
+        o->apply_config(it != config.outputs.end() ? it->second
+                                                   : Config::OutputConfig{});
         for (auto &ws : o->workspaces)
             ws.arrange();
+    }
 
     m_event_dispatcher.dispatch(EventType::ConfigReload);
 }

@@ -6,6 +6,37 @@
 #include "Workspace.hpp"
 #include "wlroots.hpp"
 
+namespace
+{
+wl_output_transform
+transform_from_rotation(int rotation)
+{
+    switch (rotation)
+    {
+        case 0:
+            return WL_OUTPUT_TRANSFORM_NORMAL;
+        case 90:
+            return WL_OUTPUT_TRANSFORM_90;
+        case 180:
+            return WL_OUTPUT_TRANSFORM_180;
+        case 270:
+            return WL_OUTPUT_TRANSFORM_270;
+        case -1:
+            return WL_OUTPUT_TRANSFORM_FLIPPED;
+        case -90:
+            return WL_OUTPUT_TRANSFORM_FLIPPED_90;
+        case -180:
+            return WL_OUTPUT_TRANSFORM_FLIPPED_180;
+        case -270:
+            return WL_OUTPUT_TRANSFORM_FLIPPED_270;
+        default:
+            wlr_log(WLR_ERROR, "Invalid rotation %d, using normal", rotation);
+            return WL_OUTPUT_TRANSFORM_NORMAL;
+    }
+}
+
+} // namespace
+
 Output::Output(MuWM *muwm, wlr_output *output)
     : muwm(muwm), output(output),
       workspaces({muwm->config, muwm->config, muwm->config, muwm->config})
@@ -15,29 +46,25 @@ Output::Output(MuWM *muwm, wlr_output *output)
 bool
 Output::init()
 {
-    wlr_output_state state;
-    wlr_output_state_init(&state);
-    wlr_output_state_set_enabled(&state, true);
+    // An output without an entry still gets the defaults, so it is enabled
+    const auto it = muwm->config.outputs.find(output->name);
+    const Config::OutputConfig opconfig
+        = it != muwm->config.outputs.end() ? it->second
+                                           : Config::OutputConfig{};
 
-    if (wlr_output_mode *mode = wlr_output_preferred_mode(output))
-    {
-        wlr_output_state_set_mode(&state, mode);
-    }
-
-    const bool committed = wlr_output_commit_state(output, &state);
-    wlr_output_state_finish(&state);
-
-    if (!committed)
-    {
-        wlr_log(WLR_ERROR, "Failed to commit output state");
+    if (!apply_config(opconfig))
         return false;
-    }
 
-    layout_output = wlr_output_layout_add_auto(muwm->output_layout(), output);
+    // apply_config only places the output when a position is configured
     if (!layout_output)
     {
-        wlr_log(WLR_ERROR, "Failed to add output to layout");
-        return false;
+        layout_output
+            = wlr_output_layout_add_auto(muwm->output_layout(), output);
+        if (!layout_output)
+        {
+            wlr_log(WLR_ERROR, "Failed to add output to layout");
+            return false;
+        }
     }
 
     scene_output = wlr_scene_output_create(muwm->scene(), output);
@@ -419,4 +446,63 @@ Output::find_adjacent(const char *direction)
     }
 
     return best;
+}
+
+bool
+Output::apply_config(const Config::OutputConfig &opconfig)
+{
+    wlr_output_state state;
+    wlr_output_state_init(&state);
+
+    if (opconfig.mode)
+    {
+        int height     = opconfig.mode->height;
+        int width      = opconfig.mode->width;
+        int refresh    = opconfig.mode->refresh;
+
+        wlr_output_state_set_custom_mode(&state, width, height, refresh);
+    }
+    else
+    {
+        if (wlr_output_mode *mode = wlr_output_preferred_mode(output))
+        {
+            wlr_output_state_set_mode(&state, mode);
+        }
+    }
+
+    wlr_output_state_set_enabled(&state,
+                                 opconfig.enabled ? *opconfig.enabled : true);
+
+    wlr_output_state_set_scale(&state, opconfig.scale ? *opconfig.scale : 1.0f);
+
+    wlr_output_state_set_adaptive_sync_enabled(
+        &state, opconfig.adaptive_sync ? *opconfig.adaptive_sync : false);
+
+    // TODO: Look into this
+    // wlr_output_state_set_damage(&state, nullptr);
+
+    wlr_output_state_set_transform(
+        &state,
+        transform_from_rotation(opconfig.rotation ? *opconfig.rotation : 0));
+
+    if (opconfig.position)
+    {
+        layout_output
+            = wlr_output_layout_add(muwm->output_layout(), output,
+                                    opconfig.position->x, opconfig.position->y);
+        if (!layout_output)
+        {
+            wlr_log(WLR_ERROR, "Failed to add output to layout");
+            // return false;
+        }
+    }
+
+    const bool committed = wlr_output_commit_state(output, &state);
+    wlr_output_state_finish(&state);
+
+    if (!committed)
+        wlr_log(WLR_ERROR, "Failed to commit output state for %s",
+                output->name);
+
+    return committed;
 }
