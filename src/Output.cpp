@@ -365,7 +365,10 @@ Output::find_adjacent(const char *direction)
     struct Span
     {
         int start, end;
-        int center() const { return (start + end) / 2; }
+        int center() const
+        {
+            return (start + end) / 2;
+        }
     };
     auto spans = [horizontal](const wlr_box &b)
     {
@@ -403,8 +406,8 @@ Output::find_adjacent(const char *direction)
 
         const bool overlaps
             = c_across.start < across.end && across.start < c_across.end;
-        const int gap = std::max(0, dir > 0 ? c_along.start - along.end
-                                            : along.start - c_along.end);
+        const int gap    = std::max(0, dir > 0 ? c_along.start - along.end
+                                               : along.start - c_along.end);
         const int offset = std::abs(c_across.center() - across.center());
 
         const std::tuple<bool, int, int> score{!overlaps, gap, offset};

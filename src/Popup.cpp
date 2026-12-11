@@ -14,8 +14,7 @@ parent_tree(wlr_surface *surface)
 Popup::Popup(MuWM &muwm, wlr_xdg_popup *popup) : muwm(muwm), popup(popup)
 {
     if (wlr_scene_tree *parent = parent_tree(popup->parent))
-        popup->base->data
-            = wlr_scene_xdg_surface_create(parent, popup->base);
+        popup->base->data = wlr_scene_xdg_surface_create(parent, popup->base);
 
     commit.connect(&popup->base->surface->events.commit, this,
                    &Popup::on_commit);

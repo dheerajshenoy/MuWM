@@ -148,9 +148,8 @@ output_to_table(lua_State *L, const Config::OutputConfig &o)
     if (o.scale)
         t["scale"] = *o.scale;
     if (o.rotation)
-        t["transform"]
-            = *o.rotation == 0 ? std::string("normal")
-                               : std::to_string(*o.rotation);
+        t["transform"] = *o.rotation == 0 ? std::string("normal")
+                                          : std::to_string(*o.rotation);
     if (o.mode)
     {
         luabridge::LuaRef m = luabridge::newTable(L);

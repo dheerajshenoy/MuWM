@@ -1,8 +1,8 @@
 #pragma once
 
+#include "Config.hpp"
 #include "LayoutType.hpp"
 #include "wlroots.hpp"
-#include "Config.hpp"
 
 #include <vector>
 
