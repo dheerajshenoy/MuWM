@@ -65,10 +65,16 @@ Cursor::on_motion(wlr_pointer_motion_event *e)
 void
 Cursor::on_motion_absolute(wlr_pointer_motion_absolute_event *e)
 {
+    // A locked pointer stays where it is; the client only gets the relative
+    // motion above
+    const auto *constraint = muwm.active_pointer_constraint();
+    if (constraint && constraint->type == WLR_POINTER_CONSTRAINT_V1_LOCKED)
+        return;
+
     // The nested backend uses this one
     wlr_cursor_warp_absolute(cursor, &e->pointer->base, e->x, e->y);
-    process_motion(e->time_msec);
 
+    process_motion(e->time_msec);
     wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
 }
 
