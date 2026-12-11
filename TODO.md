@@ -57,7 +57,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] systemd session setup (like `niri-session`), so portals start and stop with the session
   - [ ] `muwm-session` script: refuse a second session, import the environment, run MuWM as a service, unset the environment on exit
   - [ ] `muwm.service` bound to `graphical-session.target`, and a shutdown target that stops it
-  - [ ] `wayland-sessions/muwm.desktop` for display managers (`DesktopNames=MuWM`)
+  - [x] `wayland-sessions/muwm.desktop` for display managers (`DesktopNames=MuWM`)
 - [x] `foreign-toplevel` management (taskbars)
 - [x] `output-management` and `gamma-control`
 - [x] `output-power-management` (turning screens off, e.g. `wlopm`)
@@ -65,17 +65,17 @@ finishing sections 1-4 should cover most of them.
 - [x] `xdg-foreign` v1 and v2 (portal dialogs attached to the app's window)
 - [ ] `virtual-keyboard` and `virtual-pointer` (`wtype`, remote desktop)
 - [ ] `keyboard-shortcuts-inhibit` (VMs, remote desktop)
-- [ ] `single-pixel-buffer`
+- [x] `single-pixel-buffer`
 - [ ] `linux-drm-syncobj` (explicit sync, needed on NVIDIA)
 - [ ] `content-type` and `tearing-control` (games, video)
 - [x] `ext-workspace` (workspace modules in bars)
 - [ ] `security-context` (Flatpak sandboxing)
 - [ ] `xdg-dialog`, `xdg-toplevel-icon`, `xdg-toplevel-tag` and `xdg-system-bell`
-- [ ] `alpha-modifier`
+- [x] `alpha-modifier`
 - [ ] `transient-seat` (remote desktop)
 - [ ] `drm-lease` (VR headsets)
 - [ ] `color-management` and `color-representation` (HDR)
-- [ ] `export-dmabuf` (older capture tools, e.g. `wlrobs`)
+- [x] `export-dmabuf` (older capture tools, e.g. `wlrobs`)
 - [x] `server-decoration` (older KDE decoration protocol)
 - [x] `fixes`
 - [x] VT switching and `wlr_session` handling
@@ -89,5 +89,5 @@ finishing sections 1-4 should cover most of them.
   - [ ] Use it in maximize, monocle and master-stack: snap edges, derive sizes from the snapped edges
   - [ ] Border width must be a multiple of the grid step (e.g. 4 at 1.25)
   - [ ] Test at scale 1.25 and 1.0
-- [ ] Master-stack: `width * 2 / 3` + `width / 3` can be 1px short of the full width (e.g. 1366), leaving a gap on the right; derive the stack width from the remainder
+- [x] Master-stack: `width * 2 / 3` + `width / 3` can be 1px short of the full width (e.g. 1366), leaving a gap on the right; derive the stack width from the remainder
 - [ ] Restoring a maximized or fullscreen window moved to a smaller output can place it off-screen (`saved` holds the old output's position); clamp it to the new output

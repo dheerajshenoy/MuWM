@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=MuWM
+Comment=A Wayland compositor
+Exec=muwm
+Type=Application
+DesktopNames=MuWM
