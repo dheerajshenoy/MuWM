@@ -332,9 +332,9 @@ Toplevel::update_geometry()
             saved = wlr_box{tree->node.x, tree->node.y, geo.width, geo.height};
         }
 
-        int bw = muwm.config.border.width;
+        int bw = hides_border() ? 0 : muwm.config.border.width;
 
-        wlr_box usable = workspace->usable_area();
+        wlr_box usable = workspace->usable_area(false);
 
         // Not arranged yet: fall back to the whole output
         if (usable.width <= 0 || usable.height <= 0)
@@ -392,6 +392,18 @@ Toplevel::parent()
     return p ? muwm.toplevel_for(p->base->surface) : nullptr;
 }
 
+// Smart borders: hidden on the only window of a workspace, unless it is
+// floating and not maximized (a floating window needs its border to show where
+// it ends). Uses the scheduled maximized state so it agrees with
+// update_geometry(), which sizes the window from the same answer.
+bool
+Toplevel::hides_border() const
+{
+    return muwm.config.border.smart && workspace
+           && workspace->toplevels.size() == 1
+           && (!floating || xdg_toplevel->scheduled.maximized);
+}
+
 void
 Toplevel::update_border()
 {
@@ -425,9 +437,7 @@ Toplevel::update_border()
         unfocused = muwm.config.border.unfocused_color;
     }
 
-    if (muwm.config.border.smart
-        && (workspace && workspace->toplevels.size() == 1)
-        && (xdg_toplevel->current.fullscreen || !floating))
+    if (hides_border())
     {
         for (int i = 0; i < 4; ++i)
             wlr_scene_node_set_enabled(&border[i]->node, false);

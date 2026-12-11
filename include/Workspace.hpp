@@ -24,7 +24,7 @@ struct Workspace
 
     void update_ws_handle();
 
-    wlr_box usable_area();
+    wlr_box usable_area(bool include_outer_gap = true) const;
     void add(Toplevel &);
     void remove(Toplevel &);
     void set_enabled(bool enabled);

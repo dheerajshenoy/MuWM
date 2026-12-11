@@ -154,7 +154,7 @@ Workspace::arrange_monocle()
     if (toplevels.empty())
         return;
 
-    int bw = config.border.width;
+    int bw = config.border.smart ? 0 : config.border.width;
 
     for (Toplevel *t : toplevels)
     {
@@ -162,7 +162,7 @@ Workspace::arrange_monocle()
             || t->xdg_toplevel->scheduled.fullscreen)
             continue;
 
-        wlr_box area = usable_area();
+        wlr_box area = usable_area(false);
         wlr_xdg_toplevel_set_size(t->xdg_toplevel, area.width - 2 * bw,
                                   area.height - 2 * bw);
         wlr_scene_node_set_position(&t->tree->node, area.x + bw, area.y + bw);
@@ -170,7 +170,7 @@ Workspace::arrange_monocle()
 }
 
 wlr_box
-Workspace::usable_area()
+Workspace::usable_area(bool include_outer_gap) const
 {
     wlr_box usable = output->usable_area;
 
@@ -182,15 +182,18 @@ Workspace::usable_area()
                                         &usable.height);
     }
 
-    // Outer gap applies in both cases (it was skipped when usable_area was set)
-    const int gap
-        = (config.gaps.smart && toplevels.size() == 1) ? 0 : config.gaps.outer;
-    if (gap > 0)
+    if (include_outer_gap)
     {
-        usable.x += gap;
-        usable.y += gap;
-        usable.width  = std::max(0, usable.width - 2 * gap);
-        usable.height = std::max(0, usable.height - 2 * gap);
+        const int gap = (config.gaps.smart && toplevels.size() == 1)
+                            ? 0
+                            : config.gaps.outer;
+        if (gap > 0)
+        {
+            usable.x += gap;
+            usable.y += gap;
+            usable.width  = std::max(0, usable.width - 2 * gap);
+            usable.height = std::max(0, usable.height - 2 * gap);
+        }
     }
 
     return usable;

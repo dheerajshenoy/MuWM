@@ -63,6 +63,7 @@ struct Toplevel
     void set_urgent(bool urgent);
     void update_geometry();
     void update_border();
+    bool hides_border() const;
 
     Listener<Toplevel> request_maximize, request_fullscreen, request_minimize,
         title_changed, appid_changed;
