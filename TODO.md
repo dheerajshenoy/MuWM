@@ -35,7 +35,7 @@ finishing sections 1-4 should cover most of them.
 - [x] `viewporter` and `fractional-scale`
 - [x] `xdg-output`
 - [x] `primary-selection`
-- [ ] `cursor-shape`
+- [x] `cursor-shape`
 - [ ] `xdg-activation`
 - [ ] `pointer-constraints` and `relative-pointer` (games)
 - [ ] `presentation-time`
