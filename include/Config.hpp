@@ -6,7 +6,9 @@
 
 struct Config
 {
-    std::string layout         = "master_stack";
+    std::string layout = "master_stack";
+    std::string focus_on_activation
+        = "urgent";                     // "smart", "urgent", "focus", "none"
     bool allow_tearing         = false; // TODO: Implement tearing handling
     bool modal_parent_blocking = true;  // TODO: Implement modal parent blocking
     bool focus_follows_mouse   = true;
@@ -54,7 +56,9 @@ struct Config
         float unfocused_color[4]        = {0.5f, 0.5f, 0.5f, 1.0f};
         float sticky_focused_color[4]   = {0.0f, 1.0f, 0.0f, 1.0f};
         float sticky_unfocused_color[4] = {0.0f, 0.5f, 0.0f, 1.0f};
-        bool smart                      = false;
+        float urgent_color[4]
+            = {1.0f, 0.0f, 1.0f, 1.0f}; // TODO: Implement urgent state
+        bool smart = false;
     } border;
 
     struct Gaps

@@ -693,28 +693,27 @@ MuWM::focus(wlr_surface *surface)
         return;
     }
 
-    for (auto &t : m_toplevels)
+    if (Toplevel *t = toplevel_for(surface))
     {
-        if (t->xdg_toplevel->base->surface != surface)
-            continue;
-
         if (t->workspace)
         {
-            t->workspace->focused = t.get();
+            t->workspace->focused = t;
         }
 
         if (auto *prev = old_toplevel())
             set_activated(prev, false);
 
         raise(*t);
-        set_activated(t.get(), true);
+
+        t->set_urgent(false);
+
+        set_activated(t, true);
 
         if (wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat))
         {
             wlr_seat_keyboard_notify_enter(m_seat, surface, kb->keycodes,
                                            kb->num_keycodes, &kb->modifiers);
         }
-        return;
     }
 }
 
@@ -1355,5 +1354,28 @@ MuWM::on_xdg_activation_request(
     if (!t)
         return;
 
-    focus(t);
+    const auto &foa = config.focus_on_activation;
+    if (foa == "focus")
+    {
+        focus(t);
+    }
+    else if (foa == "urgent")
+    {
+        t->set_urgent(true);
+    }
+    else if (foa == "smart")
+    {
+        if (t->workspace && t->workspace->output)
+        {
+            Output *o = current_output();
+            if (o == t->workspace->output)
+                focus(t);
+            else
+                t->set_urgent(true);
+        }
+    }
+    else
+    {
+        // Do nothing
+    }
 }

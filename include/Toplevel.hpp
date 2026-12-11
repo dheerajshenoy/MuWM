@@ -29,6 +29,7 @@ struct Toplevel
     wlr_ext_image_capture_source_v1 *capture_source{nullptr};
     bool floating{false};
     bool sticky{false};
+    bool urgent{false};
     // workspace index it had when its output went away
     int orphan_workspace{-1};
     Toplevel *parent();               // nullptr if this isn't a child window
@@ -59,6 +60,7 @@ struct Toplevel
     void set_maximized(bool maximized);
     void set_fullscreen(bool fullscreen);
     void set_floating(bool floating);
+    void set_urgent(bool urgent);
     void update_geometry();
     void update_border();
 

@@ -371,11 +371,23 @@ Toplevel::update_border()
 
     const bool is_sticky = this->is_sticky();
 
-    const float *focused   = is_sticky ? muwm.config.border.sticky_focused_color
-                                       : muwm.config.border.focused_color;
-    const float *unfocused = is_sticky
-                                 ? muwm.config.border.sticky_unfocused_color
-                                 : muwm.config.border.unfocused_color;
+    float *focused{nullptr}, *unfocused{nullptr};
+
+    if (urgent)
+    {
+        focused   = muwm.config.border.urgent_color;
+        unfocused = muwm.config.border.urgent_color;
+    }
+    else if (is_sticky)
+    {
+        focused   = muwm.config.border.sticky_focused_color;
+        unfocused = muwm.config.border.sticky_unfocused_color;
+    }
+    else
+    {
+        focused   = muwm.config.border.focused_color;
+        unfocused = muwm.config.border.unfocused_color;
+    }
 
     for (int i = 0; i < 4; ++i)
     {
@@ -460,4 +472,14 @@ Toplevel::on_toplevel_request_close(void *)
     {
         wlr_xdg_toplevel_send_close(toplevel);
     }
+}
+
+void
+Toplevel::set_urgent(bool urgent)
+{
+    if (this->urgent == urgent)
+        return;
+
+    this->urgent = urgent;
+    update_border();
 }
