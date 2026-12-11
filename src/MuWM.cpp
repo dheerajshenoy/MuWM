@@ -1632,6 +1632,8 @@ MuWM::on_output_manager_apply(wlr_output_configuration_v1 *config)
         wlr_output_configuration_v1_send_failed(config);
 
     wlr_output_configuration_v1_destroy(config);
+
+    update_output_configuration(); // send the new configuration to clients
 }
 
 void
