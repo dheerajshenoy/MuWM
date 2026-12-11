@@ -52,21 +52,34 @@ Cursor::on_motion(wlr_pointer_motion_event *e)
 
     wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
 
-    // A locked pointer stays where it is; the client only gets the relative
-    // motion above
     const auto *constraint = muwm.active_pointer_constraint();
     if (constraint && constraint->type == WLR_POINTER_CONSTRAINT_V1_LOCKED)
         return;
 
-    wlr_cursor_move(cursor, &e->pointer->base, e->delta_x, e->delta_y);
+    double dx = e->delta_x, dy = e->delta_y;
+
+    // A confined pointer moves, but only as far as the region allows
+    if (constraint && constraint->type == WLR_POINTER_CONSTRAINT_V1_CONFINED)
+    {
+        double sx, sy, cx = 0, cy = 0;
+        wlr_surface *surface = surface_at(&sx, &sy);
+
+        if (surface == constraint->surface
+            && wlr_region_confine(&constraint->region, sx, sy, sx + dx,
+                                  sy + dy, &cx, &cy))
+        {
+            dx = cx - sx;
+            dy = cy - sy;
+        }
+    }
+
+    wlr_cursor_move(cursor, &e->pointer->base, dx, dy);
     process_motion(e->time_msec);
 }
 
 void
 Cursor::on_motion_absolute(wlr_pointer_motion_absolute_event *e)
 {
-    // A locked pointer stays where it is; the client only gets the relative
-    // motion above
     const auto *constraint = muwm.active_pointer_constraint();
     if (constraint && constraint->type == WLR_POINTER_CONSTRAINT_V1_LOCKED)
         return;
@@ -100,6 +113,7 @@ Cursor::surface_at(double *sx, double *sy)
 
     auto *surface
         = wlr_scene_surface_try_from_buffer(wlr_scene_buffer_from_node(node));
+
     return surface ? surface->surface : nullptr;
 }
 

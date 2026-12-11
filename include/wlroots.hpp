@@ -48,6 +48,7 @@ extern "C"
 #include <wlr/types/wlr_xdg_system_bell_v1.h>
 #include <wlr/util/edges.h>
 #include <wlr/util/log.h>
+#include <wlr/util/region.h>
 
 #define static
 #include <wlr/backend.h>
