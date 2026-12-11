@@ -305,7 +305,27 @@ Toplevel::update_geometry()
     if (!output)
         return;
 
-    if (xdg_toplevel->scheduled.maximized || xdg_toplevel->scheduled.fullscreen)
+    // || xdg_toplevel->scheduled.fullscreen)
+    if (xdg_toplevel->scheduled.maximized)
+    {
+        if (!saved)
+        {
+            const wlr_box &geo = xdg_toplevel->base->geometry;
+            saved = wlr_box{tree->node.x, tree->node.y, geo.width, geo.height};
+        }
+
+        int bw = muwm.config.border.width;
+
+        wlr_scene_node_set_position(&tree->node, output->usable_area.x + bw,
+                                    output->usable_area.y + bw);
+
+        wlr_scene_node_raise_to_top(&tree->node);
+        wlr_xdg_toplevel_set_size(xdg_toplevel,
+                                  output->usable_area.width - 2 * bw,
+                                  output->usable_area.height - 2 * bw);
+    }
+
+    else if (xdg_toplevel->scheduled.fullscreen)
     {
         if (!saved)
         {
@@ -320,6 +340,7 @@ Toplevel::update_geometry()
         wlr_scene_node_raise_to_top(&tree->node);
         wlr_xdg_toplevel_set_size(xdg_toplevel, width, height);
     }
+
     else if (saved)
     {
         wlr_scene_node_set_position(&tree->node, saved->x, saved->y);
