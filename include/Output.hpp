@@ -26,6 +26,7 @@ struct Output
     wlr_output_layout_output *layout_output{nullptr};
     wlr_scene_tree *layers[4]{nullptr, nullptr, nullptr, nullptr};
     wlr_box usable_area{};
+    wlr_ext_workspace_group_handle_v1 *ws_group_handle{nullptr};
 
     void arrange_layers();
     bool apply_config(const Config::OutputConfig &opconfig);
@@ -39,6 +40,7 @@ struct Output
     void on_destroy(void *data);
     void on_request_state(wlr_output_event_request_state *event);
     void on_commit(wlr_output_event_commit *event);
+
 
     std::array<Workspace, 4> workspaces;
 

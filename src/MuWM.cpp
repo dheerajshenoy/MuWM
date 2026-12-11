@@ -114,6 +114,13 @@ MuWM::init()
         return false;
     }
 
+    m_workspace_manager = wlr_ext_workspace_manager_v1_create(m_display, 1);
+    if (!m_workspace_manager)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_ext_workspace_manager_v1");
+        return false;
+    }
+
     if (!wlr_ext_output_image_capture_source_manager_v1_create(m_display, 1))
     {
         wlr_log(

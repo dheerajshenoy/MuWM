@@ -484,4 +484,7 @@ Toplevel::set_urgent(bool urgent)
 
     this->urgent = urgent;
     update_border();
+
+    if (workspace)
+        workspace->update_ws_handle();
 }

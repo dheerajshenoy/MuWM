@@ -6,6 +6,8 @@
 #include "Workspace.hpp"
 #include "wlroots.hpp"
 
+#include <format>
+
 namespace
 {
 wl_output_transform
@@ -41,6 +43,16 @@ Output::Output(MuWM *muwm, wlr_output *output)
     : muwm(muwm), output(output),
       workspaces({muwm->config, muwm->config, muwm->config, muwm->config})
 {
+    ws_group_handle = wlr_ext_workspace_group_handle_v1_create(
+        muwm->workspace_manager(), 0);
+    if (!ws_group_handle)
+    {
+        wlr_log(WLR_ERROR,
+                "Failed to create wlr_ext_workspace_group_handle_v1");
+        return;
+    }
+
+    wlr_ext_workspace_group_handle_v1_output_enter(ws_group_handle, output);
 }
 
 bool
@@ -48,9 +60,9 @@ Output::init()
 {
     // An output without an entry still gets the defaults, so it is enabled
     const auto it = muwm->config.outputs.find(output->name);
-    const Config::OutputConfig opconfig
-        = it != muwm->config.outputs.end() ? it->second
-                                           : Config::OutputConfig{};
+    const Config::OutputConfig opconfig = it != muwm->config.outputs.end()
+                                              ? it->second
+                                              : Config::OutputConfig{};
 
     if (!apply_config(opconfig))
         return false;
@@ -106,15 +118,30 @@ Output::init()
     else
         layout = LayoutType::MasterStack;
 
-    for (int i = 0; i < workspaces.size(); ++i)
+    for (uint32_t i = 0; i < workspaces.size(); ++i)
     {
-
-        workspaces[i].tree = wlr_scene_tree_create(tree);
+        auto &ws               = workspaces[i];
+        ws.output              = this;
+        const std::string id   = std::format("{}:{}", output->name, i + 1);
+        const std::string name = std::format("{}", i + 1);
+        ws.id                  = id;
+        ws.tree                = wlr_scene_tree_create(tree);
         wlr_scene_node_set_position(&workspaces[i].tree->node, layout_output->x,
                                     layout_output->y);
-        workspaces[i].layout = layout;
-        workspaces[i].output = this;
-        workspaces[i].set_enabled(i == active);
+        ws.layout = layout;
+        ws.set_enabled(i == active);
+        ws.handle = wlr_ext_workspace_handle_v1_create(
+            muwm->workspace_manager(), id.c_str(),
+            EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_ACTIVATE);
+
+        if (ws.handle)
+        {
+            wlr_ext_workspace_handle_v1_set_group(ws.handle, ws_group_handle);
+            wlr_ext_workspace_handle_v1_set_name(ws.handle, name.c_str());
+
+            wlr_ext_workspace_handle_v1_set_coordinates(ws.handle, &i, 1);
+            wlr_ext_workspace_handle_v1_set_active(ws.handle, i == active);
+        }
     }
 
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_TOP);
@@ -297,6 +324,7 @@ Output::show_workspace(std::size_t index)
     active = index;
     workspaces[active].set_enabled(true);
 
+
     if (Toplevel *t = workspaces[active].focused)
         muwm->focus(t->xdg_toplevel->base->surface);
     else
@@ -456,9 +484,9 @@ Output::apply_config(const Config::OutputConfig &opconfig)
 
     if (opconfig.mode)
     {
-        int height     = opconfig.mode->height;
-        int width      = opconfig.mode->width;
-        int refresh    = opconfig.mode->refresh;
+        int height  = opconfig.mode->height;
+        int width   = opconfig.mode->width;
+        int refresh = opconfig.mode->refresh;
 
         wlr_output_state_set_custom_mode(&state, width, height, refresh);
     }
@@ -506,3 +534,4 @@ Output::apply_config(const Config::OutputConfig &opconfig)
 
     return committed;
 }
+

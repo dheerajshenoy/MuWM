@@ -20,6 +20,8 @@ Workspace::add(Toplevel &t)
     if (t.toplevel_handle && output)
         wlr_foreign_toplevel_handle_v1_output_enter(t.toplevel_handle,
                                                     output->output);
+
+    update_ws_handle();
 }
 
 void
@@ -34,6 +36,8 @@ Workspace::remove(Toplevel &t)
 
     if (focused == &t)
         focused = toplevels.empty() ? nullptr : toplevels.back();
+
+    update_ws_handle();
 }
 
 void
@@ -41,6 +45,9 @@ Workspace::set_enabled(bool enabled)
 {
     wlr_scene_node_set_enabled(&tree->node, enabled);
     output->muwm->update_idle_inhibit();
+
+    if (handle)
+        wlr_ext_workspace_handle_v1_set_active(handle, enabled);
 }
 
 void
@@ -239,4 +246,17 @@ Workspace::find_adjacent(Toplevel &from, int dx, int dy)
     }
 
     return best;
+}
+
+void
+Workspace::update_ws_handle()
+{
+    if (!handle)
+        return;
+
+    wlr_ext_workspace_handle_v1_set_active(
+        handle, output->active == output->index_of(*this));
+    wlr_ext_workspace_handle_v1_set_urgent(
+        handle,
+        std::ranges::any_of(toplevels, [](Toplevel *t) { return t->urgent; }));
 }

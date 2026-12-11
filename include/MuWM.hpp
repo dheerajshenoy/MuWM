@@ -146,6 +146,11 @@ public:
         return m_display;
     }
 
+    wlr_ext_workspace_manager_v1 *workspace_manager() const
+    {
+        return m_workspace_manager;
+    }
+
     bool idle_inhibitor_active(IdleInhibitor &inhibitor);
     void update_idle_inhibit();
 
@@ -263,6 +268,7 @@ private:
     wlr_xdg_activation_v1 *m_xdg_activation{nullptr};
     wlr_idle_inhibit_manager_v1 *m_idle_inhibit_manager{nullptr};
     wlr_idle_notifier_v1 *m_idle_notifier{nullptr};
+    wlr_ext_workspace_manager_v1 *m_workspace_manager{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};
