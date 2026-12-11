@@ -48,6 +48,11 @@ Cursor::on_motion(wlr_pointer_motion_event *e)
     wlr_cursor_move(cursor, &e->pointer->base, e->delta_x, e->delta_y);
     process_motion(e->time_msec);
 
+    wlr_relative_pointer_manager_v1_send_relative_motion(
+        muwm.relative_pointer_manager(), muwm.seat(),
+        static_cast<uint64_t>(e->time_msec) * 1000, e->delta_x, e->delta_y,
+        e->unaccel_dx, e->unaccel_dy);
+
     wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
 }
 
@@ -104,11 +109,16 @@ Cursor::process_motion(uint32_t time)
             muwm.focus(surface);
         wlr_seat_pointer_notify_enter(muwm.seat(), surface, sx, sy);
         wlr_seat_pointer_notify_motion(muwm.seat(), time, sx, sy);
+
+        muwm.set_active_pointer_constraint(
+            wlr_pointer_constraints_v1_constraint_for_surface(
+                muwm.pointer_constraints(), surface, muwm.seat()));
     }
     else
     {
         wlr_cursor_set_xcursor(cursor, xcursor_manager, "default");
         wlr_seat_pointer_clear_focus(muwm.seat());
+        muwm.set_active_pointer_constraint(nullptr);
     }
 
     wlr_scene_node_set_position(&muwm.drag_icon_tree()->node,

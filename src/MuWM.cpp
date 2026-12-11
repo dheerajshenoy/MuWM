@@ -73,6 +73,8 @@ MuWM::~MuWM()
     m_output_manager_test_listener.disconnect();
     m_output_power_set_mode_listener.disconnect();
     m_xdg_system_bell_ring_listener.disconnect();
+    m_pointer_constraints_listener.disconnect();
+    m_active_pointer_constraint_destroy_listener.disconnect();
 
     // The bindings and listeners hold Lua references, which must go before
     // the state
@@ -122,6 +124,26 @@ MuWM::init()
         wlr_log(WLR_ERROR, "Failed to create Wayland display");
         return false;
     }
+
+    m_relative_pointer_manager
+        = wlr_relative_pointer_manager_v1_create(m_display);
+    if (!m_relative_pointer_manager)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_relative_pointer_manager_v1");
+        return false;
+    }
+
+    m_pointer_constraints = wlr_pointer_constraints_v1_create(m_display);
+
+    if (!m_pointer_constraints)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_pointer_constraints_v1");
+        return false;
+    }
+
+    m_pointer_constraints_listener.connect(
+        &m_pointer_constraints->events.new_constraint, this,
+        &MuWM::on_new_pointer_constraint);
 
     auto *xdg_foreign_registry = wlr_xdg_foreign_registry_create(m_display);
     if (!xdg_foreign_registry)
@@ -1910,5 +1932,44 @@ MuWM::on_xdg_system_bell_ring(wlr_xdg_system_bell_v1_ring_event *event)
 
             t->set_urgent(true);
         }
+    }
+}
+
+void
+MuWM::on_new_pointer_constraint(wlr_pointer_constraint_v1 *constraint)
+{
+    // Otherwise it is activated when its surface gets pointer focus
+    if (constraint->surface == m_seat->pointer_state.focused_surface)
+        set_active_pointer_constraint(constraint);
+}
+
+void
+MuWM::on_active_pointer_constraint_destroy(
+    wlr_pointer_constraint_v1 *constraint)
+{
+    m_active_pointer_constraint = nullptr;
+    m_active_pointer_constraint_destroy_listener.disconnect();
+}
+
+void
+MuWM::set_active_pointer_constraint(wlr_pointer_constraint_v1 *next)
+{
+    if (next == m_active_pointer_constraint)
+        return;
+
+    if (m_active_pointer_constraint)
+    {
+        m_active_pointer_constraint_destroy_listener.disconnect();
+        wlr_pointer_constraint_v1_send_deactivated(m_active_pointer_constraint);
+    }
+
+    m_active_pointer_constraint = next;
+
+    if (next)
+    {
+        m_active_pointer_constraint_destroy_listener.connect(
+            &next->events.destroy, this,
+            &MuWM::on_active_pointer_constraint_destroy);
+        wlr_pointer_constraint_v1_send_activated(next);
     }
 }

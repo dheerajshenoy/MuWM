@@ -156,9 +156,25 @@ public:
         return m_drag_icon_tree;
     }
 
+    wlr_relative_pointer_manager_v1 *relative_pointer_manager() const
+    {
+        return m_relative_pointer_manager;
+    }
+
+    wlr_pointer_constraints_v1 *pointer_constraints() const
+    {
+        return m_pointer_constraints;
+    }
+
+    wlr_pointer_constraint_v1 *active_pointer_constraint() const
+    {
+        return m_active_pointer_constraint;
+    }
+
     bool idle_inhibitor_active(IdleInhibitor &inhibitor);
     void update_idle_inhibit();
     void update_output_configuration();
+    void set_active_pointer_constraint(wlr_pointer_constraint_v1 *next);
 
     Output *output_for(wlr_output *output);
     Toplevel *toplevel_for(wlr_surface *surface);
@@ -242,6 +258,9 @@ private:
     void on_start_drag(wlr_drag *drag);
     void on_drag_destroy(wlr_drag *drag);
     void on_xdg_system_bell_ring(wlr_xdg_system_bell_v1_ring_event *event);
+    void on_new_pointer_constraint(wlr_pointer_constraint_v1 *constraint);
+    void
+    on_active_pointer_constraint_destroy(wlr_pointer_constraint_v1 *constraint);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -275,6 +294,9 @@ private:
         m_output_power_set_mode_listener;
     Listener<MuWM, wlr_xdg_system_bell_v1_ring_event>
         m_xdg_system_bell_ring_listener;
+    Listener<MuWM, wlr_pointer_constraint_v1> m_pointer_constraints_listener;
+    Listener<MuWM, wlr_pointer_constraint_v1>
+        m_active_pointer_constraint_destroy_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -305,6 +327,9 @@ private:
     wlr_server_decoration_manager *m_server_decoration_manager{nullptr};
     wlr_scene_tree *m_drag_icon_tree{nullptr};
     wlr_xdg_system_bell_v1 *m_xdg_system_bell{nullptr};
+    wlr_relative_pointer_manager_v1 *m_relative_pointer_manager{nullptr};
+    wlr_pointer_constraints_v1 *m_pointer_constraints{nullptr};
+    wlr_pointer_constraint_v1 *m_active_pointer_constraint{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};
