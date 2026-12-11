@@ -77,10 +77,7 @@ Workspace::arrange_master_stack()
     if (toplevels.empty())
         return;
 
-    int n        = 0;
-    const int bw = (config.border.smart && toplevels.size() == 1)
-                       ? 0
-                       : config.border.width;
+    int n = 0;
 
     for (Toplevel *t : toplevels)
     {
@@ -106,6 +103,8 @@ Workspace::arrange_master_stack()
         if (t->floating || t->xdg_toplevel->scheduled.maximized
             || t->xdg_toplevel->scheduled.fullscreen)
             continue;
+
+        const int bw = t->hides_border() ? 0 : config.border.width;
 
         if (n == 1)
         {
@@ -154,13 +153,13 @@ Workspace::arrange_monocle()
     if (toplevels.empty())
         return;
 
-    int bw = config.border.smart ? 0 : config.border.width;
-
     for (Toplevel *t : toplevels)
     {
         if (t->floating || t->xdg_toplevel->scheduled.maximized
             || t->xdg_toplevel->scheduled.fullscreen)
             continue;
+
+        const int bw = t->hides_border() ? 0 : config.border.width;
 
         wlr_box area = usable_area(false);
         wlr_xdg_toplevel_set_size(t->xdg_toplevel, area.width - 2 * bw,

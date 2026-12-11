@@ -392,16 +392,20 @@ Toplevel::parent()
     return p ? muwm.toplevel_for(p->base->surface) : nullptr;
 }
 
-// Smart borders: hidden on the only window of a workspace, unless it is
-// floating and not maximized (a floating window needs its border to show where
-// it ends). Uses the scheduled maximized state so it agrees with
-// update_geometry(), which sizes the window from the same answer.
+// Smart borders: a maximized window has none, and neither has the only tiled
+// window of a workspace. A lone floating window keeps its border, since it
+// shows where the window ends. Uses the scheduled maximized state so it agrees
+// with update_geometry(), which sizes the window from the same answer.
 bool
 Toplevel::hides_border() const
 {
-    return muwm.config.border.smart && workspace
-           && workspace->toplevels.size() == 1
-           && (!floating || xdg_toplevel->scheduled.maximized);
+    if (!muwm.config.border.smart)
+        return false;
+
+    if (xdg_toplevel->scheduled.maximized)
+        return true;
+
+    return workspace && workspace->toplevels.size() == 1 && !floating;
 }
 
 void
