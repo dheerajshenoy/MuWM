@@ -84,3 +84,10 @@ finishing sections 1-4 should cover most of them.
 - [ ] Handle GPU reset (`renderer.events.lost`)
 - [x] Logging via `wlr_log_init`
 - [x] Configuration file
+- [ ] Snap window and border edges to the physical pixel grid at fractional scales (left and right borders differ by 1px at 1.25)
+  - [ ] Helper that snaps a logical coordinate to the grid (step 4 at 1.25, 2 at 1.5, 1 at 1.0)
+  - [ ] Use it in maximize, monocle and master-stack: snap edges, derive sizes from the snapped edges
+  - [ ] Border width must be a multiple of the grid step (e.g. 4 at 1.25)
+  - [ ] Test at scale 1.25 and 1.0
+- [ ] Master-stack: `width * 2 / 3` + `width / 3` can be 1px short of the full width (e.g. 1366), leaving a gap on the right; derive the stack width from the remainder
+- [ ] Restoring a maximized or fullscreen window moved to a smaller output can place it off-screen (`saved` holds the old output's position); clamp it to the new output
