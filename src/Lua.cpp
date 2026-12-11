@@ -1,4 +1,5 @@
 #include "MuWM.hpp"
+#include "Decoration.hpp"
 #include "Output.hpp"
 #include "Pointer.hpp"
 #include "Toplevel.hpp"
@@ -523,6 +524,10 @@ MuWM::do_reload()
         for (auto &ws : o->workspaces)
             ws.arrange();
     }
+
+    apply_server_decoration_mode();
+    for (auto &d : m_decorations)
+        d->apply();
 
     m_event_dispatcher.dispatch(EventType::ConfigReload);
 }

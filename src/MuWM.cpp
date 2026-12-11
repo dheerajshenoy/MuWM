@@ -150,6 +150,16 @@ MuWM::init()
         return false;
     }
 
+    m_server_decoration_manager
+        = wlr_server_decoration_manager_create(m_display);
+    if (!m_server_decoration_manager)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_server_decoration_manager");
+        return false;
+    }
+
+    apply_server_decoration_mode();
+
     m_output_power_manager = wlr_output_power_manager_v1_create(m_display);
     if (!m_output_power_manager)
     {
@@ -1749,4 +1759,18 @@ MuWM::on_output_power_set_mode(wlr_output_power_v1_set_mode_event *event)
 
     wlr_output_commit_state(event->output, &state);
     wlr_output_state_finish(&state);
+}
+
+void
+MuWM::apply_server_decoration_mode()
+{
+    if (!m_server_decoration_manager)
+        return;
+
+    // Also sends the new default to clients that are already connected
+    wlr_server_decoration_manager_set_default_mode(
+        m_server_decoration_manager,
+        config.client_side_decorations
+            ? WLR_SERVER_DECORATION_MANAGER_MODE_CLIENT
+            : WLR_SERVER_DECORATION_MANAGER_MODE_SERVER);
 }

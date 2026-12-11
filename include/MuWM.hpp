@@ -202,6 +202,7 @@ private:
     void init_commands();
     void set_activated(Toplevel *toplevel, bool activated);
     void apply_input_device_config(libinput_device *d);
+    void apply_server_decoration_mode();
 
     // slots
     void on_new_output(wlr_output *output);
@@ -283,6 +284,7 @@ private:
     wlr_ext_workspace_manager_v1 *m_workspace_manager{nullptr};
     wlr_output_manager_v1 *m_output_manager{nullptr};
     wlr_output_power_manager_v1 *m_output_power_manager{nullptr};
+    wlr_server_decoration_manager *m_server_decoration_manager{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};
