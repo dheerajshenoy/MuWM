@@ -153,7 +153,9 @@ public:
 
     bool idle_inhibitor_active(IdleInhibitor &inhibitor);
     void update_idle_inhibit();
+    void update_output_configuration();
 
+    Output* output_for(wlr_output *output);
     Toplevel *toplevel_for(wlr_surface *surface);
     LayerSurface *layer_surface_for(wlr_surface *surface);
     void collect_family(Toplevel &toplevel, std::vector<Toplevel *> &family);
@@ -224,6 +226,8 @@ private:
         wlr_xdg_activation_v1_request_activate_event *event);
     void on_new_idle_inhibitor(wlr_idle_inhibitor_v1 *inhibitor);
     void on_workspace_commit(wlr_ext_workspace_v1_commit_event *event);
+    void on_output_manager_apply(wlr_output_configuration_v1 *config);
+    void on_output_manager_test(wlr_output_configuration_v1 *config);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -247,6 +251,8 @@ private:
     Listener<MuWM, wlr_idle_inhibitor_v1> m_idle_inhibitor_listener;
     Listener<MuWM, wlr_ext_workspace_v1_commit_event>
         m_workspace_commit_listener;
+    Listener<MuWM, wlr_output_configuration_v1> m_output_manager_apply_listener;
+    Listener<MuWM, wlr_output_configuration_v1> m_output_manager_test_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -272,6 +278,7 @@ private:
     wlr_idle_inhibit_manager_v1 *m_idle_inhibit_manager{nullptr};
     wlr_idle_notifier_v1 *m_idle_notifier{nullptr};
     wlr_ext_workspace_manager_v1 *m_workspace_manager{nullptr};
+    wlr_output_manager_v1 *m_output_manager{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};

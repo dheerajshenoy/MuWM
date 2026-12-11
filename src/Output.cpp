@@ -178,11 +178,15 @@ Output::init()
 void
 Output::on_commit(wlr_output_event_commit *event)
 {
-    // The size or position changed (mode switch, VT switch back, transform)
+    // The size or position changed (mode switch, VT switch back, transform, enabled)
     constexpr uint32_t geometry = WLR_OUTPUT_STATE_MODE | WLR_OUTPUT_STATE_SCALE
-                                  | WLR_OUTPUT_STATE_TRANSFORM;
+                                  | WLR_OUTPUT_STATE_TRANSFORM
+                                  | WLR_OUTPUT_STATE_ENABLED;
     if (event->state->committed & geometry)
+    {
+        muwm->update_output_configuration();
         arrange_layers();
+    }
 }
 
 void
@@ -190,14 +194,16 @@ Output::arrange_layers()
 {
     // The output may have moved in the layout
     if (layout_output)
+    {
         for (auto *t : layers)
             if (t)
                 wlr_scene_node_set_position(&t->node, layout_output->x,
                                             layout_output->y);
-    if (layout_output)
+
         for (auto &ws : workspaces)
             wlr_scene_node_set_position(&ws.tree->node, layout_output->x,
                                         layout_output->y);
+    }
 
     wlr_box full{};
     wlr_output_effective_resolution(output, &full.width, &full.height);

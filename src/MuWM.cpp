@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <charconv>
 #include <csignal>
+#include <cstdlib>
 #include <cstring>
 #include <optional>
 
@@ -65,6 +66,8 @@ MuWM::~MuWM()
     m_xdg_activation_listener.disconnect();
     m_idle_inhibitor_listener.disconnect();
     m_workspace_commit_listener.disconnect();
+    m_output_manager_apply_listener.disconnect();
+    m_output_manager_test_listener.disconnect();
 
     // The bindings and listeners hold Lua references, which must go before
     // the state
@@ -114,6 +117,18 @@ MuWM::init()
         wlr_log(WLR_ERROR, "Failed to create Wayland display");
         return false;
     }
+
+    m_output_manager = wlr_output_manager_v1_create(m_display);
+    if (!m_output_manager)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_output_manager_v1");
+        return false;
+    }
+
+    m_output_manager_apply_listener.connect(
+        &m_output_manager->events.apply, this, &MuWM::on_output_manager_apply);
+    m_output_manager_test_listener.connect(&m_output_manager->events.test, this,
+                                           &MuWM::on_output_manager_test);
 
     m_workspace_manager = wlr_ext_workspace_manager_v1_create(m_display, 1);
     if (!m_workspace_manager)
@@ -435,6 +450,8 @@ MuWM::on_new_output(wlr_output *output)
         m_outputs.push_back(std::move(new_output));
         adopt_orphans(*o);
     }
+
+    update_output_configuration();
 }
 
 void
@@ -457,6 +474,8 @@ MuWM::remove_output(Output *output)
 {
     std::erase_if(m_outputs,
                   [output](const auto &o) { return o.get() == output; });
+
+    update_output_configuration();
 }
 
 void
@@ -973,6 +992,15 @@ MuWM::toplevel_for(wlr_surface *surface)
     for (auto &t : m_toplevels)
         if (t->xdg_toplevel->base->surface == surface)
             return t.get();
+    return nullptr;
+}
+
+Output *
+MuWM::output_for(wlr_output *output)
+{
+    for (auto &o : m_outputs)
+        if (o->output == output)
+            return o.get();
     return nullptr;
 }
 
@@ -1556,4 +1584,96 @@ MuWM::on_workspace_commit(wlr_ext_workspace_v1_commit_event *event)
         if (int index = ws->output->index_of(*ws); index >= 0)
             ws->output->show_workspace(static_cast<std::size_t>(index));
     }
+}
+
+void
+MuWM::on_output_manager_apply(wlr_output_configuration_v1 *config)
+{
+    bool ok    = false;
+    size_t len = 0;
+
+    if (auto *test_state
+        = wlr_output_configuration_v1_build_state(config, &len))
+    {
+        ok = wlr_backend_test(m_backend, test_state, len)
+             && wlr_backend_commit(m_backend, test_state, len);
+
+        for (size_t i = 0; i < len; ++i)
+            wlr_output_state_finish(&test_state[i].base);
+        free(test_state);
+    }
+
+    if (ok)
+    {
+        wlr_output_configuration_head_v1 *head{nullptr};
+        wl_list_for_each(head, &config->heads, link)
+        {
+            if (!head->state.enabled)
+                continue;
+
+            Output *o = output_for(head->state.output);
+            if (!o)
+                continue;
+
+            auto *layout_output_layout
+                = wlr_output_layout_add(m_output_layout, head->state.output,
+                                        head->state.x, head->state.y);
+            if (layout_output_layout)
+            {
+                o->layout_output = layout_output_layout;
+                o->arrange_layers();
+            }
+        }
+    }
+
+    if (ok)
+        wlr_output_configuration_v1_send_succeeded(config);
+    else
+        wlr_output_configuration_v1_send_failed(config);
+
+    wlr_output_configuration_v1_destroy(config);
+}
+
+void
+MuWM::on_output_manager_test(wlr_output_configuration_v1 *config)
+{
+    bool ok    = false;
+    size_t len = 0;
+    if (auto *test_state
+        = wlr_output_configuration_v1_build_state(config, &len))
+    {
+        ok = wlr_backend_test(m_backend, test_state, len);
+
+        for (size_t i = 0; i < len; ++i)
+            wlr_output_state_finish(&test_state[i].base);
+        free(test_state);
+    }
+
+    if (ok)
+        wlr_output_configuration_v1_send_succeeded(config);
+    else
+        wlr_output_configuration_v1_send_failed(config);
+
+    wlr_output_configuration_v1_destroy(config);
+}
+
+void
+MuWM::update_output_configuration()
+{
+    wlr_output_configuration_v1 *config = wlr_output_configuration_v1_create();
+    if (!config)
+        return;
+
+    for (auto &output : m_outputs)
+    {
+        wlr_output_configuration_head_v1 *head
+            = wlr_output_configuration_head_v1_create(config, output->output);
+        if (!head)
+            continue;
+
+        head->state.x = output->layout_output->x;
+        head->state.y = output->layout_output->y;
+    }
+
+    wlr_output_manager_v1_set_configuration(m_output_manager, config);
 }
