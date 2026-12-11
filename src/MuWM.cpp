@@ -1481,7 +1481,6 @@ MuWM::toggle_fullscreen()
 {
     if (Toplevel *t = old_toplevel())
         t->set_fullscreen(!t->xdg_toplevel->scheduled.fullscreen);
-
 }
 
 void

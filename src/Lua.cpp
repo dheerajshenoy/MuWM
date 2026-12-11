@@ -1,5 +1,5 @@
-#include "MuWM.hpp"
 #include "Decoration.hpp"
+#include "MuWM.hpp"
 #include "Output.hpp"
 #include "Pointer.hpp"
 #include "Toplevel.hpp"
