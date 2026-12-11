@@ -178,7 +178,8 @@ Output::init()
 void
 Output::on_commit(wlr_output_event_commit *event)
 {
-    // The size or position changed (mode switch, VT switch back, transform, enabled)
+    // The size or position changed (mode switch, VT switch back, transform,
+    // enabled)
     constexpr uint32_t geometry = WLR_OUTPUT_STATE_MODE | WLR_OUTPUT_STATE_SCALE
                                   | WLR_OUTPUT_STATE_TRANSFORM
                                   | WLR_OUTPUT_STATE_ENABLED;

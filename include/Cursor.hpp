@@ -46,7 +46,8 @@ struct Cursor
     void end_grab();
     void update_grab();
     void on_toplevel_commit(Toplevel &t);
-    void on_set_cursor_shape(wlr_cursor_shape_manager_v1_request_set_shape_event *e);
+    void
+    on_set_cursor_shape(wlr_cursor_shape_manager_v1_request_set_shape_event *e);
 
     void process_motion(uint32_t time);
     wlr_surface *surface_at(double *sx, double *sy);
