@@ -70,7 +70,8 @@ finishing sections 1-4 should cover most of them.
 - [ ] `content-type` and `tearing-control` (games, video)
 - [x] `ext-workspace` (workspace modules in bars)
 - [ ] `security-context` (Flatpak sandboxing)
-- [ ] `xdg-dialog`, `xdg-toplevel-icon`, `xdg-toplevel-tag` and `xdg-system-bell`
+- [ ] `xdg-dialog`, `xdg-toplevel-icon` and `xdg-toplevel-tag`
+- [x] `xdg-system-bell` (marks the ringing window urgent)
 - [x] `alpha-modifier`
 - [ ] `transient-seat` (remote desktop)
 - [ ] `drm-lease` (VR headsets)

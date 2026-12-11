@@ -72,6 +72,7 @@ MuWM::~MuWM()
     m_output_manager_apply_listener.disconnect();
     m_output_manager_test_listener.disconnect();
     m_output_power_set_mode_listener.disconnect();
+    m_xdg_system_bell_ring_listener.disconnect();
 
     // The bindings and listeners hold Lua references, which must go before
     // the state
@@ -171,6 +172,16 @@ MuWM::init()
         wlr_log(WLR_ERROR, "Failed to create wlr_data_control_manager_v1");
         return false;
     }
+
+    m_xdg_system_bell = wlr_xdg_system_bell_v1_create(m_display, 1);
+    if (!m_xdg_system_bell)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_system_bell_v1");
+        return false;
+    }
+
+    m_xdg_system_bell_ring_listener.connect(
+        &m_xdg_system_bell->events.ring, this, &MuWM::on_xdg_system_bell_ring);
 
     m_server_decoration_manager
         = wlr_server_decoration_manager_create(m_display);
@@ -1858,4 +1869,19 @@ MuWM::now_ms() const
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+
+void
+MuWM::on_xdg_system_bell_ring(wlr_xdg_system_bell_v1_ring_event *event)
+{
+    if (event->surface)
+    {
+        if (Toplevel *t = toplevel_for(event->surface))
+        {
+            if (old_toplevel() == t)
+                return;
+
+            t->set_urgent(true);
+        }
+    }
 }

@@ -240,6 +240,7 @@ private:
     void on_request_start_drag(wlr_seat_request_start_drag_event *event);
     void on_start_drag(wlr_drag *drag);
     void on_drag_destroy(wlr_drag *drag);
+    void on_xdg_system_bell_ring(wlr_xdg_system_bell_v1_ring_event *event);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -271,6 +272,8 @@ private:
     Listener<MuWM, wlr_output_configuration_v1> m_output_manager_test_listener;
     Listener<MuWM, wlr_output_power_v1_set_mode_event>
         m_output_power_set_mode_listener;
+    Listener<MuWM, wlr_xdg_system_bell_v1_ring_event>
+        m_xdg_system_bell_ring_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -300,6 +303,7 @@ private:
     wlr_output_power_manager_v1 *m_output_power_manager{nullptr};
     wlr_server_decoration_manager *m_server_decoration_manager{nullptr};
     wlr_scene_tree *m_drag_icon_tree{nullptr};
+    wlr_xdg_system_bell_v1 *m_xdg_system_bell{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};
