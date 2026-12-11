@@ -330,6 +330,15 @@ MuWM::init()
         return false;
     }
 
+    auto *gcm = wlr_gamma_control_manager_v1_create(m_display);
+    if (!gcm)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_gamma_control_manager_v1");
+        return false;
+    }
+
+    wlr_scene_set_gamma_control_manager_v1(m_scene, gcm);
+
     m_xdg_shell = wlr_xdg_shell_create(m_display, 7);
     if (!m_xdg_shell)
     {
