@@ -255,6 +255,8 @@ Toplevel::set_sticky(bool s)
 
     // Child windows take their sticky colour from this one, so redraw them too
     std::vector<Toplevel *> family;
+    if (workspace)
+        workspace->arrange();
     muwm.collect_family(*this, family);
     for (Toplevel *t : family)
         t->update_border();
@@ -277,8 +279,9 @@ Toplevel::set_floating(bool f)
 {
     if (!workspace || floating == f)
         return;
-
     // if (xdg_toplevel->scheduled.maximized ||
+    if (workspace)
+        workspace->arrange();
     // xdg_toplevel->scheduled.fullscreen)
     //     return;
 
@@ -306,7 +309,8 @@ Toplevel::set_floating(bool f)
         float_box = wlr_box{tree->node.x, tree->node.y, geo.width, geo.height};
     }
 
-    workspace->arrange();
+    if (workspace)
+        workspace->arrange();
 }
 
 void
