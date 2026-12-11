@@ -59,8 +59,8 @@ finishing sections 1-4 should cover most of them.
   - [ ] `muwm.service` bound to `graphical-session.target`, and a shutdown target that stops it
   - [ ] `wayland-sessions/muwm.desktop` for display managers (`DesktopNames=MuWM`)
 - [x] `foreign-toplevel` management (taskbars)
-- [ ] `output-management` and `gamma-control`
-- [ ] `output-power-management` (turning screens off, e.g. `wlopm`)
+- [x] `output-management` and `gamma-control`
+- [x] `output-power-management` (turning screens off, e.g. `wlopm`)
 - [ ] `data-control`, `wlr` and `ext` (clipboard managers)
 - [ ] `virtual-keyboard` and `virtual-pointer` (`wtype`, remote desktop)
 - [ ] `keyboard-shortcuts-inhibit` (VMs, remote desktop)
