@@ -6,6 +6,7 @@ extern "C"
 #define namespace _namespace
 #include <wlr/types/wlr_layer_shell_v1.h>
 #undef namespace
+
 #include <wlr/backend/session.h>
 #include <wlr/render/allocator.h>
 #include <wlr/types/wlr_cursor_shape_v1.h>
@@ -26,8 +27,10 @@ extern "C"
 #include <wlr/types/wlr_xcursor_manager.h>
 #include <wlr/types/wlr_xdg_decoration_v1.h>
 #include <wlr/types/wlr_xdg_shell.h>
+#include <wlr/types/wlr_xdg_activation_v1.h>
 #include <wlr/util/edges.h>
 #include <wlr/util/log.h>
+
 #define static
 #include <wlr/backend.h>
 #include <wlr/backend/libinput.h>

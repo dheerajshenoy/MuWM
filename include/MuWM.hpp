@@ -152,6 +152,7 @@ public:
     void focus_output(const char *direction);
     void focus_next_output();
     void focus_prev_output();
+    void focus(Toplevel *toplevel);
     void focus(wlr_surface *surface);
     void focus(Output *output);
     void focus(const char *direction);
@@ -193,6 +194,8 @@ private:
     void on_toplevel_capture_request(
         wlr_ext_foreign_toplevel_image_capture_source_manager_v1_request
             *request);
+    void on_xdg_activation_request(
+        wlr_xdg_activation_v1_request_activate_event *event);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -211,6 +214,8 @@ private:
     Listener<MuWM,
              wlr_ext_foreign_toplevel_image_capture_source_manager_v1_request>
         m_toplevel_capture_listener;
+    Listener<MuWM, wlr_xdg_activation_v1_request_activate_event>
+        m_xdg_activation_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -232,6 +237,7 @@ private:
     wlr_session *m_session{nullptr};
     wlr_ext_foreign_toplevel_list_v1 *m_foreign_toplevel_list{nullptr};
     wlr_foreign_toplevel_manager_v1 *m_foreign_toplevel_manager{nullptr};
+    wlr_xdg_activation_v1 *m_xdg_activation{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};

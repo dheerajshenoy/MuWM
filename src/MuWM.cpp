@@ -61,6 +61,7 @@ MuWM::~MuWM()
     m_lock_destroy_listener.disconnect();
     m_session_active_listener.disconnect();
     m_toplevel_capture_listener.disconnect();
+    m_xdg_activation_listener.disconnect();
 
     // The bindings and listeners hold Lua references, which must go before
     // the state
@@ -134,6 +135,12 @@ MuWM::init()
 
     m_toplevel_capture_listener.connect(&mgr->events.new_request, this,
                                         &MuWM::on_toplevel_capture_request);
+
+    m_xdg_activation = wlr_xdg_activation_v1_create(m_display);
+
+    m_xdg_activation_listener.connect(
+        &m_xdg_activation->events.request_activate, this,
+        &MuWM::on_xdg_activation_request);
 
     wlr_viewporter_create(m_display);
     wlr_fractional_scale_manager_v1_create(m_display, 1);
@@ -565,7 +572,28 @@ MuWM::focus(Output *output)
         return;
 
     if (auto *t = output->workspaces[output->active].focused)
-        focus(t->xdg_toplevel->base->surface);
+        focus(t);
+}
+
+void
+MuWM::focus(Toplevel *t)
+{
+    if (m_locked || !t->workspace)
+        return;
+
+    if (m_exclusive_layer
+        && t->xdg_toplevel->base->surface
+               != m_exclusive_layer->layer_surface->surface)
+        return;
+
+    auto o = t->workspace->output;
+
+    if (int index = o->index_of(*t->workspace); index >= 0)
+    {
+        o->show_workspace(static_cast<std::size_t>(index));
+    }
+
+    focus(t->xdg_toplevel->base->surface);
 }
 
 void
@@ -604,7 +632,7 @@ MuWM::focus(const char *direction)
         wlr_log(WLR_ERROR, "focus: unknown direction '%s'", direction);
 
     if (next)
-        focus(next->xdg_toplevel->base->surface);
+        focus(next);
 }
 
 void
@@ -821,7 +849,7 @@ MuWM::cycle_focus(int step)
                             : static_cast<int>(it - ws.toplevels.begin());
 
     Toplevel *next = ws.toplevels[(current + step + count) % count];
-    focus(next->xdg_toplevel->base->surface);
+    focus(next);
 }
 
 void
@@ -948,7 +976,7 @@ MuWM::set_exclusive_layer(LayerSurface *ls)
     // Released: give focus back to the workspace's window
     Output *o = current_output();
     if (o && o->workspaces[o->active].focused)
-        focus(o->workspaces[o->active].focused->xdg_toplevel->base->surface);
+        focus(o->workspaces[o->active].focused);
     else
         clear_focus();
 }
@@ -1074,7 +1102,7 @@ MuWM::on_lock_unlock(void *)
 
     Output *o = current_output();
     if (o && o->workspaces[o->active].focused)
-        focus(o->workspaces[o->active].focused->xdg_toplevel->base->surface);
+        focus(o->workspaces[o->active].focused);
     else
         clear_focus();
 }
@@ -1314,4 +1342,18 @@ MuWM::focus_prev_output()
 
     if (it != m_outputs.end())
         focus(it->get());
+}
+
+void
+MuWM::on_xdg_activation_request(
+    wlr_xdg_activation_v1_request_activate_event *event)
+{
+    if (!event->surface)
+        return;
+
+    Toplevel *t = toplevel_for(event->surface);
+    if (!t)
+        return;
+
+    focus(t);
 }
