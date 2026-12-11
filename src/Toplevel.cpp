@@ -425,6 +425,13 @@ Toplevel::update_border()
         unfocused = muwm.config.border.unfocused_color;
     }
 
+    if (muwm.config.border.smart && workspace && workspace->toplevels.size() == 1)
+    {
+        for (int i = 0; i < 4; ++i)
+            wlr_scene_node_set_enabled(&border[i]->node, false);
+        return;
+    }
+
     for (int i = 0; i < 4; ++i)
     {
         wlr_scene_node_set_enabled(&border[i]->node,

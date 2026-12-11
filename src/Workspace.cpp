@@ -78,7 +78,9 @@ Workspace::arrange_master_stack()
         return;
 
     int n        = 0;
-    const int bw = config.border.width;
+    const int bw = (config.border.smart && toplevels.size() == 1)
+                       ? 0
+                       : config.border.width;
 
     for (Toplevel *t : toplevels)
     {
@@ -89,17 +91,16 @@ Workspace::arrange_master_stack()
         n++;
     }
 
+    auto inner_gap = config.gaps.inner;
+    wlr_box area   = usable_area();
+    int width      = area.width;
+    int height     = area.height;
+
     for (Toplevel *t : toplevels)
     {
         if (t->floating || t->xdg_toplevel->scheduled.maximized
             || t->xdg_toplevel->scheduled.fullscreen)
             continue;
-
-        wlr_box area = usable_area();
-        int width    = area.width;
-        int height   = area.height;
-
-        auto inner_gap = config.gaps.inner;
 
         if (n == 1)
         {
@@ -177,7 +178,8 @@ Workspace::usable_area()
     }
 
     // Outer gap applies in both cases (it was skipped when usable_area was set)
-    const int gap = config.gaps.outer;
+    const int gap
+        = (config.gaps.smart && toplevels.size() == 1) ? 0 : config.gaps.outer;
     if (gap > 0)
     {
         usable.x += gap;
