@@ -50,6 +50,16 @@ public:
         return m_scene;
     }
 
+    wlr_idle_notifier_v1 *idle_notifier() const
+    {
+        return m_idle_notifier;
+    }
+
+    wlr_idle_inhibit_manager_v1 *idle_inhibit_manager() const
+    {
+        return m_idle_inhibit_manager;
+    }
+
     std::vector<std::unique_ptr<Output>> &outputs()
     {
         return m_outputs;
@@ -238,6 +248,8 @@ private:
     wlr_ext_foreign_toplevel_list_v1 *m_foreign_toplevel_list{nullptr};
     wlr_foreign_toplevel_manager_v1 *m_foreign_toplevel_manager{nullptr};
     wlr_xdg_activation_v1 *m_xdg_activation{nullptr};
+    wlr_idle_inhibit_manager_v1 *m_idle_inhibit_manager{nullptr};
+    wlr_idle_notifier_v1 *m_idle_notifier{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};

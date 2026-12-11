@@ -47,6 +47,8 @@ Cursor::on_motion(wlr_pointer_motion_event *e)
 {
     wlr_cursor_move(cursor, &e->pointer->base, e->delta_x, e->delta_y);
     process_motion(e->time_msec);
+
+    wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
 }
 
 void
@@ -55,6 +57,8 @@ Cursor::on_motion_absolute(wlr_pointer_motion_absolute_event *e)
     // The nested backend uses this one
     wlr_cursor_warp_absolute(cursor, &e->pointer->base, e->x, e->y);
     process_motion(e->time_msec);
+
+    wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
 }
 
 wlr_surface *
@@ -109,6 +113,8 @@ Cursor::process_motion(uint32_t time)
 void
 Cursor::on_button(wlr_pointer_button_event *e)
 {
+    wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
+
     if (e->state == WL_POINTER_BUTTON_STATE_RELEASED)
     {
         // Always forward releases, so the seat's button count stays right
@@ -163,6 +169,8 @@ Cursor::on_axis(wlr_pointer_axis_event *e)
         muwm.seat(), e->time_msec, e->orientation, e->delta * factor,
         static_cast<int32_t>(std::lround(e->delta_discrete * factor)),
         e->source, e->relative_direction);
+
+    wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
 }
 
 void

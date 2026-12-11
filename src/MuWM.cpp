@@ -164,6 +164,20 @@ MuWM::init()
         return false;
     }
 
+    m_idle_inhibit_manager = wlr_idle_inhibit_v1_create(m_display);
+    if (!m_idle_inhibit_manager)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_idle_inhibit_manager_v1");
+        return false;
+    }
+
+    m_idle_notifier = wlr_idle_notifier_v1_create(m_display);
+    if (!m_idle_notifier)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_idle_notifier_v1");
+        return false;
+    }
+
     m_foreign_toplevel_list
         = wlr_ext_foreign_toplevel_list_v1_create(m_display, 1);
     if (!m_foreign_toplevel_list)

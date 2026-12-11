@@ -75,6 +75,7 @@ Keyboard::on_key(wlr_keyboard_key_event *event)
 {
     const bool pressed = event->state == WL_KEYBOARD_KEY_STATE_PRESSED;
 
+    wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
     // VT switch: needs the modifier-aware lookup (Ctrl+Alt+F1 becomes
     // XF86Switch_VT_1). Works even while locked.
     const xkb_keysym_t *vt_syms{nullptr};
