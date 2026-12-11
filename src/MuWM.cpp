@@ -1052,6 +1052,33 @@ MuWM::kill_focused()
 }
 
 void
+MuWM::swap_master()
+{
+    Output *o = current_output();
+    if (!o)
+        return;
+
+    Workspace &ws = o->workspaces[o->active];
+
+    if (ws.layout != LayoutType::MasterStack)
+        return;
+
+    if (ws.toplevels.size() < 2)
+        return;
+
+    Toplevel *focused = ws.focused;
+    if (!focused)
+        return;
+
+    if (focused == ws.toplevels.front())
+        return;
+
+    std::swap(ws.toplevels.front(), *std::ranges::find(ws.toplevels, focused));
+
+    ws.arrange();
+}
+
+void
 MuWM::cycle_focus(int step)
 {
     Output *o = current_output();

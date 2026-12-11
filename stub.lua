@@ -23,12 +23,12 @@ muwm.output.focus_prev = function() end
 ---@param callback fun() The function to call when the event is triggered
 muwm.on = function(event, callback) end
 
---- Unregisters an event listener for the compositor
+---Unregisters an event listener for the compositor
 ---@param event string The name of the event to stop listening to
 ---@param callback fun() The function to remove from the event listeners
 muwm.off = function(event, callback) end
 
---- Registers a one-time event listener for the compositor
+---Registers a one-time event listener for the compositor
 ---@param event string The name of the event to listen to
 ---@param callback fun() The function to call when the event is triggered
 muwm.once = function(event, callback) end
@@ -41,34 +41,37 @@ muwm.win = {}
 ---Kills the currently focused window
 muwm.win.kill = function() end
 
---- Focuses the window in the given direction
+---Focuses the window in the given direction
 ---@param direction "left" | "right" | "up" | "down"
 muwm.win.focus = function(direction) end
 
---- Toggle the fullscreen state of the currently focused window
+---Toggle the fullscreen state of the currently focused window
 muwm.win.toggle_fullscreen = function() end
 
---- Toggle the floating state of the currently focused window
+---Toggle the floating state of the currently focused window
 muwm.win.toggle_floating = function() end
 
---- Toggle the maximize state of the currently focused window
+---Toggle the maximize state of the currently focused window
 muwm.win.toggle_maximize = function() end
 
---- Toggle the sticky state of the currently focused window
+---Toggle the sticky state of the currently focused window
 muwm.win.toggle_sticky = function() end
 
---- Toggle the minimize state of the currently focused window
+---Toggle the minimize state of the currently focused window
 muwm.win.toggle_minimize = function() end
 
---- Focus the next window on the current workspace
+---Focus the next window on the current workspace
 muwm.win.focus_next = function() end
 
---- Focus the previous window on the current workspace
+---Focus the previous window on the current workspace
 muwm.win.focus_prev = function() end
 
---- Move the focused window to a workspace
+---Move the focused window to a workspace
 ---@param n integer The workspace number, starting at 1
 muwm.win.move_to_workspace = function(n) end
+
+---Swap the focused window with the master window
+muwm.win.swap_master = function() end
 
 -- ####################################### muwm.workspace ##########################################
 

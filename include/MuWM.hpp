@@ -193,6 +193,7 @@ public:
     void cycle_focus(int direction);
     void move_to_workspace(int n);
     void kill_focused();
+    void swap_master();
     void toggle_fullscreen();
     void toggle_maximize();
     void toggle_sticky();

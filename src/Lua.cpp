@@ -403,6 +403,7 @@ MuWM::init_lua()
 
             .beginNamespace("win")
                 .addFunction("kill", [this]() { kill_focused(); })
+                .addFunction("swap_master", [this]() { swap_master(); })
                 .addFunction("toggle_fullscreen", [this]() { toggle_fullscreen(); })
                 .addFunction("toggle_maximize", [this]() { toggle_maximize(); })
                 .addFunction("toggle_sticky", [this]() { toggle_sticky(); })
