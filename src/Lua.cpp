@@ -289,15 +289,6 @@ MuWM::init_lua()
                         set_color(c->border.sticky_unfocused_color, t["sticky_unfocused_color"]);
                         })
 
-                .addProperty("outputs",
-                        +[](const Config* c) { return const_cast<std::unordered_map<std::string, Config::OutputConfig>*>(&c->outputs); },
-                        +[](Config* c, luabridge::LuaRef t) {
-                        if (!t.isTable()) return;
-                        for (luabridge::Iterator it(t); !it.isNil(); ++it)
-                        {
-                        }
-                        })
-
                 .addProperty("gaps",
                         +[](const Config* c) { return const_cast<Config::Gaps*>(&c->gaps); },
                         +[](Config* c, luabridge::LuaRef t) {
