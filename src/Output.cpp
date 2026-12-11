@@ -141,7 +141,6 @@ Output::init()
         wlr_scene_node_set_position(&workspaces[i].tree->node, layout_output->x,
                                     layout_output->y);
         ws.layout = layout;
-        ws.set_enabled(i == active);
         ws.handle = wlr_ext_workspace_handle_v1_create(
             muwm->workspace_manager(), id.c_str(),
             EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_ACTIVATE);
@@ -158,6 +157,17 @@ Output::init()
     }
 
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_TOP);
+
+    for (uint32_t i = 0; i < workspaces.size(); ++i)
+    {
+        auto &ws     = workspaces[i];
+        auto *fstree = wlr_scene_tree_create(tree);
+        wlr_scene_node_set_position(&fstree->node, layout_output->x,
+                                    layout_output->y);
+        ws.fullscreen_tree = fstree;
+        ws.set_enabled(i == active);
+    }
+
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY);
 
     // Hotplugged while locked: cover the new output too
@@ -202,8 +212,13 @@ Output::arrange_layers()
                                             layout_output->y);
 
         for (auto &ws : workspaces)
+        {
             wlr_scene_node_set_position(&ws.tree->node, layout_output->x,
                                         layout_output->y);
+
+            wlr_scene_node_set_position(&ws.fullscreen_tree->node,
+                                        layout_output->x, layout_output->y);
+        }
     }
 
     wlr_box full{};
@@ -302,6 +317,7 @@ Output::on_destroy(void *)
         }
 
         wlr_scene_node_destroy(&ws.tree->node);
+        wlr_scene_node_destroy(&ws.fullscreen_tree->node);
     }
 
     wlr_scene_output_destroy(scene_output);

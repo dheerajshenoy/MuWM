@@ -305,27 +305,8 @@ Toplevel::update_geometry()
     if (!output)
         return;
 
-    // || xdg_toplevel->scheduled.fullscreen)
-    if (xdg_toplevel->scheduled.maximized)
-    {
-        if (!saved)
-        {
-            const wlr_box &geo = xdg_toplevel->base->geometry;
-            saved = wlr_box{tree->node.x, tree->node.y, geo.width, geo.height};
-        }
-
-        int bw = muwm.config.border.width;
-
-        wlr_scene_node_set_position(&tree->node, output->usable_area.x + bw,
-                                    output->usable_area.y + bw);
-
-        wlr_scene_node_raise_to_top(&tree->node);
-        wlr_xdg_toplevel_set_size(xdg_toplevel,
-                                  output->usable_area.width - 2 * bw,
-                                  output->usable_area.height - 2 * bw);
-    }
-
-    else if (xdg_toplevel->scheduled.fullscreen)
+    // Fullscreen first: a window can be both, and fullscreen wins
+    if (xdg_toplevel->scheduled.fullscreen)
     {
         if (!saved)
         {
@@ -336,13 +317,45 @@ Toplevel::update_geometry()
         int width, height;
         wlr_output_effective_resolution(output->output, &width, &height);
 
+        // Above the TOP layer, so it covers panels
+        wlr_scene_node_reparent(&tree->node, workspace->fullscreen_tree);
         wlr_scene_node_set_position(&tree->node, 0, 0);
         wlr_scene_node_raise_to_top(&tree->node);
         wlr_xdg_toplevel_set_size(xdg_toplevel, width, height);
     }
 
+    else if (xdg_toplevel->scheduled.maximized)
+    {
+        if (!saved)
+        {
+            const wlr_box &geo = xdg_toplevel->base->geometry;
+            saved = wlr_box{tree->node.x, tree->node.y, geo.width, geo.height};
+        }
+
+        int bw = muwm.config.border.width;
+
+        wlr_box usable = output->usable_area;
+
+        // Not arranged yet: fall back to the whole output
+        if (usable.width <= 0 || usable.height <= 0)
+        {
+            usable = {};
+            wlr_output_effective_resolution(output->output, &usable.width,
+                                            &usable.height);
+        }
+
+        // May be leaving fullscreen while still maximized
+        wlr_scene_node_reparent(&tree->node, workspace->tree);
+        wlr_scene_node_set_position(&tree->node, usable.x + bw, usable.y + bw);
+
+        wlr_scene_node_raise_to_top(&tree->node);
+        wlr_xdg_toplevel_set_size(xdg_toplevel, usable.width - 2 * bw,
+                                  usable.height - 2 * bw);
+    }
+
     else if (saved)
     {
+        wlr_scene_node_reparent(&tree->node, workspace->tree);
         wlr_scene_node_set_position(&tree->node, saved->x, saved->y);
         wlr_xdg_toplevel_set_size(xdg_toplevel, saved->width, saved->height);
         saved.reset();

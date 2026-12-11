@@ -22,6 +22,7 @@ Workspace::add(Toplevel &t)
                                                     output->output);
 
     update_ws_handle();
+    t.update_geometry();
 }
 
 void
@@ -44,6 +45,7 @@ void
 Workspace::set_enabled(bool enabled)
 {
     wlr_scene_node_set_enabled(&tree->node, enabled);
+    wlr_scene_node_set_enabled(&fullscreen_tree->node, enabled);
     output->muwm->update_idle_inhibit();
 
     if (handle)
