@@ -112,8 +112,57 @@ MuWM::init()
         return false;
     }
 
-    wlr_ext_output_image_capture_source_manager_v1_create(m_display, 1);
-    wlr_ext_image_copy_capture_manager_v1_create(m_display, 1);
+    if (!wlr_ext_output_image_capture_source_manager_v1_create(m_display, 1))
+    {
+        wlr_log(
+            WLR_ERROR,
+            "Failed to create wlr_ext_output_image_capture_source_manager_v1");
+        return false;
+    }
+
+    if (!wlr_ext_image_copy_capture_manager_v1_create(m_display, 1))
+    {
+        wlr_log(WLR_ERROR,
+                "Failed to create wlr_ext_image_copy_capture_manager_v1");
+        return false;
+    }
+
+    if (!wlr_viewporter_create(m_display))
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_viewporter");
+        return false;
+    }
+
+    if (!wlr_fractional_scale_manager_v1_create(m_display, 1))
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_fractional_scale_manager_v1");
+        return false;
+    }
+
+    if (!wlr_subcompositor_create(m_display))
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_subcompositor");
+        return false;
+    }
+
+    if (!wlr_data_device_manager_create(m_display))
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_data_device_manager");
+        return false;
+    }
+
+    if (!wlr_screencopy_manager_v1_create(m_display))
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_screencopy_manager_v1");
+        return false;
+    }
+
+    if (!wlr_primary_selection_v1_device_manager_create(m_display))
+    {
+        wlr_log(WLR_ERROR,
+                "Failed to create wlr_primary_selection_v1_device_manager");
+        return false;
+    }
 
     m_foreign_toplevel_list
         = wlr_ext_foreign_toplevel_list_v1_create(m_display, 1);
@@ -141,9 +190,6 @@ MuWM::init()
     m_xdg_activation_listener.connect(
         &m_xdg_activation->events.request_activate, this,
         &MuWM::on_xdg_activation_request);
-
-    wlr_viewporter_create(m_display);
-    wlr_fractional_scale_manager_v1_create(m_display, 1);
 
     m_foreign_toplevel_manager
         = wlr_foreign_toplevel_manager_v1_create(m_display);
@@ -198,9 +244,6 @@ MuWM::init()
         return false;
     }
 
-    wlr_subcompositor_create(m_display);
-    wlr_data_device_manager_create(m_display);
-
     m_output_layout = wlr_output_layout_create(m_display);
     if (!m_output_layout)
     {
@@ -208,8 +251,11 @@ MuWM::init()
         return false;
     }
 
-    wlr_screencopy_manager_v1_create(m_display);
-    wlr_xdg_output_manager_v1_create(m_display, m_output_layout);
+    if (!wlr_xdg_output_manager_v1_create(m_display, m_output_layout))
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_output_manager_v1");
+        return false;
+    }
 
     m_scene = wlr_scene_create();
     if (!m_scene)
@@ -294,8 +340,6 @@ MuWM::init()
 
     m_new_input_listener.connect(&m_backend->events.new_input, this,
                                  &MuWM::on_new_input_device);
-
-    wlr_primary_selection_v1_device_manager_create(m_display);
 
     m_selection_listener.connect(&m_seat->events.request_set_selection, this,
                                  &MuWM::on_request_set_selection);

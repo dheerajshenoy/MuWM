@@ -50,6 +50,11 @@ public:
         return m_scene;
     }
 
+    std::vector<std::unique_ptr<Output>> &outputs()
+    {
+        return m_outputs;
+    }
+
     wlr_scene_output_layout *scene_layout_output() const
     {
         return m_scene_output_layout;
@@ -81,11 +86,6 @@ public:
     Output *current_output();
 
     Config config;
-
-    std::vector<std::unique_ptr<Output>> &outputs()
-    {
-        return m_outputs;
-    }
 
     std::vector<std::unique_ptr<Toplevel>> &toplevels()
     {
