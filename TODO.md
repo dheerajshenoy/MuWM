@@ -68,7 +68,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] `single-pixel-buffer`
 - [ ] `linux-drm-syncobj` (explicit sync, needed on NVIDIA)
 - [ ] `content-type` and `tearing-control` (games, video)
-- [ ] `ext-workspace` (workspace modules in bars)
+- [x] `ext-workspace` (workspace modules in bars)
 - [ ] `security-context` (Flatpak sandboxing)
 - [ ] `xdg-dialog`, `xdg-toplevel-icon`, `xdg-toplevel-tag` and `xdg-system-bell`
 - [ ] `alpha-modifier`
