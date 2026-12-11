@@ -68,6 +68,7 @@ MuWM::~MuWM()
     m_workspace_commit_listener.disconnect();
     m_output_manager_apply_listener.disconnect();
     m_output_manager_test_listener.disconnect();
+    m_output_power_set_mode_listener.disconnect();
 
     // The bindings and listeners hold Lua references, which must go before
     // the state
@@ -117,6 +118,17 @@ MuWM::init()
         wlr_log(WLR_ERROR, "Failed to create Wayland display");
         return false;
     }
+
+    m_output_power_manager = wlr_output_power_manager_v1_create(m_display);
+    if (!m_output_power_manager)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_output_power_manager_v1");
+        return false;
+    }
+
+    m_output_power_set_mode_listener.connect(
+        &m_output_power_manager->events.set_mode, this,
+        &MuWM::on_output_power_set_mode);
 
     if (!wlr_fixes_create(m_display, 1))
     {
@@ -1693,4 +1705,17 @@ MuWM::update_output_configuration()
     }
 
     wlr_output_manager_v1_set_configuration(m_output_manager, config);
+}
+
+void
+MuWM::on_output_power_set_mode(wlr_output_power_v1_set_mode_event *event)
+{
+    wlr_output_state state;
+    wlr_output_state_init(&state);
+
+    wlr_output_state_set_enabled(&state,
+                                 event->mode == ZWLR_OUTPUT_POWER_V1_MODE_ON);
+
+    wlr_output_commit_state(event->output, &state);
+    wlr_output_state_finish(&state);
 }

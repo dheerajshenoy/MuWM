@@ -61,6 +61,7 @@ target_include_directories(${PROJECT_NAME} SYSTEM PRIVATE
 
 add_protocol(${PROJECT_NAME} ${WP_DIR}/stable/xdg-shell/xdg-shell.xml)
 add_protocol(${PROJECT_NAME} /usr/share/wlr-protocols/unstable/wlr-layer-shell-unstable-v1.xml)
+add_protocol(${PROJECT_NAME} /usr/share/wlr-protocols/unstable/wlr-output-power-management-unstable-v1.xml)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
     PkgConfig::DEPS
