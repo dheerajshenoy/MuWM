@@ -122,9 +122,8 @@ MuWM::init()
         return false;
     }
 
-    m_workspace_commit_listener.connect(
-        &m_workspace_manager->events.commit, this,
-        &MuWM::on_workspace_commit);
+    m_workspace_commit_listener.connect(&m_workspace_manager->events.commit,
+                                        this, &MuWM::on_workspace_commit);
 
     if (!wlr_ext_output_image_capture_source_manager_v1_create(m_display, 1))
     {
@@ -1453,35 +1452,37 @@ MuWM::on_xdg_activation_request(
     if (!event->surface)
         return;
 
-    Toplevel *t = toplevel_for(event->surface);
-    if (!t)
-        return;
+    if (Toplevel *t = toplevel_for(event->surface))
+    {
+        if (old_toplevel() == t)
+            return;
 
-    const auto &foa = config.focus_on_activation;
-    if (foa == "focus")
-    {
-        focus(t);
-    }
-    else if (foa == "urgent")
-    {
-        t->set_urgent(true);
-    }
-    else if (foa == "smart")
-    {
-        // Focus the window if its workspace is shown on any output,
-        // otherwise only mark it urgent
-        if (t->workspace && t->workspace->output)
+        const auto &foa = config.focus_on_activation;
+        if (foa == "focus")
         {
-            Output *o = t->workspace->output;
-            if (&o->workspaces[o->active] == t->workspace)
-                focus(t);
-            else
-                t->set_urgent(true);
+            focus(t);
         }
-    }
-    else
-    {
-        // Do nothing
+        else if (foa == "urgent")
+        {
+            t->set_urgent(true);
+        }
+        else if (foa == "smart")
+        {
+            // Focus the window if its workspace is shown on any output,
+            // otherwise only mark it urgent
+            if (t->workspace && t->workspace->output)
+            {
+                Output *o = t->workspace->output;
+                if (&o->workspaces[o->active] == t->workspace)
+                    focus(t);
+                else
+                    t->set_urgent(true);
+            }
+        }
+        else
+        {
+            // Do nothing
+        }
     }
 }
 
