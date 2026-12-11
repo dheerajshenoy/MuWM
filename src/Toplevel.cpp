@@ -71,6 +71,20 @@ Toplevel::on_map(void *data)
         wlr_scene_node_set_position(
             &tree->node, p->tree->node.x + (theirs.width - mine.width) / 2,
             p->tree->node.y + (theirs.height - mine.height) / 2);
+
+        if (this->xdg_toplevel->parent)
+            set_floating(true);
+        else
+        {
+            auto current = this->xdg_toplevel->current;
+            if (current.min_height == current.max_height
+                && current.min_width == current.max_width)
+            {
+                float_box = wlr_box{tree->node.x, tree->node.y, mine.width,
+                                    mine.height};
+                set_floating(true);
+            }
+        }
     }
     else if (Output *o = muwm.current_output())
     {
