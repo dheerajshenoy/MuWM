@@ -96,6 +96,11 @@ Workspace::arrange_master_stack()
     int width      = area.width;
     int height     = area.height;
 
+    // The stack takes what the master leaves, so the two always add up to the
+    // full width even when it isn't divisible by 3
+    const int master_width = width * 2 / 3;
+    const int stack_width  = width - master_width;
+
     for (Toplevel *t : toplevels)
     {
         if (t->floating || t->xdg_toplevel->scheduled.maximized
@@ -113,7 +118,7 @@ Workspace::arrange_master_stack()
 
         if (t == toplevels.front())
         {
-            wlr_xdg_toplevel_set_size(t->xdg_toplevel, width * 2 / 3 - 2 * bw,
+            wlr_xdg_toplevel_set_size(t->xdg_toplevel, master_width - 2 * bw,
                                       height - 2 * bw);
             wlr_scene_node_set_position(&t->tree->node, area.x + bw,
                                         area.y + bw);
@@ -134,10 +139,10 @@ Workspace::arrange_master_stack()
             const int gap_below = last ? 0 : inner_gap;
 
             wlr_xdg_toplevel_set_size(t->xdg_toplevel,
-                                      width / 3 - 2 * bw - inner_gap,
+                                      stack_width - 2 * bw - inner_gap,
                                       cell_height - 2 * bw - gap_below);
             wlr_scene_node_set_position(&t->tree->node,
-                                        area.x + width * 2 / 3 + bw + inner_gap,
+                                        area.x + master_width + bw + inner_gap,
                                         area.y + bw + stack_height * index);
         }
     }
