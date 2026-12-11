@@ -5,6 +5,9 @@ Newest first.
 ## Unreleased
 
 ### Added
+- `ext-workspace` support (read-only for now): bars see each output's
+  workspaces with their active and urgent state. Switching workspaces from a
+  bar is not supported yet.
 - `wlr-layer-shell` support: panels, launchers, notifications and wallpapers.
   Layer trees sit around the workspaces on each output, and exclusive zones
   shrink the area used by the layouts.
