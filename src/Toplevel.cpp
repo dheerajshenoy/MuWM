@@ -334,7 +334,7 @@ Toplevel::update_geometry()
 
         int bw = muwm.config.border.width;
 
-        wlr_box usable = output->usable_area;
+        wlr_box usable = workspace->usable_area();
 
         // Not arranged yet: fall back to the whole output
         if (usable.width <= 0 || usable.height <= 0)
@@ -425,8 +425,9 @@ Toplevel::update_border()
         unfocused = muwm.config.border.unfocused_color;
     }
 
-    if (muwm.config.border.smart && workspace
-        && workspace->toplevels.size() == 1)
+    if (muwm.config.border.smart
+        && (workspace && workspace->toplevels.size() == 1)
+        && (xdg_toplevel->current.fullscreen || !floating))
     {
         for (int i = 0; i < 4; ++i)
             wlr_scene_node_set_enabled(&border[i]->node, false);
