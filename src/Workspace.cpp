@@ -89,9 +89,11 @@ Workspace::arrange_master_stack()
     }
 
     auto inner_gap = config.gaps.inner;
-    wlr_box area   = usable_area();
-    int width      = area.width;
-    int height     = area.height;
+
+    // If there's only one window (non-floating)
+    wlr_box area = usable_area(true);
+    int width    = area.width;
+    int height   = area.height;
 
     // The stack takes what the master leaves, so the two always add up to the
     // full width even when it isn't divisible by 3
@@ -183,7 +185,7 @@ Workspace::usable_area(bool include_outer_gap) const
 
     if (include_outer_gap)
     {
-        const int gap = (config.gaps.smart && toplevels.size() == 1)
+        const int gap = (config.gaps.smart && tiled_windows_count() <= 1)
                             ? 0
                             : config.gaps.outer;
         if (gap > 0)
@@ -270,4 +272,11 @@ Workspace::update_ws_handle()
     wlr_ext_workspace_handle_v1_set_urgent(
         handle,
         std::ranges::any_of(toplevels, [](Toplevel *t) { return t->urgent; }));
+}
+
+int
+Workspace::tiled_windows_count() const
+{
+    return std::ranges::count_if(toplevels,
+                                 [](Toplevel *t) { return t->is_tiled(); });
 }

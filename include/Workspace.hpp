@@ -24,6 +24,8 @@ struct Workspace
 
     void update_ws_handle();
 
+    int tiled_windows_count() const;
+
     wlr_box usable_area(bool include_outer_gap = true) const;
     void add(Toplevel &);
     void remove(Toplevel &);

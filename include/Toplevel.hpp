@@ -36,6 +36,7 @@ struct Toplevel
     std::optional<wlr_box> saved;     // set while maximized or fullscreen
     std::optional<wlr_box> float_box; // last floating position and size
 
+    bool is_tiled() const;
     void on_request_move(void *);
     void on_request_resize(wlr_xdg_toplevel_resize_event *event);
     void on_commit(void *data);

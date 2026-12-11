@@ -405,7 +405,7 @@ Toplevel::hides_border() const
     if (xdg_toplevel->scheduled.maximized)
         return true;
 
-    return workspace && workspace->toplevels.size() == 1 && !floating;
+    return workspace && workspace->tiled_windows_count() == 1 && !floating;
 }
 
 void
@@ -544,4 +544,11 @@ Toplevel::set_urgent(bool urgent)
 
     if (workspace)
         workspace->update_ws_handle();
+}
+
+bool
+Toplevel::is_tiled() const
+{
+    return !floating && !xdg_toplevel->scheduled.maximized
+           && !xdg_toplevel->scheduled.fullscreen;
 }
