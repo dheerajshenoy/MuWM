@@ -188,6 +188,10 @@ muwm.opt.client_side_decorations = false
 ---@type table<string, OutputOptions>
 muwm.opt.outputs = {}
 
+---Workspace options
+---@class WorkspaceOptions
+muwm.opt.workspace = {}
+
 -- ####################################### misc ##############################################
 
 ---Quits the compositor
