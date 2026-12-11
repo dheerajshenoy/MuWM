@@ -118,6 +118,12 @@ MuWM::init()
         return false;
     }
 
+    if (!wlr_fixes_create(m_display, 1))
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_fixes");
+        return false;
+    }
+
     m_output_manager = wlr_output_manager_v1_create(m_display);
     if (!m_output_manager)
     {

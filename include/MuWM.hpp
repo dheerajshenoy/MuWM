@@ -155,7 +155,7 @@ public:
     void update_idle_inhibit();
     void update_output_configuration();
 
-    Output* output_for(wlr_output *output);
+    Output *output_for(wlr_output *output);
     Toplevel *toplevel_for(wlr_surface *surface);
     LayerSurface *layer_surface_for(wlr_surface *surface);
     void collect_family(Toplevel &toplevel, std::vector<Toplevel *> &family);

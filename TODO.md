@@ -77,7 +77,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] `color-management` and `color-representation` (HDR)
 - [ ] `export-dmabuf` (older capture tools, e.g. `wlrobs`)
 - [ ] `server-decoration` (older KDE decoration protocol)
-- [ ] `fixes`
+- [x] `fixes`
 - [x] VT switching and `wlr_session` handling
   - [x] Test on a real TTY: VT switch (also while locked), focus and layout after returning
 - [x] Clean shutdown on `SIGINT` / `SIGTERM`
