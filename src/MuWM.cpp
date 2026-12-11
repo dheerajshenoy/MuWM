@@ -119,6 +119,25 @@ MuWM::init()
         return false;
     }
 
+    auto *xdg_foreign_registry = wlr_xdg_foreign_registry_create(m_display);
+    if (!xdg_foreign_registry)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_foreign_registry");
+        return false;
+    }
+
+    if (!wlr_xdg_foreign_v1_create(m_display, xdg_foreign_registry))
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_foreign_v1");
+        return false;
+    }
+
+    if (!wlr_xdg_foreign_v2_create(m_display, xdg_foreign_registry))
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_foreign_v2");
+        return false;
+    }
+
     if (!wlr_ext_data_control_manager_v1_create(m_display, 1))
     {
         wlr_log(WLR_ERROR, "Failed to create wlr_ext_data_control_manager_v1");
