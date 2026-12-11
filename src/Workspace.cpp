@@ -40,6 +40,7 @@ void
 Workspace::set_enabled(bool enabled)
 {
     wlr_scene_node_set_enabled(&tree->node, enabled);
+    output->muwm->update_idle_inhibit();
 }
 
 void

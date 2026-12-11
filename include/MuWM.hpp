@@ -146,9 +146,11 @@ public:
         return m_display;
     }
 
+    bool idle_inhibitor_active(IdleInhibitor &inhibitor);
     void update_idle_inhibit();
 
     Toplevel *toplevel_for(wlr_surface *surface);
+    LayerSurface *layer_surface_for(wlr_surface *surface);
     void collect_family(Toplevel &toplevel, std::vector<Toplevel *> &family);
     void set_exclusive_layer(LayerSurface *ls);
     // Toplevel holding keyboard focus, or nullptr (none, or a layer surface)

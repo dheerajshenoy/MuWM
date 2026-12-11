@@ -59,6 +59,7 @@ void
 Toplevel::on_map(void *data)
 {
     wlr_scene_node_set_enabled(&tree->node, true);
+    muwm.update_idle_inhibit();
 
     Toplevel *p = parent();
     if (p && p->workspace)
@@ -151,6 +152,7 @@ Toplevel::on_unmap(void *)
         muwm.cursor().end_grab();
 
     wlr_scene_node_set_enabled(&tree->node, false);
+    muwm.update_idle_inhibit();
 
     if (foreign_handle)
     {

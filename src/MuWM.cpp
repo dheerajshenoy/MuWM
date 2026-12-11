@@ -965,6 +965,16 @@ MuWM::toplevel_for(wlr_surface *surface)
     return nullptr;
 }
 
+LayerSurface *
+MuWM::layer_surface_for(wlr_surface *surface)
+{
+    surface = wlr_surface_get_root_surface(surface);
+    for (auto &ls : m_layer_surfaces)
+        if (ls->layer_surface->surface == surface)
+            return ls.get();
+    return nullptr;
+}
+
 void
 MuWM::raise(Toplevel &toplevel)
 {
@@ -1094,6 +1104,8 @@ MuWM::on_new_lock(wlr_session_lock_v1 *lock)
     }
 
     m_locked = true;
+    update_idle_inhibit();
+
     clear_focus();
     m_lock_new_surface_listener.connect(&lock->events.new_surface, this,
                                         &MuWM::on_lock_new_surface);
@@ -1164,6 +1176,7 @@ void
 MuWM::on_lock_unlock(void *)
 {
     m_locked = false; // only a real unlock clears this
+    update_idle_inhibit();
     wlr_scene_node_destroy(&m_lock_tree->node);
     m_lock_tree = nullptr;
 
@@ -1472,5 +1485,37 @@ void
 MuWM::update_idle_inhibit()
 {
     wlr_idle_notifier_v1_set_inhibited(m_idle_notifier,
-                                       !m_idle_inhibitors.empty());
+                                       std::ranges::any_of(m_idle_inhibitors,
+                                                           [this](const auto &i)
+    { return idle_inhibitor_active(*i); }));
+}
+
+bool
+MuWM::idle_inhibitor_active(IdleInhibitor &inhibitor)
+{
+    if (m_locked)
+        return false;
+
+    // If the toplevel is on a workspace that is not currently shown, the
+    // inhibitor is not active.
+    if (Toplevel *t = toplevel_for(inhibitor.inhibitor->surface))
+    {
+        int _x, _y;
+        return wlr_scene_node_coords(&t->surface_tree->node, &_x, &_y);
+    }
+
+    // If the layer surface is on an output that is not currently shown, the
+    // inhibitor is not active.
+    if (LayerSurface *ls = layer_surface_for(inhibitor.inhibitor->surface))
+    {
+        if (ls->scene_ls)
+        {
+            int _x, _y;
+            return wlr_scene_node_coords(&ls->scene_ls->tree->node, &_x, &_y);
+        }
+        else
+            return false;
+    }
+
+    return false;
 }
