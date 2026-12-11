@@ -321,6 +321,9 @@ Output::move_to_workspace(Toplevel &toplevel, size_t index)
         muwm->focus(old->focused->xdg_toplevel->base->surface);
     else
         muwm->clear_focus();
+
+    if (old)
+        old->arrange();
 }
 
 int
