@@ -12,6 +12,9 @@ Cursor::Cursor(MuWM &muwm) : muwm(muwm), cursor(wlr_cursor_create())
     xcursor_manager = wlr_xcursor_manager_create(
         muwm.config.mouse.theme.c_str(), muwm.config.mouse.size);
 
+    cursor_shape_manager
+        = wlr_cursor_shape_manager_v1_create(muwm.display(), 1);
+
     wlr_cursor_attach_output_layout(cursor, muwm.output_layout());
     motion.connect(&cursor->events.motion, this, &Cursor::on_motion);
     motion_absolute.connect(&cursor->events.motion_absolute, this,
@@ -21,17 +24,19 @@ Cursor::Cursor(MuWM &muwm) : muwm(muwm), cursor(wlr_cursor_create())
     frame.connect(&cursor->events.frame, this, &Cursor::on_frame);
     set_cursor.connect(&muwm.seat()->events.request_set_cursor, this,
                        &Cursor::on_set_cursor);
+    request_set_shape.connect(&cursor_shape_manager->events.request_set_shape,
+                              this, &Cursor::on_set_cursor_shape);
 }
 
 Cursor::~Cursor()
 {
-    // wlroots asserts that no listeners remain on destroy
     motion.disconnect();
     motion_absolute.disconnect();
     button.disconnect();
     axis.disconnect();
     frame.disconnect();
     set_cursor.disconnect();
+    request_set_shape.disconnect();
 
     wlr_xcursor_manager_destroy(xcursor_manager);
     wlr_cursor_destroy(cursor);
@@ -253,4 +258,14 @@ Cursor::on_toplevel_commit(Toplevel &t)
         y = grab_box.y + grab_box.height - geo.height;
 
     wlr_scene_node_set_position(&t.tree->node, x, y);
+}
+
+void
+Cursor::on_set_cursor_shape(
+    wlr_cursor_shape_manager_v1_request_set_shape_event *e)
+{
+    if (e->seat_client == muwm.seat()->pointer_state.focused_client)
+        if (e->device_type == WLR_CURSOR_SHAPE_MANAGER_V1_DEVICE_TYPE_POINTER)
+            wlr_cursor_set_xcursor(cursor, xcursor_manager,
+                                   wlr_cursor_shape_v1_name(e->shape));
 }

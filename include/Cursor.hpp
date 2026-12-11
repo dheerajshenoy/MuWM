@@ -19,6 +19,8 @@ struct Cursor
     MuWM &muwm;
     wlr_cursor *cursor{nullptr};
     wlr_xcursor_manager *xcursor_manager{nullptr};
+    wlr_cursor_shape_manager_v1 *cursor_shape_manager{nullptr};
+
     Grab grab{Grab::None};
     Toplevel *grabbed{nullptr};
     double grab_x{0}, grab_y{0}; // pointer position at the start
@@ -31,6 +33,8 @@ struct Cursor
     Listener<Cursor, wlr_pointer_axis_event> axis;
     Listener<Cursor> frame;
     Listener<Cursor, wlr_seat_pointer_request_set_cursor_event> set_cursor;
+    Listener<Cursor, wlr_cursor_shape_manager_v1_request_set_shape_event>
+        request_set_shape;
 
     void on_motion(wlr_pointer_motion_event *);
     void on_motion_absolute(wlr_pointer_motion_absolute_event *);
@@ -42,6 +46,7 @@ struct Cursor
     void end_grab();
     void update_grab();
     void on_toplevel_commit(Toplevel &t);
+    void on_set_cursor_shape(wlr_cursor_shape_manager_v1_request_set_shape_event *e);
 
     void process_motion(uint32_t time);
     wlr_surface *surface_at(double *sx, double *sy);

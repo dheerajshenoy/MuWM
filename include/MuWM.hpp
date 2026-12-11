@@ -124,6 +124,11 @@ public:
         return m_exclusive_layer;
     }
 
+    wl_display *display() const
+    {
+        return m_display;
+    }
+
     Toplevel *toplevel_for(wlr_surface *surface);
     void collect_family(Toplevel &toplevel, std::vector<Toplevel *> &family);
     void set_exclusive_layer(LayerSurface *ls);
