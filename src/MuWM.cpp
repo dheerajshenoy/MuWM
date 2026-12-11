@@ -2,6 +2,7 @@
 
 #include "Cursor.hpp"
 #include "Decoration.hpp"
+#include "IdleInhibitor.hpp"
 #include "Keyboard.hpp"
 #include "LayerSurface.hpp"
 #include "Output.hpp"
@@ -62,6 +63,7 @@ MuWM::~MuWM()
     m_session_active_listener.disconnect();
     m_toplevel_capture_listener.disconnect();
     m_xdg_activation_listener.disconnect();
+    m_idle_inhibitor_listener.disconnect();
 
     // The bindings and listeners hold Lua references, which must go before
     // the state
@@ -170,6 +172,10 @@ MuWM::init()
         wlr_log(WLR_ERROR, "Failed to create wlr_idle_inhibit_manager_v1");
         return false;
     }
+
+    m_idle_inhibitor_listener.connect(
+        &m_idle_inhibit_manager->events.new_inhibitor, this,
+        &MuWM::on_new_idle_inhibitor);
 
     m_idle_notifier = wlr_idle_notifier_v1_create(m_display);
     if (!m_idle_notifier)
@@ -425,6 +431,14 @@ MuWM::remove_decoration(Decoration *decoration)
 {
     std::erase_if(m_decorations, [decoration](const auto &d)
     { return d.get() == decoration; });
+}
+
+void
+MuWM::remove_idle_inhibitor(IdleInhibitor *inhibitor)
+{
+    std::erase_if(m_idle_inhibitors,
+                  [inhibitor](const auto &i) { return i.get() == inhibitor; });
+    update_idle_inhibit();
 }
 
 void
@@ -1444,4 +1458,19 @@ MuWM::on_xdg_activation_request(
     {
         // Do nothing
     }
+}
+
+void
+MuWM::on_new_idle_inhibitor(wlr_idle_inhibitor_v1 *inhibitor)
+{
+    m_idle_inhibitors.push_back(
+        std::make_unique<IdleInhibitor>(*this, inhibitor));
+    update_idle_inhibit();
+}
+
+void
+MuWM::update_idle_inhibit()
+{
+    wlr_idle_notifier_v1_set_inhibited(m_idle_notifier,
+                                       !m_idle_inhibitors.empty());
 }

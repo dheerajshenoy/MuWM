@@ -10,6 +10,7 @@
 #include <memory>
 #include <vector>
 
+struct IdleInhibitor;
 struct lua_State;
 struct LayerSurface;
 struct Decoration;
@@ -86,6 +87,7 @@ public:
     }
 
     void raise(Toplevel &toplevel);
+    void remove_idle_inhibitor(IdleInhibitor *inhibitor);
     void remove_decoration(Decoration *decoration);
     void remove_output(Output *output);
     void remove_toplevel(Toplevel *toplevel);
@@ -122,6 +124,11 @@ public:
         return m_layer_surfaces;
     }
 
+    std::vector<std::unique_ptr<IdleInhibitor>> &idle_inhibitors()
+    {
+        return m_idle_inhibitors;
+    }
+
     bool is_dragging(Toplevel &t);
 
     Cursor &cursor()
@@ -138,6 +145,8 @@ public:
     {
         return m_display;
     }
+
+    void update_idle_inhibit();
 
     Toplevel *toplevel_for(wlr_surface *surface);
     void collect_family(Toplevel &toplevel, std::vector<Toplevel *> &family);
@@ -206,6 +215,7 @@ private:
             *request);
     void on_xdg_activation_request(
         wlr_xdg_activation_v1_request_activate_event *event);
+    void on_new_idle_inhibitor(wlr_idle_inhibitor_v1 *inhibitor);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -226,6 +236,7 @@ private:
         m_toplevel_capture_listener;
     Listener<MuWM, wlr_xdg_activation_v1_request_activate_event>
         m_xdg_activation_listener;
+    Listener<MuWM, wlr_idle_inhibitor_v1> m_idle_inhibitor_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -261,6 +272,7 @@ private:
     std::vector<std::unique_ptr<Popup>> m_popups;
     std::vector<std::unique_ptr<Decoration>> m_decorations;
     std::vector<std::unique_ptr<LayerSurface>> m_layer_surfaces;
+    std::vector<std::unique_ptr<IdleInhibitor>> m_idle_inhibitors;
 
     CommandManager m_commands;
     KeybindingManager m_keybindings;
