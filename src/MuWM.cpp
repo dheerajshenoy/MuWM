@@ -119,6 +119,18 @@ MuWM::init()
         return false;
     }
 
+    if (!wlr_ext_data_control_manager_v1_create(m_display, 1))
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_ext_data_control_manager_v1");
+        return false;
+    }
+
+    if (!wlr_data_control_manager_v1_create(m_display))
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_data_control_manager_v1");
+        return false;
+    }
+
     m_output_power_manager = wlr_output_power_manager_v1_create(m_display);
     if (!m_output_power_manager)
     {
