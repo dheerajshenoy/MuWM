@@ -36,7 +36,7 @@ finishing sections 1-4 should cover most of them.
 - [x] `xdg-output`
 - [x] `primary-selection`
 - [x] `cursor-shape`
-- [ ] `xdg-activation`
+- [x] `xdg-activation`
 - [ ] `pointer-constraints` and `relative-pointer` (games)
 - [ ] `presentation-time`
 - [ ] `idle-inhibit` and `ext-idle-notify`
