@@ -56,9 +56,8 @@ struct Config
         float unfocused_color[4]        = {0.5f, 0.5f, 0.5f, 1.0f};
         float sticky_focused_color[4]   = {0.0f, 1.0f, 0.0f, 1.0f};
         float sticky_unfocused_color[4] = {0.0f, 0.5f, 0.0f, 1.0f};
-        float urgent_color[4]
-            = {1.0f, 0.0f, 1.0f, 1.0f}; // TODO: Implement urgent state
-        bool smart = false;
+        float urgent_color[4]           = {1.0f, 0.0f, 1.0f, 1.0f};
+        bool smart                      = false;
     } border;
 
     struct Gaps
