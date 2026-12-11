@@ -275,7 +275,7 @@ MuWM::init()
         return false;
     }
 
-    if (!wlr_presentation_create(m_display, m_backend, 1))
+    if (!wlr_presentation_create(m_display, m_backend, 2))
     {
         wlr_log(WLR_ERROR, "Failed to create wlr_presentation");
         return false;
@@ -330,7 +330,7 @@ MuWM::init()
         return false;
     }
 
-    m_xdg_shell = wlr_xdg_shell_create(m_display, 3);
+    m_xdg_shell = wlr_xdg_shell_create(m_display, 7);
     if (!m_xdg_shell)
     {
         wlr_log(WLR_ERROR, "Failed to create wlr_xdg_shell");
@@ -355,7 +355,7 @@ MuWM::init()
         return false;
     }
 
-    m_layer_shell = wlr_layer_shell_v1_create(m_display, 4);
+    m_layer_shell = wlr_layer_shell_v1_create(m_display, 5);
     m_new_layer_surface_listener.connect(&m_layer_shell->events.new_surface,
                                          this, &MuWM::on_new_layer_surface);
 

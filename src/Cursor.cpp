@@ -13,7 +13,7 @@ Cursor::Cursor(MuWM &muwm) : muwm(muwm), cursor(wlr_cursor_create())
         muwm.config.mouse.theme.c_str(), muwm.config.mouse.size);
 
     cursor_shape_manager
-        = wlr_cursor_shape_manager_v1_create(muwm.display(), 1);
+        = wlr_cursor_shape_manager_v1_create(muwm.display(), 2);
 
     wlr_cursor_attach_output_layout(cursor, muwm.output_layout());
     motion.connect(&cursor->events.motion, this, &Cursor::on_motion);
