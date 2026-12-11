@@ -37,9 +37,9 @@ finishing sections 1-4 should cover most of them.
 - [x] `primary-selection`
 - [x] `cursor-shape`
 - [x] `xdg-activation`
-- [ ] `pointer-constraints` and `relative-pointer` (games)
-- [ ] `presentation-time`
+- [x] `presentation-time`
 - [ ] `idle-inhibit` and `ext-idle-notify`
+- [ ] `pointer-constraints` and `relative-pointer` (games)
 - [ ] `text-input` and `input-method` (CJK and on-screen keyboards)
 - [ ] Drag and drop, including the drag icon
 - [ ] Touch, tablet and pointer gestures

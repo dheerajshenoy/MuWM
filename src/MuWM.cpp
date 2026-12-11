@@ -223,6 +223,12 @@ MuWM::init()
         return false;
     }
 
+    if (!wlr_presentation_create(m_display, m_backend, 1))
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_presentation");
+        return false;
+    }
+
     m_renderer = wlr_renderer_autocreate(m_backend);
     if (!m_renderer)
     {
