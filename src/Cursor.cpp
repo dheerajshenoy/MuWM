@@ -45,15 +45,21 @@ Cursor::~Cursor()
 void
 Cursor::on_motion(wlr_pointer_motion_event *e)
 {
-    wlr_cursor_move(cursor, &e->pointer->base, e->delta_x, e->delta_y);
-    process_motion(e->time_msec);
-
     wlr_relative_pointer_manager_v1_send_relative_motion(
         muwm.relative_pointer_manager(), muwm.seat(),
         static_cast<uint64_t>(e->time_msec) * 1000, e->delta_x, e->delta_y,
         e->unaccel_dx, e->unaccel_dy);
 
     wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
+
+    // A locked pointer stays where it is; the client only gets the relative
+    // motion above
+    const auto *constraint = muwm.active_pointer_constraint();
+    if (constraint && constraint->type == WLR_POINTER_CONSTRAINT_V1_LOCKED)
+        return;
+
+    wlr_cursor_move(cursor, &e->pointer->base, e->delta_x, e->delta_y);
+    process_motion(e->time_msec);
 }
 
 void
