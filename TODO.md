@@ -38,7 +38,7 @@ finishing sections 1-4 should cover most of them.
 - [x] `cursor-shape`
 - [x] `xdg-activation`
 - [x] `presentation-time`
-- [ ] `idle-inhibit` and `ext-idle-notify`
+- [x] `idle-inhibit` and `ext-idle-notify`
 - [ ] `pointer-constraints` and `relative-pointer` (games)
 - [ ] `text-input` and `input-method` (CJK and on-screen keyboards)
 - [ ] Drag and drop, including the drag icon
