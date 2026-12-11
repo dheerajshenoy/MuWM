@@ -72,23 +72,32 @@ Toplevel::on_map(void *data)
             &tree->node, p->tree->node.x + (theirs.width - mine.width) / 2,
             p->tree->node.y + (theirs.height - mine.height) / 2);
 
-        if (this->xdg_toplevel->parent)
-            set_floating(true);
-        else
+        if (xdg_toplevel->parent)
         {
-            auto current = this->xdg_toplevel->current;
-            if (current.min_height == current.max_height
-                && current.min_width == current.max_width)
-            {
-                float_box = wlr_box{tree->node.x, tree->node.y, mine.width,
-                                    mine.height};
-                set_floating(true);
-            }
+            float_box
+                = wlr_box{tree->node.x, tree->node.y, mine.width, mine.height};
+            set_floating(true);
         }
     }
     else if (Output *o = muwm.current_output())
     {
         o->workspaces[o->active].add(*this);
+
+        const wlr_box &area = o->workspaces[o->active].usable_area(false);
+        const wlr_box &mine = xdg_toplevel->base->geometry;
+        auto current        = this->xdg_toplevel->current;
+        if (current.min_width == current.max_width
+            && current.min_height == current.max_height && current.min_width > 0
+            && current.min_height > 0)
+        {
+            wlr_scene_node_set_position(&tree->node,
+                                        (area.width - mine.width) / 2,
+                                        (area.height - mine.height) / 2);
+            // The client has requested a fixed size, so float it
+            float_box
+                = wlr_box{tree->node.x, tree->node.y, mine.width, mine.height};
+            set_floating(true);
+        }
     }
 
     // Capturing a single window, for screenshot etc.
@@ -246,6 +255,8 @@ Toplevel::set_maximized(bool maximized)
                                                      maximized);
 
     update_geometry();
+    if (workspace)
+        workspace->arrange();
 }
 
 void
@@ -255,8 +266,6 @@ Toplevel::set_sticky(bool s)
 
     // Child windows take their sticky colour from this one, so redraw them too
     std::vector<Toplevel *> family;
-    if (workspace)
-        workspace->arrange();
     muwm.collect_family(*this, family);
     for (Toplevel *t : family)
         t->update_border();
@@ -270,8 +279,9 @@ Toplevel::set_fullscreen(bool fullscreen)
     if (toplevel_handle)
         wlr_foreign_toplevel_handle_v1_set_fullscreen(toplevel_handle,
                                                       fullscreen);
-
     update_geometry();
+    if (workspace)
+        workspace->arrange();
 }
 
 void
@@ -279,9 +289,8 @@ Toplevel::set_floating(bool f)
 {
     if (!workspace || floating == f)
         return;
+
     // if (xdg_toplevel->scheduled.maximized ||
-    if (workspace)
-        workspace->arrange();
     // xdg_toplevel->scheduled.fullscreen)
     //     return;
 
