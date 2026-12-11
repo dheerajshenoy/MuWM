@@ -55,6 +55,18 @@ Output::Output(MuWM *muwm, wlr_output *output)
     wlr_ext_workspace_group_handle_v1_output_enter(ws_group_handle, output);
 }
 
+Output::~Output()
+{
+    for (auto &ws : workspaces)
+        if (ws.handle)
+            wlr_ext_workspace_handle_v1_destroy(ws.handle);
+
+    if (ws_group_handle)
+    {
+        wlr_ext_workspace_group_handle_v1_destroy(ws_group_handle);
+    }
+}
+
 bool
 Output::init()
 {
@@ -136,6 +148,7 @@ Output::init()
 
         if (ws.handle)
         {
+            ws.handle->data = &ws; // lets a client request find the workspace
             wlr_ext_workspace_handle_v1_set_group(ws.handle, ws_group_handle);
             wlr_ext_workspace_handle_v1_set_name(ws.handle, name.c_str());
 
@@ -323,7 +336,6 @@ Output::show_workspace(std::size_t index)
 
     active = index;
     workspaces[active].set_enabled(true);
-
 
     if (Toplevel *t = workspaces[active].focused)
         muwm->focus(t->xdg_toplevel->base->surface);
@@ -534,4 +546,3 @@ Output::apply_config(const Config::OutputConfig &opconfig)
 
     return committed;
 }
-

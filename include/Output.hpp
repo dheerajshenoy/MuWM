@@ -18,6 +18,7 @@ struct wlr_output_event_commit;
 struct Output
 {
     Output(MuWM *muwm, wlr_output *output);
+    ~Output();
     bool init();
 
     MuWM *muwm{nullptr};
@@ -40,7 +41,6 @@ struct Output
     void on_destroy(void *data);
     void on_request_state(wlr_output_event_request_state *event);
     void on_commit(wlr_output_event_commit *event);
-
 
     std::array<Workspace, 4> workspaces;
 

@@ -64,6 +64,7 @@ MuWM::~MuWM()
     m_toplevel_capture_listener.disconnect();
     m_xdg_activation_listener.disconnect();
     m_idle_inhibitor_listener.disconnect();
+    m_workspace_commit_listener.disconnect();
 
     // The bindings and listeners hold Lua references, which must go before
     // the state
@@ -120,6 +121,10 @@ MuWM::init()
         wlr_log(WLR_ERROR, "Failed to create wlr_ext_workspace_manager_v1");
         return false;
     }
+
+    m_workspace_commit_listener.connect(
+        &m_workspace_manager->events.commit, this,
+        &MuWM::on_workspace_commit);
 
     if (!wlr_ext_output_image_capture_source_manager_v1_create(m_display, 1))
     {
@@ -1525,4 +1530,29 @@ MuWM::idle_inhibitor_active(IdleInhibitor &inhibitor)
     }
 
     return false;
+}
+
+void
+MuWM::on_workspace_commit(wlr_ext_workspace_v1_commit_event *event)
+{
+    // A client batches its requests and sends them together on commit.
+    // Only activate is advertised, so the other types are ignored.
+    wlr_ext_workspace_v1_request *request;
+    wl_list_for_each(request, event->requests, link)
+    {
+        if (request->type != WLR_EXT_WORKSPACE_V1_REQUEST_ACTIVATE)
+            continue;
+
+        // NULL if the workspace was destroyed after the client sent this
+        wlr_ext_workspace_handle_v1 *handle = request->activate.workspace;
+        if (!handle || !handle->data)
+            continue;
+
+        auto *ws = static_cast<Workspace *>(handle->data);
+        if (!ws->output)
+            continue;
+
+        if (int index = ws->output->index_of(*ws); index >= 0)
+            ws->output->show_workspace(static_cast<std::size_t>(index));
+    }
 }

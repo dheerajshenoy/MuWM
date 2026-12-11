@@ -223,6 +223,7 @@ private:
     void on_xdg_activation_request(
         wlr_xdg_activation_v1_request_activate_event *event);
     void on_new_idle_inhibitor(wlr_idle_inhibitor_v1 *inhibitor);
+    void on_workspace_commit(wlr_ext_workspace_v1_commit_event *event);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -244,6 +245,8 @@ private:
     Listener<MuWM, wlr_xdg_activation_v1_request_activate_event>
         m_xdg_activation_listener;
     Listener<MuWM, wlr_idle_inhibitor_v1> m_idle_inhibitor_listener;
+    Listener<MuWM, wlr_ext_workspace_v1_commit_event>
+        m_workspace_commit_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
