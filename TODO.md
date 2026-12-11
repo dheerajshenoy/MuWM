@@ -63,11 +63,11 @@ finishing sections 1-4 should cover most of them.
 - [x] `output-power-management` (turning screens off, e.g. `wlopm`)
 - [x] `data-control`, `wlr` and `ext` (clipboard managers)
 - [x] `xdg-foreign` v1 and v2 (portal dialogs attached to the app's window)
-- [ ] `virtual-keyboard` and `virtual-pointer` (`wtype`, remote desktop)
-- [ ] `keyboard-shortcuts-inhibit` (VMs, remote desktop)
 - [x] `single-pixel-buffer`
 - [ ] `linux-drm-syncobj` (explicit sync, needed on NVIDIA)
 - [ ] `content-type` and `tearing-control` (games, video)
+- [ ] `keyboard-shortcuts-inhibit` (VMs, remote desktop)
+- [ ] `virtual-keyboard` and `virtual-pointer` (`wtype`, remote desktop)
 - [x] `ext-workspace` (workspace modules in bars)
 - [ ] `security-context` (Flatpak sandboxing)
 - [ ] `xdg-dialog`, `xdg-toplevel-icon` and `xdg-toplevel-tag`
