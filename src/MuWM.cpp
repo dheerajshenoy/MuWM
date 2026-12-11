@@ -53,6 +53,9 @@ MuWM::~MuWM()
     m_new_xdg_toplevel_listener.disconnect();
     m_new_input_listener.disconnect();
     m_selection_listener.disconnect();
+    m_request_start_drag_listener.disconnect();
+    m_start_drag_listener.disconnect();
+    m_drag_destroy_listener.disconnect();
     m_primary_selection_listener.disconnect();
     m_new_popup_listener.disconnect();
     m_new_decoration_listener.disconnect();
@@ -375,6 +378,13 @@ MuWM::init()
         return false;
     }
 
+    m_drag_icon_tree = wlr_scene_tree_create(&m_scene->tree);
+    if (!m_drag_icon_tree)
+    {
+        wlr_log(WLR_ERROR, "Failed to create drag icon scene tree");
+        return false;
+    }
+
     m_scene_output_layout
         = wlr_scene_attach_output_layout(m_scene, m_output_layout);
     if (!m_scene_output_layout)
@@ -463,6 +473,11 @@ MuWM::init()
 
     m_selection_listener.connect(&m_seat->events.request_set_selection, this,
                                  &MuWM::on_request_set_selection);
+    m_request_start_drag_listener.connect(&m_seat->events.request_start_drag,
+                                          this, &MuWM::on_request_start_drag);
+    m_start_drag_listener.connect(&m_seat->events.start_drag, this,
+                                  &MuWM::on_start_drag);
+
     m_primary_selection_listener.connect(
         &m_seat->events.request_set_primary_selection, this,
         &MuWM::on_request_set_primary_selection);
@@ -1034,6 +1049,49 @@ MuWM::on_request_set_selection(wlr_seat_request_set_selection_event *event)
 }
 
 void
+MuWM::on_request_start_drag(wlr_seat_request_start_drag_event *event)
+{
+    bool valid = wlr_seat_validate_pointer_grab_serial(m_seat, event->origin,
+                                                       event->serial);
+
+    if (valid)
+    {
+        wlr_seat_start_pointer_drag(m_seat, event->drag, event->serial);
+    }
+    else
+    {
+        wlr_data_source_destroy(event->drag->source);
+    }
+}
+
+void
+MuWM::on_start_drag(wlr_drag *drag)
+{
+    m_drag_destroy_listener.connect(&drag->events.destroy, this,
+                                    &MuWM::on_drag_destroy);
+    if (!drag->icon)
+        return;
+
+    if (!wlr_scene_drag_icon_create(m_drag_icon_tree, drag->icon))
+    {
+        wlr_log(WLR_ERROR, "Failed to create drag icon scene node");
+        return;
+    }
+
+    wlr_scene_node_raise_to_top(&m_drag_icon_tree->node);
+    wlr_scene_node_set_position(&m_drag_icon_tree->node,
+                                static_cast<int>(m_cursor->cursor->x),
+                                static_cast<int>(m_cursor->cursor->y));
+}
+
+void
+MuWM::on_drag_destroy(wlr_drag *drag)
+{
+    m_drag_destroy_listener.disconnect();
+    m_cursor->process_motion(now_ms());
+}
+
+void
 MuWM::on_request_set_primary_selection(
     wlr_seat_request_set_primary_selection_event *event)
 {
@@ -1423,6 +1481,7 @@ MuWM::toggle_fullscreen()
 {
     if (Toplevel *t = old_toplevel())
         t->set_fullscreen(!t->xdg_toplevel->scheduled.fullscreen);
+
 }
 
 void
@@ -1773,4 +1832,12 @@ MuWM::apply_server_decoration_mode()
         config.client_side_decorations
             ? WLR_SERVER_DECORATION_MANAGER_MODE_CLIENT
             : WLR_SERVER_DECORATION_MANAGER_MODE_SERVER);
+}
+
+uint32_t
+MuWM::now_ms() const
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }

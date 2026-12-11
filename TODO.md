@@ -39,9 +39,9 @@ finishing sections 1-4 should cover most of them.
 - [x] `xdg-activation`
 - [x] `presentation-time`
 - [x] `idle-inhibit` and `ext-idle-notify`
+- [x] Drag and drop, including the drag icon
 - [ ] `pointer-constraints` and `relative-pointer` (games)
 - [ ] `text-input` and `input-method` (CJK and on-screen keyboards)
-- [ ] Drag and drop, including the drag icon
 - [ ] Touch, tablet and pointer gestures
 - [ ] XWayland (`wlr_xwayland`), including override-redirect windows and `DISPLAY`
 - [x] `layer-shell` (panels, launchers, notifications, wallpapers)
@@ -61,10 +61,10 @@ finishing sections 1-4 should cover most of them.
 - [x] `foreign-toplevel` management (taskbars)
 - [x] `output-management` and `gamma-control`
 - [x] `output-power-management` (turning screens off, e.g. `wlopm`)
-- [ ] `data-control`, `wlr` and `ext` (clipboard managers)
+- [x] `data-control`, `wlr` and `ext` (clipboard managers)
+- [x] `xdg-foreign` v1 and v2 (portal dialogs attached to the app's window)
 - [ ] `virtual-keyboard` and `virtual-pointer` (`wtype`, remote desktop)
 - [ ] `keyboard-shortcuts-inhibit` (VMs, remote desktop)
-- [ ] `xdg-foreign` v1 and v2 (portal dialogs attached to the app's window)
 - [ ] `single-pixel-buffer`
 - [ ] `linux-drm-syncobj` (explicit sync, needed on NVIDIA)
 - [ ] `content-type` and `tearing-control` (games, video)
@@ -76,7 +76,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] `drm-lease` (VR headsets)
 - [ ] `color-management` and `color-representation` (HDR)
 - [ ] `export-dmabuf` (older capture tools, e.g. `wlrobs`)
-- [ ] `server-decoration` (older KDE decoration protocol)
+- [x] `server-decoration` (older KDE decoration protocol)
 - [x] `fixes`
 - [x] VT switching and `wlr_session` handling
   - [x] Test on a real TTY: VT switch (also while locked), focus and layout after returning

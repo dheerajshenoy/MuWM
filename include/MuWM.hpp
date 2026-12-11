@@ -151,6 +151,11 @@ public:
         return m_workspace_manager;
     }
 
+    wlr_scene_tree *drag_icon_tree() const
+    {
+        return m_drag_icon_tree;
+    }
+
     bool idle_inhibitor_active(IdleInhibitor &inhibitor);
     void update_idle_inhibit();
     void update_output_configuration();
@@ -195,6 +200,8 @@ public:
     void quit();
     void reload();
 
+    uint32_t now_ms() const;
+
 private:
     void init_lua();
     void load_init_lua();
@@ -230,12 +237,19 @@ private:
     void on_output_manager_apply(wlr_output_configuration_v1 *config);
     void on_output_manager_test(wlr_output_configuration_v1 *config);
     void on_output_power_set_mode(wlr_output_power_v1_set_mode_event *event);
+    void on_request_start_drag(wlr_seat_request_start_drag_event *event);
+    void on_start_drag(wlr_drag *drag);
+    void on_drag_destroy(wlr_drag *drag);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
     Listener<MuWM, wlr_xdg_toplevel> m_new_xdg_toplevel_listener;
     Listener<MuWM, wlr_input_device> m_new_input_listener;
     Listener<MuWM, wlr_seat_request_set_selection_event> m_selection_listener;
+    Listener<MuWM, wlr_seat_request_start_drag_event>
+        m_request_start_drag_listener;
+    Listener<MuWM, wlr_drag> m_start_drag_listener;
+    Listener<MuWM, wlr_drag> m_drag_destroy_listener;
     Listener<MuWM, wlr_seat_request_set_primary_selection_event>
         m_primary_selection_listener;
     Listener<MuWM, wlr_xdg_popup> m_new_popup_listener;
@@ -285,6 +299,7 @@ private:
     wlr_output_manager_v1 *m_output_manager{nullptr};
     wlr_output_power_manager_v1 *m_output_power_manager{nullptr};
     wlr_server_decoration_manager *m_server_decoration_manager{nullptr};
+    wlr_scene_tree *m_drag_icon_tree{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};

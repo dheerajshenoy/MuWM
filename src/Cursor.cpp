@@ -72,8 +72,10 @@ Cursor::surface_at(double *sx, double *sy)
     }
     else
     {
+        wlr_scene_node_set_enabled(&muwm.drag_icon_tree()->node, false);
         node = wlr_scene_node_at(&muwm.scene()->tree.node, cursor->x, cursor->y,
                                  sx, sy);
+        wlr_scene_node_set_enabled(&muwm.drag_icon_tree()->node, true);
     }
 
     if (!node || node->type != WLR_SCENE_NODE_BUFFER)
@@ -108,6 +110,10 @@ Cursor::process_motion(uint32_t time)
         wlr_cursor_set_xcursor(cursor, xcursor_manager, "default");
         wlr_seat_pointer_clear_focus(muwm.seat());
     }
+
+    wlr_scene_node_set_position(&muwm.drag_icon_tree()->node,
+                                static_cast<int>(cursor->x),
+                                static_cast<int>(cursor->y));
 }
 
 void
