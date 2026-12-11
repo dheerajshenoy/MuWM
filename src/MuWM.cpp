@@ -1365,10 +1365,12 @@ MuWM::on_xdg_activation_request(
     }
     else if (foa == "smart")
     {
+        // Focus the window if its workspace is shown on any output,
+        // otherwise only mark it urgent
         if (t->workspace && t->workspace->output)
         {
-            Output *o = current_output();
-            if (o == t->workspace->output)
+            Output *o = t->workspace->output;
+            if (&o->workspaces[o->active] == t->workspace)
                 focus(t);
             else
                 t->set_urgent(true);
