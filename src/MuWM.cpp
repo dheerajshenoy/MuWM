@@ -906,7 +906,7 @@ MuWM::focus(Output *output)
     if (m_locked || !output)
         return;
 
-    if (auto *t = output->workspaces[output->active].focused)
+    if (auto *t = output->current_workspace().focused)
         focus(t);
 }
 
@@ -941,7 +941,7 @@ MuWM::focus(const char *direction)
     if (!o)
         return;
 
-    Workspace &ws = o->workspaces[o->active];
+    Workspace &ws = o->current_workspace();
 
     if (ws.toplevels.empty())
         return;
@@ -1173,7 +1173,7 @@ MuWM::move_focused(const char *direction)
         return;
 
     wlr_direction dir = direction_from_string(direction);
-    Workspace &ws     = o->workspaces[o->active];
+    Workspace &ws     = o->current_workspace();
     ws.move_focused(dir);
 }
 
@@ -1184,7 +1184,7 @@ MuWM::swap_master()
     if (!o)
         return;
 
-    Workspace &ws = o->workspaces[o->active];
+    Workspace &ws = o->current_workspace();
 
     if (ws.layout != LayoutType::MasterStack)
         return;
@@ -1218,7 +1218,7 @@ MuWM::cycle_focus(int step)
     if (!o)
         return;
 
-    Workspace &ws   = o->workspaces[o->active];
+    Workspace &ws   = o->current_workspace();
     const int count = static_cast<int>(ws.toplevels.size());
     if (count == 0)
         return;
@@ -1416,9 +1416,12 @@ MuWM::set_exclusive_layer(LayerSurface *ls)
     }
 
     // Released: give focus back to the workspace's window
-    Output *o = current_output();
-    if (o && o->workspaces[o->active].focused)
-        focus(o->workspaces[o->active].focused);
+    if (Output *o = current_output())
+    {
+        Workspace &ws = o->current_workspace();
+        if (Toplevel *t = ws.focused)
+            focus(t);
+    }
     else
         clear_focus();
 }
@@ -1546,8 +1549,8 @@ MuWM::on_lock_unlock(void *)
     }
 
     Output *o = current_output();
-    if (o && o->workspaces[o->active].focused)
-        focus(o->workspaces[o->active].focused);
+    if (o && o->current_workspace().focused)
+        focus(o->current_workspace().focused);
     else
         clear_focus();
 }
@@ -1623,7 +1626,7 @@ MuWM::refocus()
     if (m_exclusive_layer)
         target = m_exclusive_layer->layer_surface->surface;
     else if (Output *o = current_output())
-        if (Toplevel *t = o->workspaces[o->active].focused)
+        if (Toplevel *t = o->current_workspace().focused)
             target = t->xdg_toplevel->base->surface;
 
     if (!target)
@@ -1824,7 +1827,7 @@ MuWM::on_xdg_activation_request(
             if (t->workspace && t->workspace->output)
             {
                 Output *o = t->workspace->output;
-                if (&o->workspaces[o->active] == t->workspace)
+                if (&o->current_workspace() == t->workspace)
                     focus(t);
                 else
                     t->set_urgent(true);
@@ -2122,7 +2125,7 @@ MuWM::set_layout(const std::string &name)
     if (!o)
         return;
 
-    o->workspaces[o->active].set_layout(layout_from_string(name));
+    o->current_workspace().set_layout(layout_from_string(name));
 }
 
 void
@@ -2132,7 +2135,7 @@ MuWM::cycle_layout(int direction)
     if (!o)
         return;
 
-    Workspace &ws = o->workspaces[o->active];
+    Workspace &ws = o->current_workspace();
 
     int current_index = static_cast<int>(ws.layout);
     int layout_count  = static_cast<int>(LayoutType::COUNT);

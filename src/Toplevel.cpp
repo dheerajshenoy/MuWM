@@ -91,9 +91,10 @@ Toplevel::on_map(void *data)
     }
     else if (Output *o = muwm.current_output())
     {
-        o->workspaces[o->active].add(*this);
+        auto &current_workspace = o->current_workspace();
+        current_workspace.add(*this);
 
-        const wlr_box &area = o->workspaces[o->active].usable_area(false);
+        const wlr_box &area = current_workspace.usable_area(false);
         const wlr_box &mine = xdg_toplevel->base->geometry;
         auto current        = this->xdg_toplevel->current;
         if (current.min_width == current.max_width

@@ -308,7 +308,7 @@ Workspace::move_focused(wlr_direction direction)
             return;
 
         o->move_to_workspace(*focused, o->active);
-        o->workspaces[o->active].arrange();
+        o->current_workspace().arrange();
 
         // TODO: Config option to focus the window on the new output, or keep it
         // on the current one

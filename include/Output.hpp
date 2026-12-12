@@ -42,7 +42,9 @@ struct Output
     void on_request_state(wlr_output_event_request_state *event);
     void on_commit(wlr_output_event_commit *event);
 
-    std::array<Workspace, 4> workspaces;
+    Workspace &current_workspace();
+
+    std::vector<Workspace> workspaces;
 
     Listener<Output, wlr_output_event_request_state> request_state_listener;
     Listener<Output, wlr_output_event_commit> commit_listener;

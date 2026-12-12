@@ -131,6 +131,8 @@ Output::init()
     else
         layout = LayoutType::MasterStack;
 
+    workspaces.reserve(9);
+
     for (uint32_t i = 0; i < workspaces.size(); ++i)
     {
         auto &ws               = workspaces[i];
@@ -357,31 +359,34 @@ Output::show_workspace(std::size_t index)
     if (index >= workspaces.size() || index == active)
         return;
 
-    workspaces[active].set_enabled(false);
+    Workspace &previous_ws = current_workspace();
+    previous_ws.set_enabled(false);
 
     std::vector<Toplevel *> sticky;
-    for (Toplevel *t : workspaces[active].toplevels)
+    for (Toplevel *t : previous_ws.toplevels)
         if (t->is_sticky())
             sticky.push_back(t);
 
+    Workspace &new_ws = workspaces[index];
+
     for (Toplevel *t : sticky)
     {
-        workspaces[active].remove(*t);
-        workspaces[index].add(*t);
+        previous_ws.remove(*t);
+        new_ws.add(*t);
     }
 
-    if (!workspaces[index].focused && !sticky.empty())
-        workspaces[index].focused = sticky.back();
+    if (!new_ws.focused && !sticky.empty())
+        new_ws.focused = sticky.back();
 
     active = index;
-    workspaces[active].set_enabled(true);
+    new_ws.set_enabled(true);
 
-    if (Toplevel *t = workspaces[active].focused)
+    if (Toplevel *t = new_ws.focused)
         muwm->focus(t->xdg_toplevel->base->surface);
     else
         muwm->clear_focus();
 
-    workspaces[active].arrange();
+    new_ws.arrange();
 
     muwm->cursor().process_motion(muwm->now_ms());
 }
@@ -585,4 +590,10 @@ Output::apply_config(const Config::OutputConfig &opconfig)
                 output->name);
 
     return committed;
+}
+
+Workspace &
+Output::current_workspace()
+{
+    return workspaces[active];
 }
