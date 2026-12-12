@@ -247,6 +247,14 @@ MuWM::init_lua()
                 .addPropertyReadWrite("outer", &Config::Gaps::outer)
             .endClass()
 
+            .beginClass<Config::Workspace>("WorkspaceOptions")
+                .addPropertyReadWrite("on_demand", &Config::Workspace::on_demand)
+                // Read-only: assigning goes through muwm.opt.workspace, which
+                // rejects an empty list
+                .addProperty("names",
+                        +[](const Config::Workspace* w) { return w->names; })
+            .endClass()
+
             .beginClass<Config::Keyboard>("KeyboardOptions")
                 .addPropertyReadWrite("repeat_rate",  &Config::Keyboard::repeat_rate)
                 .addPropertyReadWrite("repeat_delay", &Config::Keyboard::repeat_delay)
