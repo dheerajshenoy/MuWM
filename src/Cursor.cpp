@@ -65,8 +65,8 @@ Cursor::on_motion(wlr_pointer_motion_event *e)
         wlr_surface *surface = surface_at(&sx, &sy);
 
         if (surface == constraint->surface
-            && wlr_region_confine(&constraint->region, sx, sy, sx + dx,
-                                  sy + dy, &cx, &cy))
+            && wlr_region_confine(&constraint->region, sx, sy, sx + dx, sy + dy,
+                                  &cx, &cy))
         {
             dx = cx - sx;
             dy = cy - sy;
