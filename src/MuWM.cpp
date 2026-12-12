@@ -27,6 +27,22 @@ extern "C"
 namespace
 {
 
+wlr_direction
+direction_from_string(const char *direction)
+{
+    if (strcmp(direction, "up") == 0)
+        return WLR_DIRECTION_UP;
+    else if (strcmp(direction, "down") == 0)
+        return WLR_DIRECTION_DOWN;
+    else if (strcmp(direction, "left") == 0)
+        return WLR_DIRECTION_LEFT;
+    else if (strcmp(direction, "right") == 0)
+        return WLR_DIRECTION_RIGHT;
+    else
+        throw std::invalid_argument("Invalid direction: "
+                                    + std::string(direction));
+}
+
 // Parses a whole non-negative number; nullopt for "", "2x", "-1" and so on
 std::optional<int>
 parse_index(const std::string &text)
@@ -861,19 +877,8 @@ MuWM::focus(const char *direction)
 
     Toplevel *next = nullptr;
 
-    // direction is one of "left", "right", "up", "down"
-
-    if (!strcmp(direction, "left"))
-        next = ws.find_adjacent(*focused, -1, 0);
-    else if (!strcmp(direction, "right"))
-        next = ws.find_adjacent(*focused, 1, 0);
-    else if (!strcmp(direction, "up"))
-        next = ws.find_adjacent(*focused, 0, -1);
-    else if (!strcmp(direction, "down"))
-        next = ws.find_adjacent(*focused, 0, 1);
-    else
-        wlr_log(WLR_ERROR, "focus: unknown direction '%s'", direction);
-
+    wlr_direction dir = direction_from_string(direction);
+    next              = ws.find_adjacent(*focused, dir);
     if (next)
         focus(next);
 }
@@ -1071,6 +1076,21 @@ MuWM::kill_focused()
             wlr_xdg_toplevel_send_close(toplevel);
         }
     }
+}
+
+void
+MuWM::move_focused(const char *direction)
+{
+    if (!direction)
+        return;
+
+    Output *o = current_output();
+    if (!o)
+        return;
+
+    wlr_direction dir = direction_from_string(direction);
+    Workspace &ws     = o->workspaces[o->active];
+    ws.move_focused(dir);
 }
 
 void

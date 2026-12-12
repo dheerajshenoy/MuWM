@@ -209,6 +209,7 @@ public:
     void cycle_focus(int direction);
     void move_to_workspace(int n);
     void kill_focused();
+    void move_focused(const char *direction);
     void swap_master();
     void toggle_fullscreen();
     void toggle_maximize();

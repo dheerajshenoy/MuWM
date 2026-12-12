@@ -201,10 +201,14 @@ Workspace::usable_area(bool include_outer_gap) const
 }
 
 Toplevel *
-Workspace::find_adjacent(Toplevel &from, int dx, int dy)
+Workspace::find_adjacent(Toplevel &from, wlr_direction direction)
 {
-    const bool horizontal = dx != 0;
-    const int dir         = horizontal ? dx : dy;
+    const bool horizontal
+        = direction == WLR_DIRECTION_LEFT || direction == WLR_DIRECTION_RIGHT;
+    const int dir
+        = (direction == WLR_DIRECTION_LEFT || direction == WLR_DIRECTION_UP)
+              ? -1
+              : 1;
     if (dir == 0)
         return nullptr;
 
@@ -279,4 +283,20 @@ Workspace::tiled_windows_count() const
 {
     return std::ranges::count_if(toplevels,
                                  [](Toplevel *t) { return t->is_tiled(); });
+}
+
+void
+Workspace::move_focused(wlr_direction direction)
+{
+    if (!focused)
+        return;
+
+    Toplevel *next = find_adjacent(*focused, direction);
+    if (!next)
+        return;
+
+    std::swap(*std::ranges::find(toplevels, focused),
+              *std::ranges::find(toplevels, next));
+
+    arrange();
 }

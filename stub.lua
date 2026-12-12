@@ -73,6 +73,9 @@ muwm.win.move_to_workspace = function(n) end
 ---Swap the focused window with the master window
 muwm.win.swap_master = function() end
 
+---Move the focused window in the given direction
+muwm.win.move = function(direction) end
+
 -- ####################################### muwm.workspace ##########################################
 
 ---Workspace operations
