@@ -3,6 +3,8 @@
 Ordered by priority. No compositor works with literally every application, but
 finishing sections 1-4 should cover most of them.
 
+- [x] `wayland-sessions/muwm.desktop` for display managers (`DesktopNames=MuWM`)
+- [x] Master-stack: `width * 2 / 3` + `width / 3` can be 1px short of the full width (e.g. 1366), leaving a gap on the right; derive the stack width from the remainder
 - [x] `Toplevel`: connect `destroy` to `xdg_toplevel->events.destroy`, not the xdg surface
 - [x] `Toplevel`: initialise `workspace` to `nullptr`
 - [x] `Output`: handle `events.request_state` (needed to resize the nested window)
@@ -40,67 +42,65 @@ finishing sections 1-4 should cover most of them.
 - [x] `presentation-time`
 - [x] `idle-inhibit` and `ext-idle-notify`
 - [x] Drag and drop, including the drag icon
-- [ ] `pointer-constraints` and `relative-pointer` (games)
-- [ ] `text-input` and `input-method` (CJK and on-screen keyboards)
-- [ ] Touch, tablet
 - [x] pointer gestures
-- [ ] XWayland (`wlr_xwayland`), including override-redirect windows and `DISPLAY`
 - [x] `layer-shell` (panels, launchers, notifications, wallpapers)
-  - [x] Per-output layer trees, exclusive zones shrink the usable area
-  - [x] Popups and keyboard focus (exclusive and on-demand)
-  - [x] Handle `set_layer` requests (reparent into the new layer's tree)
-  - [x] Focus layer surface popups (root surface lookup)
+- [x] Per-output layer trees, exclusive zones shrink the usable area
+- [x] Popups and keyboard focus (exclusive and on-demand)
+- [x] Handle `set_layer` requests (reparent into the new layer's tree)
+- [x] Focus layer surface popups (root surface lookup)
 - [x] `ext-session-lock` (screen lockers)
-  - [x] Test with a real locker (`swaylock`) in a nested session
-  - [x] Focus the lock surface under the cursor on multi-monitor setups
+- [x] Test with a real locker (`swaylock`) in a nested session
+- [x] Focus the lock surface under the cursor on multi-monitor setups
 - [x] `screencopy` / `ext-image-copy-capture` (screenshots, screen sharing)
 - [x] `xdg-desktop-portal-wlr` setup and activation environment
-- [ ] systemd session setup (like `niri-session`), so portals start and stop with the session
-  - [ ] `muwm-session` script: refuse a second session, import the environment, run MuWM as a service, unset the environment on exit
-  - [ ] `muwm.service` bound to `graphical-session.target`, and a shutdown target that stops it
-  - [x] `wayland-sessions/muwm.desktop` for display managers (`DesktopNames=MuWM`)
 - [x] `foreign-toplevel` management (taskbars)
 - [x] `output-management` and `gamma-control`
 - [x] `output-power-management` (turning screens off, e.g. `wlopm`)
 - [x] `data-control`, `wlr` and `ext` (clipboard managers)
 - [x] `xdg-foreign` v1 and v2 (portal dialogs attached to the app's window)
 - [x] `single-pixel-buffer`
-- [ ] `linux-drm-syncobj` (explicit sync, needed on NVIDIA)
-- [ ] `content-type` and `tearing-control` (games, video)
-- [ ] `keyboard-shortcuts-inhibit` (VMs, remote desktop)
-- [ ] `virtual-keyboard` and `virtual-pointer` (`wtype`, remote desktop)
 - [x] `ext-workspace` (workspace modules in bars)
-- [ ] `security-context` (Flatpak sandboxing)
 - [x] `xdg-dialog`, `xdg-toplevel-icon` and `xdg-toplevel-tag`
 - [x] `xdg-system-bell` (marks the ringing window urgent)
 - [x] `alpha-modifier`
-- [ ] `transient-seat` (remote desktop)
-- [ ] `drm-lease` (VR headsets)
-- [ ] `color-management` and `color-representation` (HDR)
 - [x] `export-dmabuf` (older capture tools, e.g. `wlrobs`)
 - [x] `server-decoration` (older KDE decoration protocol)
 - [x] `fixes`
 - [x] VT switching and `wlr_session` handling
-  - [x] Test on a real TTY: VT switch (also while locked), focus and layout after returning
+- [x] Test on a real TTY: VT switch (also while locked), focus and layout after returning
 - [x] Clean shutdown on `SIGINT` / `SIGTERM`
-- [ ] Handle GPU reset (`renderer.events.lost`)
 - [x] Logging via `wlr_log_init`
 - [x] Configuration file
+- [ ] `pointer-constraints` and `relative-pointer` (games)
+- [ ] `text-input` and `input-method` (CJK and on-screen keyboards)
+- [ ] Touch, tablet
+- [ ] XWayland (`wlr_xwayland`), including override-redirect windows and `DISPLAY`
+- [ ] Handle GPU reset (`renderer.events.lost`)
 - [ ] Snap window and border edges to the physical pixel grid at fractional scales (left and right borders differ by 1px at 1.25)
-  - [ ] Helper that snaps a logical coordinate to the grid (step 4 at 1.25, 2 at 1.5, 1 at 1.0)
-  - [ ] Use it in maximize, monocle and master-stack: snap edges, derive sizes from the snapped edges
-  - [ ] Border width must be a multiple of the grid step (e.g. 4 at 1.25)
-  - [ ] Test at scale 1.25 and 1.0
-- [x] Master-stack: `width * 2 / 3` + `width / 3` can be 1px short of the full width (e.g. 1366), leaving a gap on the right; derive the stack width from the remainder
+- [ ] Helper that snaps a logical coordinate to the grid (step 4 at 1.25, 2 at 1.5, 1 at 1.0)
+- [ ] Use it in maximize, monocle and master-stack: snap edges, derive sizes from the snapped edges
+- [ ] Border width must be a multiple of the grid step (e.g. 4 at 1.25)
+- [ ] Test at scale 1.25 and 1.0
 - [ ] Restoring a maximized or fullscreen window moved to a smaller output can place it off-screen (`saved` holds the old output's position); clamp it to the new output
 - [ ] Hide the other windows of a workspace while one is fullscreen (a translucent fullscreen terminal currently shows them)
-  - [ ] `Workspace::update_visibility()`: `tree` enabled only when the workspace is active and has no fullscreen window; `set_enabled`, entering or leaving fullscreen and `remove` must all use it
-  - [ ] Move the fullscreen window's children (`collect_family`) into `fullscreen_tree`, or a dialog opened from a fullscreen app becomes invisible
+- [ ] `Workspace::update_visibility()`: `tree` enabled only when the workspace is active and has no fullscreen window; `set_enabled`, entering or leaving fullscreen and `remove` must all use it
+- [ ] Move the fullscreen window's children (`collect_family`) into `fullscreen_tree`, or a dialog opened from a fullscreen app becomes invisible
 - [ ] Tile after moving by mouse
 - [ ] Rearrange window by mouse moving
 - [ ] Replace the three workspace loops in `Output::init` with one: group the trees by kind
-  - [ ] Create `tiled`, `floating` and `fullscreen` group trees on `Output`, in stacking order: BACKGROUND, BOTTOM, tiled, floating, TOP, fullscreen, OVERLAY
-  - [ ] Create each workspace's trees as children of the matching group
-  - [ ] Position only the groups in `arrange_layers` and put the workspace trees at (0, 0), or the output offset is applied twice
-  - [ ] Recheck `on_destroy` and the other places that set a workspace tree's position
+- [ ] Create `tiled`, `floating` and `fullscreen` group trees on `Output`, in stacking order: BACKGROUND, BOTTOM, tiled, floating, TOP, fullscreen, OVERLAY
+- [ ] Create each workspace's trees as children of the matching group
+- [ ] Position only the groups in `arrange_layers` and put the workspace trees at (0, 0), or the output offset is applied twice
+- [ ] Recheck `on_destroy` and the other places that set a workspace tree's position
 - [ ] `Toplevel::set_floating` on a fullscreen window overrides the fullscreen size and position (block it or restore the guard)
+- [ ] `linux-drm-syncobj` (explicit sync, needed on NVIDIA)
+- [ ] `content-type` and `tearing-control` (games, video)
+- [ ] `keyboard-shortcuts-inhibit` (VMs, remote desktop)
+- [ ] `virtual-keyboard` and `virtual-pointer` (`wtype`, remote desktop)
+- [ ] `security-context` (Flatpak sandboxing)
+- [ ] `transient-seat` (remote desktop)
+- [ ] `drm-lease` (VR headsets)
+- [ ] `color-management` and `color-representation` (HDR)
+- [ ] systemd session setup (like `niri-session`), so portals start and stop with the session
+- [ ] `muwm-session` script: refuse a second session, import the environment, run MuWM as a service, unset the environment on exit
+- [ ] `muwm.service` bound to `graphical-session.target`, and a shutdown target that stops it
