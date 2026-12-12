@@ -408,6 +408,7 @@ MuWM::init_lua()
                 .addFunction("move", [this](const char* direction) { move_focused(direction); })
                 .addFunction("swap_master", [this]() { swap_master(); })
                 .addFunction("toggle_fullscreen", [this]() { toggle_fullscreen(); })
+                .addFunction("toggle_fake_fullscreen", [this]() { toggle_fake_fullscreen(); })
                 .addFunction("toggle_maximize", [this]() { toggle_maximize(); })
                 .addFunction("toggle_sticky", [this]() { toggle_sticky(); })
                 // .addFunction("toggle_minimize", [this]() { toggle_minimize(); }) TODO

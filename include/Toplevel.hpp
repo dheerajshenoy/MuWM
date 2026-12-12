@@ -30,6 +30,7 @@ struct Toplevel
     bool floating{false};
     bool sticky{false};
     bool urgent{false};
+    bool fake_fullscreen{false};
     // workspace index it had when its output went away
     int orphan_workspace{-1};
     Toplevel *parent();               // nullptr if this isn't a child window
@@ -37,6 +38,8 @@ struct Toplevel
     std::optional<wlr_box> float_box; // last floating position and size
 
     bool is_tiled() const;
+    // Really fullscreen: scheduled fullscreen state, but not the fake kind
+    bool is_fullscreen() const;
     void on_request_move(void *);
     void on_request_resize(wlr_xdg_toplevel_resize_event *event);
     void on_commit(void *data);
@@ -60,6 +63,7 @@ struct Toplevel
     void set_sticky(bool sticky);
     void set_maximized(bool maximized);
     void set_fullscreen(bool fullscreen);
+    void set_fake_fullscreen(bool fake_fullscreen);
     void set_floating(bool floating);
     void set_urgent(bool urgent);
     void update_geometry();

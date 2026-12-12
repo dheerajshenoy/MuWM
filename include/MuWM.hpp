@@ -212,6 +212,7 @@ public:
     void move_focused(const char *direction);
     void swap_master();
     void toggle_fullscreen();
+    void toggle_fake_fullscreen();
     void toggle_maximize();
     void toggle_sticky();
     void toggle_floating();

@@ -48,6 +48,9 @@ muwm.win.focus = function(direction) end
 ---Toggle the fullscreen state of the currently focused window
 muwm.win.toggle_fullscreen = function() end
 
+---Toggle the fake fullscreen state of the currently focused window
+muwm.win.toggle_fake_fullscreen = function() end
+
 ---Toggle the floating state of the currently focused window
 muwm.win.toggle_floating = function() end
 

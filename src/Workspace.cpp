@@ -82,7 +82,7 @@ Workspace::arrange_master_stack()
     for (Toplevel *t : toplevels)
     {
         if (t->floating || t->xdg_toplevel->scheduled.maximized
-            || t->xdg_toplevel->scheduled.fullscreen)
+            || t->is_fullscreen())
             continue;
 
         n++;
@@ -103,7 +103,7 @@ Workspace::arrange_master_stack()
     for (Toplevel *t : toplevels)
     {
         if (t->floating || t->xdg_toplevel->scheduled.maximized
-            || t->xdg_toplevel->scheduled.fullscreen)
+            || t->is_fullscreen())
             continue;
 
         const int bw = t->hides_border() ? 0 : config.border.width;
@@ -158,7 +158,7 @@ Workspace::arrange_monocle()
     for (Toplevel *t : toplevels)
     {
         if (t->floating || t->xdg_toplevel->scheduled.maximized
-            || t->xdg_toplevel->scheduled.fullscreen)
+            || t->is_fullscreen())
             continue;
 
         const int bw = t->hides_border() ? 0 : config.border.width;

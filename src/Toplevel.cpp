@@ -171,7 +171,7 @@ Toplevel::on_map(void *data)
     {
         if (t->xdg_toplevel->scheduled.maximized)
             t->set_maximized(false);
-        if (t->xdg_toplevel->scheduled.fullscreen)
+        if (t->is_fullscreen())
             t->set_fullscreen(false);
     }
 
@@ -292,11 +292,31 @@ Toplevel::set_sticky(bool s)
 void
 Toplevel::set_fullscreen(bool fullscreen)
 {
+    // A real fullscreen change, or the client leaving fullscreen, ends the fake
+    // kind
+    fake_fullscreen = false;
+
     wlr_xdg_toplevel_set_fullscreen(xdg_toplevel, fullscreen);
 
     if (toplevel_handle)
         wlr_foreign_toplevel_handle_v1_set_fullscreen(toplevel_handle,
                                                       fullscreen);
+    update_geometry();
+    if (workspace)
+        workspace->arrange();
+}
+
+void
+Toplevel::set_fake_fullscreen(bool ff)
+{
+    this->fake_fullscreen = ff;
+
+    wlr_xdg_toplevel_set_fullscreen(xdg_toplevel, ff);
+
+    if (toplevel_handle)
+        wlr_foreign_toplevel_handle_v1_set_fullscreen(toplevel_handle, ff);
+
+    // Going from real to fake fullscreen restores the window to its tile
     update_geometry();
     if (workspace)
         workspace->arrange();
@@ -351,7 +371,7 @@ Toplevel::update_geometry()
         return;
 
     // Fullscreen first: a window can be both, and fullscreen wins
-    if (xdg_toplevel->scheduled.fullscreen)
+    if (is_fullscreen())
     {
         if (!saved)
         {
@@ -594,6 +614,11 @@ Toplevel::set_urgent(bool urgent)
 bool
 Toplevel::is_tiled() const
 {
-    return !floating && !xdg_toplevel->scheduled.maximized
-           && !xdg_toplevel->scheduled.fullscreen;
+    return !floating && !xdg_toplevel->scheduled.maximized && !is_fullscreen();
+}
+
+bool
+Toplevel::is_fullscreen() const
+{
+    return xdg_toplevel->scheduled.fullscreen && !fake_fullscreen;
 }

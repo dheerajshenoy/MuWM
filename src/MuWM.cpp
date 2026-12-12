@@ -1031,7 +1031,7 @@ MuWM::init_commands()
                     [this, toplevel_in_focus](const std::string &)
     {
         if (Toplevel *t = toplevel_in_focus())
-            t->set_fullscreen(!t->xdg_toplevel->scheduled.fullscreen);
+            t->set_fullscreen(!t->is_fullscreen());
     }, "Toggle fullscreen on the focused window"});
 
     m_commands.add({"toggle-maximize",
@@ -1591,7 +1591,14 @@ void
 MuWM::toggle_fullscreen()
 {
     if (Toplevel *t = old_toplevel())
-        t->set_fullscreen(!t->xdg_toplevel->scheduled.fullscreen);
+        t->set_fullscreen(!t->is_fullscreen());
+}
+
+void
+MuWM::toggle_fake_fullscreen()
+{
+    if (Toplevel *t = old_toplevel())
+        t->set_fake_fullscreen(!t->fake_fullscreen);
 }
 
 void

@@ -232,7 +232,7 @@ Cursor::on_set_cursor(wlr_seat_pointer_request_set_cursor_event *e)
 void
 Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
 {
-    if (t.xdg_toplevel->scheduled.fullscreen
+    if (t.is_fullscreen()
         || t.xdg_toplevel->scheduled.maximized)
         return;
 
