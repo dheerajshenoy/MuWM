@@ -1,5 +1,6 @@
 #include "Output.hpp"
 
+#include "Cursor.hpp"
 #include "LayerSurface.hpp"
 #include "MuWM.hpp"
 #include "Toplevel.hpp"
@@ -381,6 +382,8 @@ Output::show_workspace(std::size_t index)
         muwm->clear_focus();
 
     workspaces[active].arrange();
+
+    muwm->cursor().process_motion(muwm->now_ms());
 }
 
 void
