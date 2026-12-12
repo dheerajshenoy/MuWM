@@ -1,3 +1,4 @@
+#include "Cursor.hpp"
 #include "Decoration.hpp"
 #include "MuWM.hpp"
 #include "Output.hpp"
@@ -536,6 +537,10 @@ MuWM::do_reload()
         L = nullptr;
     }
     init_lua();
+
+    apply_cursor_env();
+    if (m_cursor)
+        m_cursor->reload_theme();
 
     for (auto &p : m_pointers)
         if (libinput_device *ldev = wlr_libinput_get_device_handle(p->device))

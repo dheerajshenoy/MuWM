@@ -527,6 +527,8 @@ MuWM::init()
     setenv("XDG_SESSION_DESKTOP", "MuWM", true);
     setenv("MUWM_SOCKET", socket, true);
 
+    apply_cursor_env();
+
     // Launch dbus-update-activation-environment to propagate WAYLAND_DISPLAY
     // and XDG_CURRENT_DESKTOP to systemd user services, so that they can use
     // the wayland socket and know that they are running under MuWM. This is
@@ -1962,6 +1964,29 @@ MuWM::on_output_power_set_mode(wlr_output_power_v1_set_mode_event *event)
 
     wlr_output_commit_state(event->output, &state);
     wlr_output_state_finish(&state);
+}
+
+// Clients draw their own cursor and read these to pick the theme and size.
+// Only programs started afterwards see a change
+void
+MuWM::apply_cursor_env()
+{
+    std::string vars = "XCURSOR_SIZE";
+    setenv("XCURSOR_SIZE", std::to_string(config.cursor.size).c_str(), true);
+
+    if (config.cursor.theme.empty())
+    {
+        unsetenv("XCURSOR_THEME");
+    }
+    else
+    {
+        setenv("XCURSOR_THEME", config.cursor.theme.c_str(), true);
+        vars += " XCURSOR_THEME";
+    }
+
+    // NOTE: Only when we own the session, like the call in init()
+    if (m_session)
+        spawn("dbus-update-activation-environment --systemd " + vars);
 }
 
 void

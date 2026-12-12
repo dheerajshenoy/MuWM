@@ -16,6 +16,9 @@ struct Cursor
     explicit Cursor(MuWM &muwm);
     ~Cursor();
 
+    // Rebuild the xcursor theme from the config (theme and size changed)
+    void reload_theme();
+
     MuWM &muwm;
     wlr_cursor *cursor{nullptr};
     wlr_xcursor_manager *xcursor_manager{nullptr};

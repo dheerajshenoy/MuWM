@@ -328,6 +328,26 @@ Cursor::on_set_cursor_shape(
 }
 
 void
+Cursor::reload_theme()
+{
+    wlr_xcursor_manager *old = xcursor_manager;
+
+    xcursor_manager = wlr_xcursor_manager_create(
+        muwm.config.cursor.theme.c_str(), muwm.config.cursor.size);
+    if (!xcursor_manager)
+    {
+        wlr_log(WLR_ERROR, "Failed to reload the cursor theme");
+        xcursor_manager = old;
+        return;
+    }
+
+    // wlr_cursor keeps a pointer to the manager it was last given, so hand it
+    // the new one before the old one is destroyed
+    wlr_cursor_set_xcursor(cursor, xcursor_manager, "default");
+    wlr_xcursor_manager_destroy(old);
+}
+
+void
 Cursor::on_pinch_begin(wlr_pointer_pinch_begin_event *e)
 {
     wlr_pointer_gestures_v1_send_pinch_begin(
