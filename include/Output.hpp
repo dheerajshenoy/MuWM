@@ -33,6 +33,7 @@ struct Output
     wlr_box usable_area{};
     wlr_ext_workspace_group_handle_v1 *ws_group_handle{nullptr};
 
+    void sync_workspaces();
     void arrange_layers();
     bool apply_config(const Config::OutputConfig &opconfig);
     void create_workspace(int n);
@@ -42,6 +43,9 @@ struct Output
     // With on_demand, destroys the workspace once it is empty and not active.
     // The reference is dangling afterwards
     void destroy_if_empty(Workspace &ws);
+    // Destroys workspace n whatever it holds, so move its windows out first.
+    // The active workspace is never destroyed
+    void destroy_workspace(int n);
 
     Output *find_adjacent(wlr_direction direction);
 

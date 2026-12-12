@@ -136,8 +136,8 @@ Output::init()
     make_tree(fullscreen_layer);
 
     if (!muwm->config.workspace.on_demand)
-        for (int n = 1; n <= static_cast<int>(muwm->config.workspace.names.size());
-             ++n)
+        for (int n = 1;
+             n <= static_cast<int>(muwm->config.workspace.names.size()); ++n)
             create_workspace(n);
 
     // The active workspace always exists, even when the rest are on demand
@@ -665,9 +665,17 @@ Output::destroy_if_empty(Workspace &ws)
     if (!muwm->config.workspace.on_demand || !ws.toplevels.empty())
         return;
 
-    const int n = number_of(ws);
-    if (n < 1 || n == active)
+    destroy_workspace(number_of(ws));
+}
+
+void
+Output::destroy_workspace(int n)
+{
+    auto it = workspaces.find(n);
+    if (n < 1 || n == active || it == workspaces.end())
         return;
+
+    Workspace &ws = it->second;
 
     if (ws.handle)
         wlr_ext_workspace_handle_v1_destroy(ws.handle);
@@ -676,5 +684,83 @@ Output::destroy_if_empty(Workspace &ws)
     wlr_scene_node_destroy(&ws.floating_tree->node);
     wlr_scene_node_destroy(&ws.fullscreen_tree->node);
 
-    workspaces.erase(n);
+    workspaces.erase(it);
+}
+
+// Used to update the workspace list when the output is added to a group, or
+// when the group is renamed. (Reloading the config also calls this)
+void
+Output::sync_workspaces()
+{
+    const auto &names = muwm->config.workspace.names;
+
+    // Workspaces past the end of a shorter list go, and their windows move to
+    // the last one that remains
+    const int last = static_cast<int>(names.size());
+    if (last >= 1)
+    {
+        // The active workspace can't be destroyed, so leave it first
+        if (active > last)
+            show_workspace(last);
+
+        std::vector<int> stale;
+        for (auto &[n, ws] : workspaces)
+            if (n > last)
+                stale.push_back(n);
+
+        if (!stale.empty())
+        {
+            Workspace *target = get_or_create_workspace(last);
+
+            for (int n : stale)
+            {
+                Workspace &ws = workspaces.at(n);
+
+                // Front to back, so dialogs stay above their parents
+                const std::vector<Toplevel *> moving = ws.toplevels;
+                for (Toplevel *t : moving)
+                {
+                    ws.remove(*t);
+                    target->add(*t);
+                }
+
+                destroy_workspace(n);
+            }
+
+            target->arrange();
+        }
+    }
+
+    for (auto &[n, ws] : workspaces)
+    {
+        // A workspace past the end of a shorter list keeps its label
+        if (static_cast<std::size_t>(n) <= names.size())
+            ws.name = names[n - 1];
+
+        if (ws.handle)
+        {
+            wlr_ext_workspace_handle_v1_set_name(ws.handle, ws.name.c_str());
+            const uint32_t coordinate = n - 1;
+            wlr_ext_workspace_handle_v1_set_coordinates(ws.handle, &coordinate,
+                                                        1);
+            wlr_ext_workspace_handle_v1_set_active(ws.handle, n == active);
+        }
+    }
+
+    if (muwm->config.workspace.on_demand)
+    {
+        std::vector<Workspace *> to_destroy;
+        for (auto &[n, ws] : workspaces)
+            if (n != active && ws.toplevels.empty())
+                to_destroy.push_back(&ws);
+
+        for (Workspace *ws : to_destroy)
+            destroy_if_empty(*ws);
+    }
+    else
+    {
+        for (int n = 1;
+             n <= static_cast<int>(muwm->config.workspace.names.size()); ++n)
+            create_workspace(n);
+    }
 }

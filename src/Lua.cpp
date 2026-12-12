@@ -581,6 +581,8 @@ MuWM::do_reload()
 
     for (auto &o : m_outputs)
     {
+        o->sync_workspaces();
+
         // A removed entry falls back to the defaults
         const auto it = config.outputs.find(o->output->name);
         o->apply_config(it != config.outputs.end() ? it->second
