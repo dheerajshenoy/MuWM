@@ -131,17 +131,6 @@ Output::init()
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND);
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM);
 
-    LayoutType layout;
-    auto default_layout = muwm->config.layout;
-    if (default_layout == "monocle")
-        layout = LayoutType::Monocle;
-    else if (default_layout == "master_stack")
-        layout = LayoutType::MasterStack;
-    else if (default_layout == "floating")
-        layout = LayoutType::Floating;
-    else
-        layout = LayoutType::MasterStack;
-
     make_tree(tiled_layer);
     make_tree(floating_layer);
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_TOP);
@@ -149,36 +138,8 @@ Output::init()
 
     workspaces.reserve(9);
 
-    // The groups above fix the stacking and carry the output's offset, so each
-    // workspace's trees sit at (0, 0) inside them
     for (uint32_t i = 0; i < workspaces.size(); ++i)
-    {
-        auto &ws               = workspaces[i];
-        ws.output              = this;
-        const std::string id   = std::format("{}:{}", output->name, i + 1);
-        const std::string name = std::format("{}", i + 1);
-        ws.id                  = id;
-        ws.tree                = wlr_scene_tree_create(tiled_layer);
-        ws.floating_tree       = wlr_scene_tree_create(floating_layer);
-        ws.fullscreen_tree     = wlr_scene_tree_create(fullscreen_layer);
-        ws.layout              = layout;
-        ws.handle              = wlr_ext_workspace_handle_v1_create(
-            muwm->workspace_manager(), id.c_str(),
-            EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_ACTIVATE);
-
-        if (ws.handle)
-        {
-            ws.handle->data = &ws; // lets a client request find the workspace
-            wlr_ext_workspace_handle_v1_set_group(ws.handle, ws_group_handle);
-            wlr_ext_workspace_handle_v1_set_name(ws.handle, name.c_str());
-
-            wlr_ext_workspace_handle_v1_set_coordinates(ws.handle, &i, 1);
-            wlr_ext_workspace_handle_v1_set_active(ws.handle, i == active);
-        }
-
-        // Needs all three trees to exist
-        ws.set_enabled(i == active);
-    }
+        create_workspace(i);
 
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY);
 
@@ -616,4 +577,48 @@ Workspace &
 Output::current_workspace()
 {
     return workspaces[active];
+}
+
+void
+Output::create_workspace(uint32_t i)
+{
+    LayoutType layout;
+    auto default_layout = muwm->config.layout;
+    if (default_layout == "monocle")
+        layout = LayoutType::Monocle;
+    else if (default_layout == "master_stack")
+        layout = LayoutType::MasterStack;
+    else if (default_layout == "floating")
+        layout = LayoutType::Floating;
+    else
+        layout = LayoutType::MasterStack;
+
+    // The groups fix the stacking and carry the output's offset, so each
+    // workspace's trees sit at (0, 0) inside them
+
+    auto &ws               = workspaces[i];
+    ws.output              = this;
+    const std::string id   = std::format("{}:{}", output->name, i + 1);
+    const std::string name = std::format("{}", i + 1);
+    ws.id                  = id;
+    ws.tree                = wlr_scene_tree_create(tiled_layer);
+    ws.floating_tree       = wlr_scene_tree_create(floating_layer);
+    ws.fullscreen_tree     = wlr_scene_tree_create(fullscreen_layer);
+    ws.layout              = layout;
+    ws.handle              = wlr_ext_workspace_handle_v1_create(
+        muwm->workspace_manager(), id.c_str(),
+        EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_ACTIVATE);
+
+    if (ws.handle)
+    {
+        ws.handle->data = &ws;
+        wlr_ext_workspace_handle_v1_set_group(ws.handle, ws_group_handle);
+        wlr_ext_workspace_handle_v1_set_name(ws.handle, name.c_str());
+
+        wlr_ext_workspace_handle_v1_set_coordinates(ws.handle, &i, 1);
+        wlr_ext_workspace_handle_v1_set_active(ws.handle, i == active);
+    }
+
+    // Needs all three trees to exist
+    ws.set_enabled(i == active);
 }

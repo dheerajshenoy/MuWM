@@ -34,6 +34,7 @@ struct Output
 
     void arrange_layers();
     bool apply_config(const Config::OutputConfig &opconfig);
+    void create_workspace(uint32_t i);
 
     Output *find_adjacent(wlr_direction direction);
 
