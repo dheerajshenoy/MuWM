@@ -235,7 +235,15 @@ void
 Toplevel::on_request_move(void *)
 {
     if (muwm.is_dragging(*this))
-        muwm.cursor().begin_grab(*this, Cursor::Grab::Move, 0);
+    {
+        if (auto *kb = wlr_seat_get_keyboard(muwm.seat()))
+        {
+            if (wlr_keyboard_get_modifiers(kb) & WLR_MODIFIER_LOGO)
+            {
+                muwm.cursor().begin_grab(*this, Cursor::Grab::Move, 0);
+            }
+        }
+    }
 }
 
 void
