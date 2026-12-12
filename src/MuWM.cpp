@@ -113,8 +113,8 @@ MuWM::~MuWM()
     // the state
     m_keybindings.clear();
     m_event_dispatcher.clear();
-    if (L)
-        lua_close(L);
+    if (m_L)
+        lua_close(m_L);
 
     // init() may have failed part way, so anything here can be null
     if (!m_display)
@@ -785,7 +785,7 @@ MuWM::on_new_input_device(wlr_input_device *device)
 {
     if (device->type == WLR_INPUT_DEVICE_POINTER)
     {
-        wlr_cursor_attach_input_device(m_cursor->cursor, device);
+        wlr_cursor_attach_input_device(m_cursor->cursor(), device);
         m_pointers.push_back(std::make_unique<Pointer>(*this, device));
     }
 
@@ -911,29 +911,29 @@ MuWM::focus(Output *output)
     if (m_locked || !output)
         return;
 
-    if (auto *t = output->current_workspace().focused)
+    if (auto *t = output->current_workspace().focused())
         focus(t);
 }
 
 void
 MuWM::focus(Toplevel *t)
 {
-    if (m_locked || !t->workspace)
+    if (m_locked || !t->workspace())
         return;
 
     if (m_exclusive_layer
-        && t->xdg_toplevel->base->surface
-               != m_exclusive_layer->layer_surface->surface)
+        && t->xdg_toplevel()->base->surface
+               != m_exclusive_layer->layer_surface()->surface)
         return;
 
-    auto o = t->workspace->output;
+    auto o = t->workspace()->output();
 
-    if (int n = o->number_of(*t->workspace); n > 0)
+    if (int n = o->number_of(*t->workspace()); n > 0)
     {
         o->show_workspace(n);
     }
 
-    focus(t->xdg_toplevel->base->surface);
+    focus(t->xdg_toplevel()->base->surface);
 }
 
 void
@@ -948,13 +948,13 @@ MuWM::focus(const char *direction)
 
     Workspace &ws = o->current_workspace();
 
-    if (ws.toplevels.empty())
+    if (ws.toplevels().empty())
         return;
 
-    Toplevel *focused = ws.focused;
+    Toplevel *focused = ws.focused();
 
     if (!focused)
-        focused = ws.toplevels.front();
+        focused = ws.toplevels().front();
 
     Toplevel *next = nullptr;
 
@@ -1002,7 +1002,7 @@ MuWM::focus(wlr_surface *surface)
     {
         if (auto *mc = t->modal_child())
         {
-            surface = mc->xdg_toplevel->base->surface;
+            surface = mc->xdg_toplevel()->base->surface;
         }
     }
 
@@ -1011,7 +1011,7 @@ MuWM::focus(wlr_surface *surface)
         return;
 
     if (m_exclusive_layer
-        && surface != m_exclusive_layer->layer_surface->surface)
+        && surface != m_exclusive_layer->layer_surface()->surface)
         return;
 
     if (auto *layer = wlr_layer_surface_v1_try_from_wlr_surface(surface))
@@ -1032,9 +1032,9 @@ MuWM::focus(wlr_surface *surface)
 
     if (Toplevel *t = toplevel_for(surface))
     {
-        if (t->workspace)
+        if (t->workspace())
         {
-            t->workspace->focused = t;
+            t->workspace()->set_focused(t);
         }
 
         if (auto *prev = old_toplevel())
@@ -1067,10 +1067,10 @@ Output *
 MuWM::current_output()
 {
     wlr_output *under = wlr_output_layout_output_at(
-        m_output_layout, m_cursor->cursor->x, m_cursor->cursor->y);
+        m_output_layout, m_cursor->cursor()->x, m_cursor->cursor()->y);
 
     for (auto &o : m_outputs)
-        if (o->output == under)
+        if (o->output() == under)
             return o.get();
 
     return m_outputs.empty() ? nullptr : m_outputs.front().get();
@@ -1115,14 +1115,14 @@ MuWM::init_commands()
                     [this, toplevel_in_focus](const std::string &)
     {
         if (Toplevel *t = toplevel_in_focus())
-            t->set_maximized(!t->xdg_toplevel->scheduled.maximized);
+            t->set_maximized(!t->xdg_toplevel()->scheduled.maximized);
     }, "Toggle maximize on the focused window"});
 
     m_commands.add({"toggle-floating",
                     [this, toplevel_in_focus](const std::string &)
     {
         if (Toplevel *t = toplevel_in_focus())
-            t->set_floating(!t->floating);
+            t->set_floating(!t->floating());
     }, "Toggle floating on the focused window"});
 
     // Workspaces are numbered from 1 in commands and in the config file
@@ -1150,8 +1150,8 @@ MuWM::init_commands()
             return;
         }
         if (Toplevel *t = toplevel_in_focus())
-            if (t->workspace && t->workspace->output)
-                t->workspace->output->move_to_workspace(*t, *n);
+            if (t->workspace() && t->workspace()->output())
+                t->workspace()->output()->move_to_workspace(*t, *n);
     }, "Move the focused window: move-to-workspace <number>"});
 }
 
@@ -1191,14 +1191,14 @@ MuWM::swap_master()
 
     Workspace &ws = o->current_workspace();
 
-    if (ws.layout != LayoutType::MasterStack)
+    if (ws.layout() != LayoutType::MasterStack)
         return;
 
     auto tiled_windows = ws.tiled_toplevels();
     if (tiled_windows.size() < 2)
         return;
 
-    Toplevel *focused = ws.focused;
+    Toplevel *focused = ws.focused();
     if (!focused)
         return;
 
@@ -1210,8 +1210,7 @@ MuWM::swap_master()
         return;
 
     // Swap the two slots in the workspace's own list, not in the local copy
-    std::iter_swap(std::ranges::find(ws.toplevels, tiled_windows.front()),
-                   std::ranges::find(ws.toplevels, focused));
+    ws.swap_toplevels(*tiled_windows.front(), *focused);
 
     ws.arrange();
 }
@@ -1224,16 +1223,16 @@ MuWM::cycle_focus(int step)
         return;
 
     Workspace &ws   = o->current_workspace();
-    const int count = static_cast<int>(ws.toplevels.size());
+    const int count = static_cast<int>(ws.toplevels().size());
     if (count == 0)
         return;
 
-    const auto it     = std::ranges::find(ws.toplevels, ws.focused);
-    const int current = it == ws.toplevels.end()
+    const auto it     = std::ranges::find(ws.toplevels(), ws.focused());
+    const int current = it == ws.toplevels().end()
                             ? 0
-                            : static_cast<int>(it - ws.toplevels.begin());
+                            : static_cast<int>(it - ws.toplevels().begin());
 
-    Toplevel *next = ws.toplevels[(current + step + count) % count];
+    Toplevel *next = ws.toplevels()[(current + step + count) % count];
     focus(next);
 }
 
@@ -1275,8 +1274,8 @@ MuWM::on_start_drag(wlr_drag *drag)
 
     wlr_scene_node_raise_to_top(&m_drag_icon_tree->node);
     wlr_scene_node_set_position(&m_drag_icon_tree->node,
-                                static_cast<int>(m_cursor->cursor->x),
-                                static_cast<int>(m_cursor->cursor->y));
+                                static_cast<int>(m_cursor->cursor()->x),
+                                static_cast<int>(m_cursor->cursor()->y));
 }
 
 void
@@ -1311,7 +1310,7 @@ MuWM::toplevel_for(wlr_surface *surface)
 {
     surface = wlr_surface_get_root_surface(surface);
     for (auto &t : m_toplevels)
-        if (t->xdg_toplevel->base->surface == surface)
+        if (t->xdg_toplevel()->base->surface == surface)
             return t.get();
     return nullptr;
 }
@@ -1320,7 +1319,7 @@ Output *
 MuWM::output_for(wlr_output *output)
 {
     for (auto &o : m_outputs)
-        if (o->output == output)
+        if (o->output() == output)
             return o.get();
     return nullptr;
 }
@@ -1330,7 +1329,7 @@ MuWM::layer_surface_for(wlr_surface *surface)
 {
     surface = wlr_surface_get_root_surface(surface);
     for (auto &ls : m_layer_surfaces)
-        if (ls->layer_surface->surface == surface)
+        if (ls->layer_surface()->surface == surface)
             return ls.get();
     return nullptr;
 }
@@ -1338,10 +1337,10 @@ MuWM::layer_surface_for(wlr_surface *surface)
 void
 MuWM::raise(Toplevel &toplevel)
 {
-    wlr_scene_node_raise_to_top(&toplevel.tree->node);
+    wlr_scene_node_raise_to_top(&toplevel.tree()->node);
 
     for (auto &child : m_toplevels)
-        if (child->xdg_toplevel->parent == toplevel.xdg_toplevel)
+        if (child->xdg_toplevel()->parent == toplevel.xdg_toplevel())
             raise(*child); // dialogs can have their own dialogs
 }
 
@@ -1366,7 +1365,7 @@ MuWM::collect_family(Toplevel &root, std::vector<Toplevel *> &out)
     out.push_back(&root);
 
     for (auto &child : m_toplevels)
-        if (child->xdg_toplevel->parent == root.xdg_toplevel)
+        if (child->xdg_toplevel()->parent == root.xdg_toplevel())
             collect_family(*child, out);
 }
 
@@ -1376,7 +1375,7 @@ MuWM::on_new_layer_surface(wlr_layer_surface_v1 *layer_surface)
     Output *out = nullptr;
     if (layer_surface->output)
         for (auto &o : m_outputs)
-            if (o->output == layer_surface->output)
+            if (o->output() == layer_surface->output)
                 out = o.get();
     if (!out)
         out = current_output();
@@ -1387,7 +1386,7 @@ MuWM::on_new_layer_surface(wlr_layer_surface_v1 *layer_surface)
     }
 
     auto ls = std::make_unique<LayerSurface>(*this, *out, layer_surface);
-    if (!ls->scene_ls)
+    if (!ls->scene_ls())
     {
         wlr_layer_surface_v1_destroy(layer_surface);
         return;
@@ -1414,7 +1413,7 @@ MuWM::set_exclusive_layer(LayerSurface *ls)
         }
         wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat);
         if (kb)
-            wlr_seat_keyboard_notify_enter(m_seat, ls->layer_surface->surface,
+            wlr_seat_keyboard_notify_enter(m_seat, ls->layer_surface()->surface,
                                            kb->keycodes, kb->num_keycodes,
                                            &kb->modifiers);
         return;
@@ -1424,7 +1423,7 @@ MuWM::set_exclusive_layer(LayerSurface *ls)
     if (Output *o = current_output())
     {
         Workspace &ws = o->current_workspace();
-        if (Toplevel *t = ws.focused)
+        if (Toplevel *t = ws.focused())
             focus(t);
     }
     else
@@ -1459,7 +1458,7 @@ MuWM::on_new_lock(wlr_session_lock_v1 *lock)
     for (auto &o : m_outputs)
     {
         wlr_box box;
-        wlr_output_layout_get_box(m_output_layout, o->output, &box);
+        wlr_output_layout_get_box(m_output_layout, o->output(), &box);
         float black[4] = {0, 0, 0, 1};
         auto *r
             = wlr_scene_rect_create(m_lock_tree, box.width, box.height, black);
@@ -1493,7 +1492,7 @@ void
 MuWM::on_lock_new_surface(wlr_session_lock_surface_v1 *ls)
 {
     auto it = std::ranges::find_if(m_outputs, [ls](const auto &o)
-    { return o->output == ls->output; });
+    { return o->output() == ls->output; });
     if (it == m_outputs.end() || !m_lock_tree)
         return;
     Output *o = it->get();
@@ -1548,14 +1547,14 @@ MuWM::on_lock_unlock(void *)
     {
         if (wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat))
             wlr_seat_keyboard_notify_enter(
-                m_seat, m_exclusive_layer->layer_surface->surface, kb->keycodes,
+                m_seat, m_exclusive_layer->layer_surface()->surface, kb->keycodes,
                 kb->num_keycodes, &kb->modifiers);
         return;
     }
 
     Output *o = current_output();
-    if (o && o->current_workspace().focused)
-        focus(o->current_workspace().focused);
+    if (o && o->current_workspace().focused())
+        focus(o->current_workspace().focused());
     else
         clear_focus();
 }
@@ -1589,7 +1588,7 @@ MuWM::on_session_active(void *)
     }
     // Reactivated: outputs come back by themselves, but force a repaint
     for (auto &o : m_outputs)
-        wlr_output_schedule_frame(o->output);
+        wlr_output_schedule_frame(o->output());
 
     // The outputs may have come back with a different mode
     for (auto &o : m_outputs)
@@ -1629,10 +1628,10 @@ MuWM::refocus()
     }
 
     if (m_exclusive_layer)
-        target = m_exclusive_layer->layer_surface->surface;
+        target = m_exclusive_layer->layer_surface()->surface;
     else if (Output *o = current_output())
-        if (Toplevel *t = o->current_workspace().focused)
-            target = t->xdg_toplevel->base->surface;
+        if (Toplevel *t = o->current_workspace().focused())
+            target = t->xdg_toplevel()->base->surface;
 
     if (!target)
         return;
@@ -1649,28 +1648,28 @@ MuWM::adopt_orphans(Output &output)
     bool adopted = false;
     for (auto &t : m_toplevels)
     {
-        if (t->workspace || t->orphan_workspace < 1)
+        if (t->workspace() || t->orphan_workspace() < 1)
             continue;
 
         // If the window is sticky, it goes to the active workspace. Otherwise,
         // it goes to the workspace it was on before the output went away.
         const int dest
-            = t->is_sticky() ? output.active : t->orphan_workspace;
+            = t->is_sticky() ? output.active() : t->orphan_workspace();
         Workspace *dest_ws = output.get_or_create_workspace(dest);
         if (!dest_ws)
             continue;
 
         Workspace &ws       = *dest_ws;
-        t->orphan_workspace = -1;
+        t->set_orphan_workspace(-1);
         ws.add(*t);
-        ws.focused = t.get();
-        adopted    = true;
+        ws.set_focused(t.get());
+        adopted = true;
     }
 
     if (!adopted)
         return;
 
-    for (auto &[n, ws] : output.workspaces)
+    for (auto &[n, ws] : output.workspaces())
         ws.arrange();
     refocus();
 }
@@ -1686,14 +1685,14 @@ void
 MuWM::toggle_fake_fullscreen()
 {
     if (Toplevel *t = old_toplevel())
-        t->set_fake_fullscreen(!t->fake_fullscreen);
+        t->set_fake_fullscreen(!t->fake_fullscreen());
 }
 
 void
 MuWM::toggle_maximize()
 {
     if (Toplevel *t = old_toplevel())
-        t->set_maximized(!t->xdg_toplevel->scheduled.maximized);
+        t->set_maximized(!t->xdg_toplevel()->scheduled.maximized);
 }
 
 void
@@ -1703,7 +1702,7 @@ MuWM::toggle_sticky()
     {
         while (Toplevel *p = t->parent())
             t = p;
-        t->set_sticky(!t->sticky);
+        t->set_sticky(!t->is_sticky());
     }
 }
 
@@ -1711,7 +1710,7 @@ void
 MuWM::toggle_floating()
 {
     if (Toplevel *t = old_toplevel())
-        t->set_floating(!t->floating);
+        t->set_floating(!t->floating());
 }
 
 void
@@ -1721,8 +1720,8 @@ MuWM::move_to_workspace(int n)
         return;
     wlr_surface *s = m_seat->keyboard_state.focused_surface;
     Toplevel *t    = s ? toplevel_for(s) : nullptr;
-    if (t && t->workspace && t->workspace->output)
-        t->workspace->output->move_to_workspace(*t, n);
+    if (t && t->workspace() && t->workspace()->output())
+        t->workspace()->output()->move_to_workspace(*t, n);
 }
 
 void
@@ -1733,24 +1732,24 @@ MuWM::on_toplevel_capture_request(
     if (!t)
         return;
 
-    if (!t->capture_source)
-        t->capture_source
-            = wlr_ext_image_capture_source_v1_create_with_scene_node(
-                &t->surface_tree->node, wl_display_get_event_loop(m_display),
-                m_allocator, m_renderer);
-    if (!t->capture_source)
+    if (!t->capture_source())
+        t->set_capture_source(
+            wlr_ext_image_capture_source_v1_create_with_scene_node(
+                &t->surface_tree()->node, wl_display_get_event_loop(m_display),
+                m_allocator, m_renderer));
+    if (!t->capture_source())
         return;
 
     wlr_ext_foreign_toplevel_image_capture_source_manager_v1_request_accept(
-        req, t->capture_source);
+        req, t->capture_source());
 }
 
 void
 MuWM::set_activated(Toplevel *toplevel, bool activated)
 {
-    wlr_xdg_toplevel_set_activated(toplevel->xdg_toplevel, activated);
-    if (toplevel->toplevel_handle) // null while unmapped
-        wlr_foreign_toplevel_handle_v1_set_activated(toplevel->toplevel_handle,
+    wlr_xdg_toplevel_set_activated(toplevel->xdg_toplevel(), activated);
+    if (toplevel->toplevel_handle()) // null while unmapped
+        wlr_foreign_toplevel_handle_v1_set_activated(toplevel->toplevel_handle(),
                                                      activated);
 }
 
@@ -1830,10 +1829,10 @@ MuWM::on_xdg_activation_request(
         {
             // Focus the window if its workspace is shown on any output,
             // otherwise only mark it urgent
-            if (t->workspace && t->workspace->output)
+            if (t->workspace() && t->workspace()->output())
             {
-                Output *o = t->workspace->output;
-                if (&o->current_workspace() == t->workspace)
+                Output *o = t->workspace()->output();
+                if (&o->current_workspace() == t->workspace())
                     focus(t);
                 else
                     t->set_urgent(true);
@@ -1871,20 +1870,20 @@ MuWM::idle_inhibitor_active(IdleInhibitor &inhibitor)
 
     // If the toplevel is on a workspace that is not currently shown, the
     // inhibitor is not active.
-    if (Toplevel *t = toplevel_for(inhibitor.inhibitor->surface))
+    if (Toplevel *t = toplevel_for(inhibitor.inhibitor()->surface))
     {
         int _x, _y;
-        return wlr_scene_node_coords(&t->surface_tree->node, &_x, &_y);
+        return wlr_scene_node_coords(&t->surface_tree()->node, &_x, &_y);
     }
 
     // If the layer surface is on an output that is not currently shown, the
     // inhibitor is not active.
-    if (LayerSurface *ls = layer_surface_for(inhibitor.inhibitor->surface))
+    if (LayerSurface *ls = layer_surface_for(inhibitor.inhibitor()->surface))
     {
-        if (ls->scene_ls)
+        if (ls->scene_ls())
         {
             int _x, _y;
-            return wlr_scene_node_coords(&ls->scene_ls->tree->node, &_x, &_y);
+            return wlr_scene_node_coords(&ls->scene_ls()->tree->node, &_x, &_y);
         }
         else
             return false;
@@ -1910,11 +1909,11 @@ MuWM::on_workspace_commit(wlr_ext_workspace_v1_commit_event *event)
             continue;
 
         auto *ws = static_cast<Workspace *>(handle->data);
-        if (!ws->output)
+        if (!ws->output())
             continue;
 
-        if (int n = ws->output->number_of(*ws); n > 0)
-            ws->output->show_workspace(n);
+        if (int n = ws->output()->number_of(*ws); n > 0)
+            ws->output()->show_workspace(n);
     }
 }
 
@@ -1952,7 +1951,7 @@ MuWM::on_output_manager_apply(wlr_output_configuration_v1 *config)
                                         head->state.x, head->state.y);
             if (layout_output_layout)
             {
-                o->layout_output = layout_output_layout;
+                o->set_layout_output(layout_output_layout);
                 o->arrange_layers();
             }
         }
@@ -2001,12 +2000,12 @@ MuWM::update_output_configuration()
     for (auto &output : m_outputs)
     {
         wlr_output_configuration_head_v1 *head
-            = wlr_output_configuration_head_v1_create(config, output->output);
+            = wlr_output_configuration_head_v1_create(config, output->output());
         if (!head)
             continue;
 
-        head->state.x = output->layout_output->x;
-        head->state.y = output->layout_output->y;
+        head->state.x = output->layout_output()->x;
+        head->state.y = output->layout_output()->y;
     }
 
     wlr_output_manager_v1_set_configuration(m_output_manager, config);
@@ -2143,7 +2142,7 @@ MuWM::cycle_layout(int direction)
 
     Workspace &ws = o->current_workspace();
 
-    int current_index = static_cast<int>(ws.layout);
+    int current_index = static_cast<int>(ws.layout());
     int layout_count  = static_cast<int>(LayoutType::COUNT);
 
     int next_index = (current_index + direction + layout_count) % layout_count;

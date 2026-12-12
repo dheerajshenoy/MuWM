@@ -2,12 +2,20 @@
 
 #include "MuWM.hpp"
 
-struct IdleInhibitor
+class IdleInhibitor
 {
-    MuWM &muwm;
-    wlr_idle_inhibitor_v1 *inhibitor{nullptr};
-    Listener<IdleInhibitor, wlr_surface> destroy_listener;
+public:
+    IdleInhibitor(MuWM &muwm, wlr_idle_inhibitor_v1 *inhibitor);
+
+    wlr_idle_inhibitor_v1 *inhibitor() const
+    {
+        return m_inhibitor;
+    }
+
+private:
     void on_destroy(wlr_surface *);
 
-    IdleInhibitor(MuWM &muwm, wlr_idle_inhibitor_v1 *inhibitor);
+    MuWM &m_muwm;
+    wlr_idle_inhibitor_v1 *m_inhibitor{nullptr};
+    Listener<IdleInhibitor, wlr_surface> m_destroy_listener;
 };

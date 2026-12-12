@@ -1,13 +1,13 @@
 #include "Pointer.hpp"
 
 Pointer::Pointer(MuWM &muwm, wlr_input_device *device)
-    : muwm(muwm), device(device)
+    : m_muwm(muwm), m_device(device)
 {
-    destroy.connect(&device->events.destroy, this, &Pointer::on_destroy);
+    m_destroy.connect(&m_device->events.destroy, this, &Pointer::on_destroy);
 }
 
 void
 Pointer::on_destroy(void *)
 {
-    muwm.remove_pointer(this);
+    m_muwm.remove_pointer(this);
 }

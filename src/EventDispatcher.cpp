@@ -30,7 +30,7 @@ EventDispatcher::dispatch(EventType event)
 void
 EventDispatcher::add(EventType event, luabridge::LuaRef fn, bool once)
 {
-    m_listeners[event].push_back({next_id++, std::move(fn), once});
+    m_listeners[event].push_back({m_next_id++, std::move(fn), once});
 }
 
 void

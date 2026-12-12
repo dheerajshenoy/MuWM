@@ -112,3 +112,5 @@ finishing sections 1-4 should cover most of them.
 - [ ] `color-management` and `color-representation` (HDR)
 - [ ] systemd session setup (like `niri-session`), so portals start and stop with the session
 - [ ] `muwm-session` script: refuse a second session, import the environment, run MuWM as a service, unset the environment on exit
+- [ ] Per device configuration
+- [ ] On error command execution from lua config option

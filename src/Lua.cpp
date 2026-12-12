@@ -212,16 +212,16 @@ end
 void
 MuWM::init_lua()
 {
-    L = luaL_newstate();
-    if (!L)
+    m_L = luaL_newstate();
+    if (!m_L)
     {
         wlr_log(WLR_ERROR, "Failed to create the Lua state");
         return;
     }
-    luaL_openlibs(L);
+    luaL_openlibs(m_L);
 
     // clang-format off
-    luabridge::getGlobalNamespace(L)
+    luabridge::getGlobalNamespace(m_L)
         .beginNamespace("muwm")
 
             .beginClass<Config::Border>("BorderOptions")
@@ -511,24 +511,24 @@ MuWM::init_lua()
         .endNamespace();
     // clang-format on
 
-    lua_getglobal(L, "muwm");
-    lua_pushstring(L, "opt");
+    lua_getglobal(m_L, "muwm");
+    lua_pushstring(m_L, "opt");
 
-    if (!luabridge::push(L, &config))
+    if (!luabridge::push(m_L, &config))
     {
         wlr_log(WLR_ERROR, "Failed to push config to Lua: %s",
-                lua_tostring(L, -1));
+                lua_tostring(m_L, -1));
     }
 
-    lua_rawset(L, -3);
-    lua_pop(L, 1); // pop muwm
+    lua_rawset(m_L, -3);
+    lua_pop(m_L, 1); // pop muwm
 
     // Defaults. Anything bound in init.lua replaces these.
-    if (luaL_dostring(L, default_keybindings) != 0)
+    if (luaL_dostring(m_L, default_keybindings) != 0)
     {
         wlr_log(WLR_ERROR, "Failed to set the default keybindings: %s",
-                lua_tostring(L, -1));
-        lua_pop(L, 1);
+                lua_tostring(m_L, -1));
+        lua_pop(m_L, 1);
     }
 
     load_init_lua();
@@ -543,11 +543,11 @@ MuWM::load_init_lua()
             continue;
 
         wlr_log(WLR_INFO, "Loading %s", path.c_str());
-        if (luaL_dofile(L, path.c_str()) != 0)
+        if (luaL_dofile(m_L, path.c_str()) != 0)
         {
             wlr_log(WLR_ERROR, "Failed to run %s: %s", path.c_str(),
-                    lua_tostring(L, -1));
-            lua_pop(L, 1);
+                    lua_tostring(m_L, -1));
+            lua_pop(m_L, 1);
         }
         return;
     }
@@ -574,10 +574,10 @@ MuWM::do_reload()
     m_keybindings.clear();
     m_event_dispatcher.clear();
 
-    if (L)
+    if (m_L)
     {
-        lua_close(L);
-        L = nullptr;
+        lua_close(m_L);
+        m_L = nullptr;
     }
     init_lua();
 
@@ -586,7 +586,7 @@ MuWM::do_reload()
         m_cursor->reload_theme();
 
     for (auto &p : m_pointers)
-        if (libinput_device *ldev = wlr_libinput_get_device_handle(p->device))
+        if (libinput_device *ldev = wlr_libinput_get_device_handle(p->device()))
             apply_input_device_config(ldev);
 
     for (auto &o : m_outputs)
@@ -594,10 +594,10 @@ MuWM::do_reload()
         o->sync_workspaces();
 
         // A removed entry falls back to the defaults
-        const auto it = config.outputs.find(o->output->name);
+        const auto it = config.outputs.find(o->output()->name);
         o->apply_config(it != config.outputs.end() ? it->second
                                                    : Config::OutputConfig{});
-        for (auto &[n, ws] : o->workspaces)
+        for (auto &[n, ws] : o->workspaces())
             ws.arrange();
     }
 

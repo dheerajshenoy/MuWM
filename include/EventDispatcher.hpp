@@ -27,5 +27,5 @@ public:
 
 private:
     std::unordered_map<EventType, std::vector<EventListener>> m_listeners;
-    uint64_t next_id = 0;
+    uint64_t m_next_id = 0;
 };

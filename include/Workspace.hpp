@@ -4,25 +4,100 @@
 #include "LayoutType.hpp"
 #include "wlroots.hpp"
 
+#include <string>
 #include <vector>
 
-struct Output;
-struct Toplevel;
+class Output;
+class Toplevel;
 
-struct Workspace
+class Workspace
 {
+public:
     Workspace(const Config &config);
-    wlr_scene_tree *tree{nullptr};
-    wlr_scene_tree *fullscreen_tree{nullptr};
-    wlr_scene_tree *floating_tree{nullptr};
-    std::vector<Toplevel *> toplevels;
-    Toplevel *focused{nullptr};
-    LayoutType layout{LayoutType::MasterStack};
-    Output *output{nullptr};
-    wlr_ext_workspace_handle_v1 *handle{nullptr};
-    const Config &config;
-    std::string id;
-    std::string name;
+
+    wlr_scene_tree *tree() const
+    {
+        return m_tree;
+    }
+
+    wlr_scene_tree *fullscreen_tree() const
+    {
+        return m_fullscreen_tree;
+    }
+
+    wlr_scene_tree *floating_tree() const
+    {
+        return m_floating_tree;
+    }
+
+    // The three scene trees are created and destroyed together by Output
+    void set_trees(wlr_scene_tree *tiled, wlr_scene_tree *floating,
+                   wlr_scene_tree *fullscreen)
+    {
+        m_tree            = tiled;
+        m_floating_tree   = floating;
+        m_fullscreen_tree = fullscreen;
+    }
+
+    const std::vector<Toplevel *> &toplevels() const
+    {
+        return m_toplevels;
+    }
+
+    Toplevel *focused() const
+    {
+        return m_focused;
+    }
+
+    void set_focused(Toplevel *toplevel)
+    {
+        m_focused = toplevel;
+    }
+
+    LayoutType layout() const
+    {
+        return m_layout;
+    }
+
+    Output *output() const
+    {
+        return m_output;
+    }
+
+    void set_output(Output *output)
+    {
+        m_output = output;
+    }
+
+    wlr_ext_workspace_handle_v1 *handle() const
+    {
+        return m_handle;
+    }
+
+    void set_handle(wlr_ext_workspace_handle_v1 *handle)
+    {
+        m_handle = handle;
+    }
+
+    const std::string &id() const
+    {
+        return m_id;
+    }
+
+    void set_id(std::string id)
+    {
+        m_id = std::move(id);
+    }
+
+    const std::string &name() const
+    {
+        return m_name;
+    }
+
+    void set_name(std::string name)
+    {
+        m_name = std::move(name);
+    }
 
     std::vector<Toplevel *> tiled_toplevels() const;
 
@@ -34,9 +109,24 @@ struct Workspace
     wlr_box usable_area(bool include_outer_gap = true) const;
     void add(Toplevel &);
     void remove(Toplevel &);
+    void swap_toplevels(Toplevel &a, Toplevel &b);
     void set_enabled(bool enabled);
     void arrange();
+    Toplevel *find_adjacent(Toplevel &from, wlr_direction direction);
+
+private:
     void arrange_master_stack();
     void arrange_monocle();
-    Toplevel *find_adjacent(Toplevel &from, wlr_direction direction);
+
+    wlr_scene_tree *m_tree{nullptr};
+    wlr_scene_tree *m_fullscreen_tree{nullptr};
+    wlr_scene_tree *m_floating_tree{nullptr};
+    std::vector<Toplevel *> m_toplevels;
+    Toplevel *m_focused{nullptr};
+    LayoutType m_layout{LayoutType::MasterStack};
+    Output *m_output{nullptr};
+    wlr_ext_workspace_handle_v1 *m_handle{nullptr};
+    const Config &m_config;
+    std::string m_id;
+    std::string m_name;
 };

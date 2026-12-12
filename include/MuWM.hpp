@@ -10,17 +10,17 @@
 #include <memory>
 #include <vector>
 
-struct IdleInhibitor;
+class IdleInhibitor;
 struct lua_State;
-struct LayerSurface;
-struct Decoration;
-struct Workspace;
-struct Popup;
-struct Keyboard;
-struct Cursor;
-struct Pointer;
-struct Toplevel;
-struct Output;
+class LayerSurface;
+class Decoration;
+class Workspace;
+class Popup;
+class Keyboard;
+class Cursor;
+class Pointer;
+class Toplevel;
+class Output;
 
 class MuWM
 {
@@ -377,7 +377,7 @@ private:
     wl_event_source *m_sigint{nullptr};
     wl_event_source *m_sigterm{nullptr};
 
-    lua_State *L{nullptr};
+    lua_State *m_L{nullptr};
     bool m_reload_pending{false};
 
     EventDispatcher m_event_dispatcher;

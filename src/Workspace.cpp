@@ -8,19 +8,19 @@
 #include <tuple>
 #include <utility>
 
-Workspace::Workspace(const Config &config) : config(config) {}
+Workspace::Workspace(const Config &config) : m_config(config) {}
 
 void
 Workspace::add(Toplevel &t)
 {
-    toplevels.push_back(&t);
-    t.workspace = this;
+    m_toplevels.push_back(&t);
+    t.set_workspace(this);
 
-    wlr_scene_node_reparent(&t.tree->node, t.get_tree());
+    wlr_scene_node_reparent(&t.tree()->node, t.get_tree());
 
-    if (t.toplevel_handle && output)
-        wlr_foreign_toplevel_handle_v1_output_enter(t.toplevel_handle,
-                                                    output->output);
+    if (t.toplevel_handle() && m_output)
+        wlr_foreign_toplevel_handle_v1_output_enter(t.toplevel_handle(),
+                                                    m_output->output());
 
     update_ws_handle();
     t.update_geometry();
@@ -29,35 +29,42 @@ Workspace::add(Toplevel &t)
 void
 Workspace::remove(Toplevel &t)
 {
-    std::erase(toplevels, &t);
-    t.workspace = nullptr;
+    std::erase(m_toplevels, &t);
+    t.set_workspace(nullptr);
 
-    if (t.toplevel_handle && output)
-        wlr_foreign_toplevel_handle_v1_output_leave(t.toplevel_handle,
-                                                    output->output);
+    if (t.toplevel_handle() && m_output)
+        wlr_foreign_toplevel_handle_v1_output_leave(t.toplevel_handle(),
+                                                    m_output->output());
 
-    if (focused == &t)
-        focused = toplevels.empty() ? nullptr : toplevels.back();
+    if (m_focused == &t)
+        m_focused = m_toplevels.empty() ? nullptr : m_toplevels.back();
 
     update_ws_handle();
 }
 
 void
+Workspace::swap_toplevels(Toplevel &a, Toplevel &b)
+{
+    std::iter_swap(std::ranges::find(m_toplevels, &a),
+                   std::ranges::find(m_toplevels, &b));
+}
+
+void
 Workspace::set_enabled(bool enabled)
 {
-    wlr_scene_node_set_enabled(&tree->node, enabled);
-    wlr_scene_node_set_enabled(&fullscreen_tree->node, enabled);
-    wlr_scene_node_set_enabled(&floating_tree->node, enabled);
-    output->muwm->update_idle_inhibit();
+    wlr_scene_node_set_enabled(&m_tree->node, enabled);
+    wlr_scene_node_set_enabled(&m_fullscreen_tree->node, enabled);
+    wlr_scene_node_set_enabled(&m_floating_tree->node, enabled);
+    m_output->muwm()->update_idle_inhibit();
 
-    if (handle)
-        wlr_ext_workspace_handle_v1_set_active(handle, enabled);
+    if (m_handle)
+        wlr_ext_workspace_handle_v1_set_active(m_handle, enabled);
 }
 
 void
 Workspace::arrange()
 {
-    switch (layout)
+    switch (m_layout)
     {
         case LayoutType::Floating:
             // TODO: Reposition floating windows to avoid overlap
@@ -80,7 +87,7 @@ std::vector<Toplevel *>
 Workspace::tiled_toplevels() const
 {
     std::vector<Toplevel *> tiled;
-    for (Toplevel *t : toplevels)
+    for (Toplevel *t : m_toplevels)
     {
         if (t->is_tiled())
             tiled.push_back(t);
@@ -92,10 +99,10 @@ Workspace::tiled_toplevels() const
 void
 Workspace::arrange_master_stack()
 {
-    if (toplevels.empty())
+    if (m_toplevels.empty())
         return;
 
-    auto inner_gap = config.gaps.inner;
+    auto inner_gap = m_config.gaps.inner;
 
     // If there's only one window (non-floating)
     wlr_box area = usable_area(true);
@@ -112,7 +119,7 @@ Workspace::arrange_master_stack()
 
     for (Toplevel *t : tiled_windows)
     {
-        const int bw = t->hides_border() ? 0 : config.border.width;
+        const int bw = t->hides_border() ? 0 : m_config.border.width;
 
         if (n == 1)
         {
@@ -120,7 +127,7 @@ Workspace::arrange_master_stack()
                               height - 2 * bw};
 
             t->set_assigned_size(box);
-            wlr_scene_node_set_position(&t->tree->node, box.x, box.y);
+            wlr_scene_node_set_position(&t->tree()->node, box.x, box.y);
             return;
         }
 
@@ -130,7 +137,7 @@ Workspace::arrange_master_stack()
                               height - 2 * bw};
 
             t->set_assigned_size(box);
-            wlr_scene_node_set_position(&t->tree->node, box.x, box.y);
+            wlr_scene_node_set_position(&t->tree()->node, box.x, box.y);
         }
         else
         {
@@ -154,7 +161,7 @@ Workspace::arrange_master_stack()
                               cell_height - 2 * bw - gap_below};
 
             t->set_assigned_size(box);
-            wlr_scene_node_set_position(&t->tree->node, box.x, box.y);
+            wlr_scene_node_set_position(&t->tree()->node, box.x, box.y);
         }
     }
 }
@@ -162,44 +169,44 @@ Workspace::arrange_master_stack()
 void
 Workspace::arrange_monocle()
 {
-    if (toplevels.empty())
+    if (m_toplevels.empty())
         return;
 
-    for (Toplevel *t : toplevels)
+    for (Toplevel *t : m_toplevels)
     {
-        if (t->floating || t->xdg_toplevel->scheduled.maximized
+        if (t->floating() || t->xdg_toplevel()->scheduled.maximized
             || t->is_fullscreen())
             continue;
 
-        const int bw = t->hides_border() ? 0 : config.border.width;
+        const int bw = t->hides_border() ? 0 : m_config.border.width;
 
         wlr_box area = usable_area(false);
         const wlr_box box{area.x + bw, area.y + bw, area.width - 2 * bw,
                           area.height - 2 * bw};
 
         t->set_assigned_size(box);
-        wlr_scene_node_set_position(&t->tree->node, box.x, box.y);
+        wlr_scene_node_set_position(&t->tree()->node, box.x, box.y);
     }
 }
 
 wlr_box
 Workspace::usable_area(bool include_outer_gap) const
 {
-    wlr_box usable = output->usable_area;
+    wlr_box usable = m_output->usable_area();
 
     // Not arranged yet: fall back to the whole output
     if (usable.width <= 0 || usable.height <= 0)
     {
         usable = {};
-        wlr_output_effective_resolution(output->output, &usable.width,
+        wlr_output_effective_resolution(m_output->output(), &usable.width,
                                         &usable.height);
     }
 
     if (include_outer_gap)
     {
-        const int gap = (config.gaps.smart && tiled_windows_count() <= 1)
+        const int gap = (m_config.gaps.smart && tiled_windows_count() <= 1)
                             ? 0
-                            : config.gaps.outer;
+                            : m_config.gaps.outer;
         if (gap > 0)
         {
             usable.x += gap;
@@ -236,8 +243,8 @@ Workspace::find_adjacent(Toplevel &from, wlr_direction direction)
     };
     auto spans = [horizontal](Toplevel *t)
     {
-        const wlr_box &g = t->xdg_toplevel->base->geometry;
-        const int x = t->tree->node.x, y = t->tree->node.y;
+        const wlr_box &g = t->xdg_toplevel()->base->geometry;
+        const int x = t->tree()->node.x, y = t->tree()->node.y;
         const Span sx{x, x + g.width}, sy{y, y + g.height};
         return horizontal ? std::pair{sx, sy} : std::pair{sy, sx};
     };
@@ -249,7 +256,7 @@ Workspace::find_adjacent(Toplevel &from, wlr_direction direction)
     // then how far the centres are apart across it
     std::tuple<bool, int, int> best_score;
 
-    for (Toplevel *t : toplevels)
+    for (Toplevel *t : m_toplevels)
     {
         if (t == &from)
             continue;
@@ -280,37 +287,37 @@ Workspace::find_adjacent(Toplevel &from, wlr_direction direction)
 void
 Workspace::update_ws_handle()
 {
-    if (!handle)
+    if (!m_handle)
         return;
 
     wlr_ext_workspace_handle_v1_set_active(
-        handle, output->active == output->number_of(*this));
+        m_handle, m_output->active() == m_output->number_of(*this));
     wlr_ext_workspace_handle_v1_set_urgent(
-        handle,
-        std::ranges::any_of(toplevels, [](Toplevel *t) { return t->urgent; }));
+        m_handle, std::ranges::any_of(m_toplevels,
+                                      [](Toplevel *t) { return t->urgent(); }));
 }
 
 int
 Workspace::tiled_windows_count() const
 {
-    return std::ranges::count_if(toplevels,
+    return std::ranges::count_if(m_toplevels,
                                  [](Toplevel *t) { return t->is_tiled(); });
 }
 
 void
 Workspace::move_focused(wlr_direction direction)
 {
-    if (!focused)
+    if (!m_focused)
         return;
 
-    Toplevel *next = find_adjacent(*focused, direction);
+    Toplevel *next = find_adjacent(*m_focused, direction);
     if (!next)
     {
-        Output *o = output->find_adjacent(direction);
+        Output *o = m_output->find_adjacent(direction);
         if (!o)
             return;
 
-        o->move_to_workspace(*focused, o->active);
+        o->move_to_workspace(*m_focused, o->active());
         o->current_workspace().arrange();
 
         // TODO: Config option to focus the window on the new output, or keep it
@@ -320,12 +327,12 @@ Workspace::move_focused(wlr_direction direction)
     }
 
     // Only tiled windows have a place in the layout to swap
-    if (!focused->is_tiled() || !next->is_tiled())
+    if (!m_focused->is_tiled() || !next->is_tiled())
         return;
 
     // Swap the slots in our own list, not in a copy
-    std::iter_swap(std::ranges::find(toplevels, focused),
-                   std::ranges::find(toplevels, next));
+    std::iter_swap(std::ranges::find(m_toplevels, m_focused),
+                   std::ranges::find(m_toplevels, next));
 
     arrange();
 }
@@ -333,9 +340,9 @@ Workspace::move_focused(wlr_direction direction)
 void
 Workspace::set_layout(LayoutType layout)
 {
-    if (this->layout == layout)
+    if (m_layout == layout)
         return;
 
-    this->layout = layout;
+    m_layout = layout;
     arrange();
 }

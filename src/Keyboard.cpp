@@ -3,9 +3,9 @@
 #include "Output.hpp"
 
 Keyboard::Keyboard(MuWM &muwm, wlr_input_device *device)
-    : muwm(muwm), keyboard(wlr_keyboard_from_input_device(device))
+    : m_muwm(muwm), m_keyboard(wlr_keyboard_from_input_device(device))
 {
-    const auto &cfg = muwm.config.keyboard;
+    const auto &cfg = m_muwm.config.keyboard;
 
     xkb_context *context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
     xkb_keymap *keymap{nullptr};
@@ -55,19 +55,19 @@ Keyboard::Keyboard(MuWM &muwm, wlr_input_device *device)
 
     if (keymap)
     {
-        wlr_keyboard_set_keymap(keyboard, keymap);
+        wlr_keyboard_set_keymap(m_keyboard, keymap);
         xkb_keymap_unref(keymap);
     }
     xkb_context_unref(context);
 
-    wlr_keyboard_set_repeat_info(keyboard, cfg.repeat_rate, cfg.repeat_delay);
+    wlr_keyboard_set_repeat_info(m_keyboard, cfg.repeat_rate, cfg.repeat_delay);
 
-    key.connect(&keyboard->events.key, this, &Keyboard::on_key);
-    modifiers.connect(&keyboard->events.modifiers, this,
-                      &Keyboard::on_modifiers);
-    destroy.connect(&device->events.destroy, this, &Keyboard::on_destroy);
+    m_key.connect(&m_keyboard->events.key, this, &Keyboard::on_key);
+    m_modifiers.connect(&m_keyboard->events.modifiers, this,
+                        &Keyboard::on_modifiers);
+    m_destroy.connect(&device->events.destroy, this, &Keyboard::on_destroy);
 
-    wlr_seat_set_keyboard(muwm.seat(), keyboard);
+    wlr_seat_set_keyboard(m_muwm.seat(), m_keyboard);
 }
 
 void
@@ -75,47 +75,47 @@ Keyboard::on_key(wlr_keyboard_key_event *event)
 {
     const bool pressed = event->state == WL_KEYBOARD_KEY_STATE_PRESSED;
 
-    wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
+    wlr_idle_notifier_v1_notify_activity(m_muwm.idle_notifier(), m_muwm.seat());
     // VT switch: needs the modifier-aware lookup (Ctrl+Alt+F1 becomes
     // XF86Switch_VT_1). Works even while locked.
     const xkb_keysym_t *vt_syms{nullptr};
-    const int vn = xkb_state_key_get_syms(keyboard->xkb_state,
+    const int vn = xkb_state_key_get_syms(m_keyboard->xkb_state,
                                           event->keycode + 8, &vt_syms);
     if (pressed && vn > 0 && vt_syms[0] >= XKB_KEY_XF86Switch_VT_1
         && vt_syms[0] <= XKB_KEY_XF86Switch_VT_12)
     {
-        muwm.change_vt(vt_syms[0] - XKB_KEY_XF86Switch_VT_1 + 1);
+        m_muwm.change_vt(vt_syms[0] - XKB_KEY_XF86Switch_VT_1 + 1);
         return;
     }
 
     // Bindings match the base (level 0) symbol, so Mod+Shift+q stays 'q'
     const xkb_keysym_t *syms{nullptr};
     const int n = xkb_keymap_key_get_syms_by_level(
-        keyboard->keymap, event->keycode + 8, 0, 0, &syms);
+        m_keyboard->keymap, event->keycode + 8, 0, 0, &syms);
 
     // Compositor bindings are disabled while the session is locked
-    if (!muwm.locked() && pressed && n > 0
-        && muwm.keybindings().handle(wlr_keyboard_get_modifiers(keyboard),
-                                     syms[0]))
+    if (!m_muwm.locked() && pressed && n > 0
+        && m_muwm.keybindings().handle(wlr_keyboard_get_modifiers(m_keyboard),
+                                       syms[0]))
     {
         return;
     }
 
     // While locked the seat focus is the lock surface, so this is safe
-    wlr_seat_set_keyboard(muwm.seat(), keyboard);
-    wlr_seat_keyboard_notify_key(muwm.seat(), event->time_msec, event->keycode,
-                                 event->state);
+    wlr_seat_set_keyboard(m_muwm.seat(), m_keyboard);
+    wlr_seat_keyboard_notify_key(m_muwm.seat(), event->time_msec,
+                                 event->keycode, event->state);
 }
 
 void
 Keyboard::on_modifiers(void *)
 {
-    wlr_seat_set_keyboard(muwm.seat(), keyboard);
-    wlr_seat_keyboard_notify_modifiers(muwm.seat(), &keyboard->modifiers);
+    wlr_seat_set_keyboard(m_muwm.seat(), m_keyboard);
+    wlr_seat_keyboard_notify_modifiers(m_muwm.seat(), &m_keyboard->modifiers);
 }
 
 void
 Keyboard::on_destroy(void *)
 {
-    muwm.remove_keyboard(this); // deletes this, so it must be last
+    m_muwm.remove_keyboard(this); // deletes this, so it must be last
 }

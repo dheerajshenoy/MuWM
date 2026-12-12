@@ -11,21 +11,21 @@ parent_tree(wlr_surface *surface)
     return nullptr;
 }
 
-Popup::Popup(MuWM &muwm, wlr_xdg_popup *popup) : muwm(muwm), popup(popup)
+Popup::Popup(MuWM &muwm, wlr_xdg_popup *popup) : m_muwm(muwm), m_popup(popup)
 {
     if (wlr_scene_tree *parent = parent_tree(popup->parent))
         popup->base->data = wlr_scene_xdg_surface_create(parent, popup->base);
 
-    commit.connect(&popup->base->surface->events.commit, this,
-                   &Popup::on_commit);
-    destroy.connect(&popup->events.destroy, this, &Popup::on_destroy);
+    m_commit.connect(&popup->base->surface->events.commit, this,
+                     &Popup::on_commit);
+    m_destroy.connect(&popup->events.destroy, this, &Popup::on_destroy);
 }
 
 void
 Popup::unconstrain()
 {
     // Walk up through any parent popups to the window
-    wlr_surface *surface = popup->parent;
+    wlr_surface *surface = m_popup->parent;
     while (auto *p = wlr_xdg_popup_try_from_wlr_surface(surface))
         surface = p->parent;
 
@@ -38,27 +38,27 @@ Popup::unconstrain()
 
     wlr_box box;
     wlr_output_layout_get_box(
-        muwm.output_layout(),
-        wlr_output_layout_output_at(muwm.output_layout(), x, y), &box);
+        m_muwm.output_layout(),
+        wlr_output_layout_output_at(m_muwm.output_layout(), x, y), &box);
 
     // wlroots wants the screen area relative to the window
     box.x -= x;
     box.y -= y;
-    wlr_xdg_popup_unconstrain_from_box(popup, &box);
+    wlr_xdg_popup_unconstrain_from_box(m_popup, &box);
 }
 
 void
 Popup::on_commit(void *)
 {
-    if (popup->base->initial_commit)
+    if (m_popup->base->initial_commit)
     {
         unconstrain();
-        wlr_xdg_surface_schedule_configure(popup->base);
+        wlr_xdg_surface_schedule_configure(m_popup->base);
     }
 }
 
 void
 Popup::on_destroy(void *)
 {
-    muwm.remove_popup(this);
+    m_muwm.remove_popup(this);
 }
