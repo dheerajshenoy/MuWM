@@ -60,5 +60,5 @@ Popup::on_commit(void *)
 void
 Popup::on_destroy(void *)
 {
-    muwm.remove_popup(this); // deletes this, so it must be last
+    muwm.remove_popup(this);
 }

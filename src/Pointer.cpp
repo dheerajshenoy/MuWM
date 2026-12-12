@@ -9,5 +9,5 @@ Pointer::Pointer(MuWM &muwm, wlr_input_device *device)
 void
 Pointer::on_destroy(void *)
 {
-    muwm.remove_pointer(this); // deletes this, so it must be last
+    muwm.remove_pointer(this);
 }

@@ -44,5 +44,5 @@ Decoration::on_request_mode(void *)
 void
 Decoration::on_destroy(void *)
 {
-    muwm.remove_decoration(this); // deletes this, so it must be last
+    muwm.remove_decoration(this);
 }
