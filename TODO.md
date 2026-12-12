@@ -25,9 +25,13 @@ finishing sections 1-4 should cover most of them.
 - [x] Maximize, fullscreen and minimize requests (reply even if refusing)
 - [x] Dialogs and child windows (`set_parent`)
 - [x] Window placement or tiling (master-stack, monocle, floating)
-- [x] Fixed workspaces per output, as scene trees under the root
+- [x] Workspaces per output, as scene trees under the root
 - [x] `Workspace::add`, `remove`, `set_enabled`
 - [x] Switch workspaces and move windows between them
+- [x] Workspaces keyed by number and named from `workspace.names`; `workspace.on_demand` creates them when first used and destroys them once empty
+- [x] Sync workspaces with the config on reload (labels, creation, destruction, windows of removed workspaces move to the last one)
+- [x] Crop tiled windows to their cell, so a client with a larger minimum size (e.g. Firefox) does not overflow it
+- [x] Run nested: skip scale, transform and adaptive sync on Wayland-backend outputs, skip libinput config for other devices, close layer surfaces when their output is destroyed
 - [x] Move windows off an unplugged output, including the last one
 - [x] Reposition workspace trees when the output layout changes
 - [x] Reassign orphaned windows when an output appears after the last one was removed
@@ -87,12 +91,17 @@ finishing sections 1-4 should cover most of them.
 - [ ] Move the fullscreen window's children (`collect_family`) into `fullscreen_tree`, or a dialog opened from a fullscreen app becomes invisible
 - [ ] Tile after moving by mouse
 - [ ] Rearrange window by mouse moving
-- [ ] Replace the three workspace loops in `Output::init` with one: group the trees by kind
-- [ ] Create `tiled`, `floating` and `fullscreen` group trees on `Output`, in stacking order: BACKGROUND, BOTTOM, tiled, floating, TOP, fullscreen, OVERLAY
-- [ ] Create each workspace's trees as children of the matching group
-- [ ] Position only the groups in `arrange_layers` and put the workspace trees at (0, 0), or the output offset is applied twice
-- [ ] Recheck `on_destroy` and the other places that set a workspace tree's position
-- [ ] `Toplevel::set_floating` on a fullscreen window overrides the fullscreen size and position (block it or restore the guard)
+- [x] Replace the three workspace loops in `Output::init` with one: group the trees by kind
+- [x] Create `tiled`, `floating` and `fullscreen` group trees on `Output`, in stacking order: BACKGROUND, BOTTOM, tiled, floating, TOP, fullscreen, OVERLAY
+- [x] Create each workspace's trees as children of the matching group
+- [x] Position only the groups in `arrange_layers` and put the workspace trees at (0, 0), or the output offset is applied twice
+- [x] Recheck `on_destroy` and the other places that set a workspace tree's position
+- [ ] Test on two outputs: moving an output in the layout, unplugging one (group trees, `on_destroy`), and quitting a nested session with layer-shell clients running
+- [ ] Test reload with a shorter and a longer `workspace.names`, and with `on_demand` switched both ways
+- [ ] Reload does not reset `config` before re-running `init.lua`, so removing an option keeps its old value (unverified, affects every option)
+- [ ] `stub.lua`: document that `muwm.opt.workspace.names` can be read back (read-only)
+- [ ] Rename `Config::Workspace`: it shares a name with the global `Workspace`
+- [ ] `Workspace::arrange` has `default: return;`, which hides a missing `case` when a layout is added
 - [ ] `linux-drm-syncobj` (explicit sync, needed on NVIDIA)
 - [ ] `content-type` and `tearing-control` (games, video)
 - [ ] `keyboard-shortcuts-inhibit` (VMs, remote desktop)
@@ -103,4 +112,3 @@ finishing sections 1-4 should cover most of them.
 - [ ] `color-management` and `color-representation` (HDR)
 - [ ] systemd session setup (like `niri-session`), so portals start and stop with the session
 - [ ] `muwm-session` script: refuse a second session, import the environment, run MuWM as a service, unset the environment on exit
-- [ ] `muwm.service` bound to `graphical-session.target`, and a shutdown target that stops it
