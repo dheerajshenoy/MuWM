@@ -10,7 +10,7 @@
 Cursor::Cursor(MuWM &muwm) : muwm(muwm), cursor(wlr_cursor_create())
 {
     xcursor_manager = wlr_xcursor_manager_create(
-        muwm.config.mouse.theme.c_str(), muwm.config.mouse.size);
+        muwm.config.cursor.theme.c_str(), muwm.config.cursor.size);
 
     cursor_shape_manager
         = wlr_cursor_shape_manager_v1_create(muwm.display(), 2);

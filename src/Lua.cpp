@@ -258,8 +258,6 @@ MuWM::init_lua()
 
             .beginClass<Config::Mouse>("MouseOptions")
                 .addPropertyReadWrite("accel_profile",  &Config::Mouse::accel_profile)
-                .addPropertyReadWrite("theme",          &Config::Mouse::theme)
-                .addPropertyReadWrite("size",           &Config::Mouse::size)
                 .addPropertyReadWrite("left_handed",    &Config::Mouse::left_handed)
                 .addPropertyReadWrite("natural_scroll", &Config::Mouse::natural_scroll)
                 .addPropertyReadWrite("scroll_factor",  &Config::Mouse::scroll_factor)
@@ -280,6 +278,11 @@ MuWM::init_lua()
                 .addPropertyReadWrite("drag_3fg",       &Config::Touchpad::drag_3fg)
                 .addPropertyReadWrite("disable_while_typing",  &Config::Touchpad::disable_while_typing)
                 .addPropertyReadWrite("middle_emulation",      &Config::Touchpad::middle_emulation)
+            .endClass()
+
+            .beginClass<Config::Cursor>("CursorOptions")
+                .addPropertyReadWrite("theme", &Config::Cursor::theme)
+                .addPropertyReadWrite("size",  &Config::Cursor::size)
             .endClass()
 
             .beginClass<Config>("Config")
@@ -308,6 +311,14 @@ MuWM::init_lua()
                         if (t["outer"].isNumber()) c->gaps.outer = t["outer"].cast<int>().value();
                         })
 
+                .addProperty("cursor",
+                        +[](const Config* c) { return const_cast<Config::Cursor*>(&c->cursor); },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        if (t["theme"].isString()) c->cursor.theme = t["theme"].cast<std::string>().value();
+                        if (t["size"].isNumber())   c->cursor.size  = t["size"].cast<int>().value();
+                        })
+
                 .addProperty("keyboard",
                         +[](const Config* c) { return const_cast<Config::Keyboard*>(&c->keyboard); },
                         +[](Config* c, luabridge::LuaRef t) {
@@ -325,8 +336,6 @@ MuWM::init_lua()
                         +[](const Config* c) { return const_cast<Config::Mouse*>(&c->mouse); },
                         +[](Config* c, luabridge::LuaRef t) {
                         if (!t.isTable()) return;
-                        if (t["theme"].isString()) c->mouse.theme = t["theme"].cast<std::string>().value();
-                        if (t["size"].isNumber())   c->mouse.size  = t["size"].cast<int>().value();
                         if (t["accel_profile"].isString()) c->mouse.accel_profile  = t["accel_profile"].cast<std::string>().value();
                         if (t["left_handed"].isBool())     c->mouse.left_handed    = t["left_handed"].cast<bool>().value();
                         if (t["natural_scroll"].isBool())  c->mouse.natural_scroll = t["natural_scroll"].cast<bool>().value();

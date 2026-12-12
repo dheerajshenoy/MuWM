@@ -14,6 +14,12 @@ struct Config
     bool focus_follows_mouse   = true;
     bool client_side_decorations = false;
 
+    struct Cursor
+    {
+        std::string theme = "";
+        int size          = 24;
+    } cursor;
+
     struct Keyboard
     {
         int repeat_rate          = 25;  // keys per second
@@ -28,8 +34,6 @@ struct Config
     struct Mouse
     {
         std::string accel_profile = "";
-        std::string theme         = "";
-        int size                  = 24; // pixels
         bool left_handed          = false;
         bool natural_scroll       = false;
         int rotation              = 0; // degrees

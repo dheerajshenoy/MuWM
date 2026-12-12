@@ -116,6 +116,7 @@ muwm.keymap.set = function(key, action) end
 
 ---@class Options
 ---Sets the options for the compositor
+---@field cursor CursorOptions The cursor options for the compositor
 ---@field border BorderOptions The border options for the compositor
 ---@field gaps GapsOptions The gaps options for the compositor
 ---@field keyboard KeyboardOptions The keyboard options for the compositor
@@ -124,6 +125,8 @@ muwm.keymap.set = function(key, action) end
 ---@field layout string The default layout for the compositor
 ---@field focus_follows_mouse boolean Whether the focused window follows the mouse pointer
 ---@field client_side_decorations boolean Whether to use client-side decorations for windows that support it
+---@field outputs table<string, OutputOptions> Per-output options, keyed by output name (e.g. "eDP-1", "HDMI-A-1")
+---@field workspace WorkspaceOptions Workspace options
 muwm.opt = {}
 
 ---A color: "#rrggbb", "#rrggbbaa", or {r, g, b, a?} with components in [0, 1].
@@ -158,9 +161,14 @@ muwm.opt.gaps = {}
 ---@field options_file string? Path to a file with XKB options
 muwm.opt.keyboard = {}
 
+---@class CursorOptions
+---Sets the cursor options for the compositor
+---@field theme string? The cursor theme name
+---@field size number? The cursor size in pixels
+muwm.opt.cursor = {}
+
 ---@class MouseOptions
 ---Sets the mouse options for the compositor
----@field theme string? The cursor theme
 ---@field size number? The cursor size in pixels
 ---@field accel_profile "flat" | "adaptive" | "custom"? The pointer acceleration profile (also applies to touchpads)
 ---@field sensitivity number? Pointer speed in [-1, 1], 0 being the device default
