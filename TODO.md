@@ -70,7 +70,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] `virtual-keyboard` and `virtual-pointer` (`wtype`, remote desktop)
 - [x] `ext-workspace` (workspace modules in bars)
 - [ ] `security-context` (Flatpak sandboxing)
-- [ ] `xdg-dialog`, `xdg-toplevel-icon` and `xdg-toplevel-tag`
+- [x] `xdg-dialog`, `xdg-toplevel-icon` and `xdg-toplevel-tag`
 - [x] `xdg-system-bell` (marks the ringing window urgent)
 - [x] `alpha-modifier`
 - [ ] `transient-seat` (remote desktop)
