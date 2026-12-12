@@ -9,6 +9,10 @@
 
 #include <format>
 
+// Order of layers in the scene tree, from bottom to top:
+// BACKGROUND, BOTTOM, [all workspaces' tiled trees], [all floating trees], TOP,
+// [all fullscreen trees], OVERLAY
+
 namespace
 {
 wl_output_transform
@@ -117,6 +121,13 @@ Output::init()
                                     layout_output->y);
     };
 
+    auto make_tree = [&](wlr_scene_tree *&layer)
+    {
+        layer = wlr_scene_tree_create(tree);
+        wlr_scene_node_set_position(&layer->node, layout_output->x,
+                                    layout_output->y);
+    };
+
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND);
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM);
 
@@ -131,8 +142,15 @@ Output::init()
     else
         layout = LayoutType::MasterStack;
 
+    make_tree(tiled_layer);
+    make_tree(floating_layer);
+    make_layer(ZWLR_LAYER_SHELL_V1_LAYER_TOP);
+    make_tree(fullscreen_layer);
+
     workspaces.reserve(9);
 
+    // The groups above fix the stacking and carry the output's offset, so each
+    // workspace's trees sit at (0, 0) inside them
     for (uint32_t i = 0; i < workspaces.size(); ++i)
     {
         auto &ws               = workspaces[i];
@@ -140,11 +158,11 @@ Output::init()
         const std::string id   = std::format("{}:{}", output->name, i + 1);
         const std::string name = std::format("{}", i + 1);
         ws.id                  = id;
-        ws.tree                = wlr_scene_tree_create(tree);
-        wlr_scene_node_set_position(&workspaces[i].tree->node, layout_output->x,
-                                    layout_output->y);
-        ws.layout = layout;
-        ws.handle = wlr_ext_workspace_handle_v1_create(
+        ws.tree                = wlr_scene_tree_create(tiled_layer);
+        ws.floating_tree       = wlr_scene_tree_create(floating_layer);
+        ws.fullscreen_tree     = wlr_scene_tree_create(fullscreen_layer);
+        ws.layout              = layout;
+        ws.handle              = wlr_ext_workspace_handle_v1_create(
             muwm->workspace_manager(), id.c_str(),
             EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_ACTIVATE);
 
@@ -157,28 +175,8 @@ Output::init()
             wlr_ext_workspace_handle_v1_set_coordinates(ws.handle, &i, 1);
             wlr_ext_workspace_handle_v1_set_active(ws.handle, i == active);
         }
-    }
 
-    for (uint32_t i = 0; i < workspaces.size(); ++i)
-    {
-        auto &ws     = workspaces[i];
-        auto *fltree = wlr_scene_tree_create(tree);
-        wlr_scene_node_set_position(&fltree->node, layout_output->x,
-                                    layout_output->y);
-        ws.floating_tree = fltree;
-    }
-
-    make_layer(ZWLR_LAYER_SHELL_V1_LAYER_TOP);
-
-    for (uint32_t i = 0; i < workspaces.size(); ++i)
-    {
-        auto &ws = workspaces[i];
-
-        auto *fstree = wlr_scene_tree_create(tree);
-        wlr_scene_node_set_position(&fstree->node, layout_output->x,
-                                    layout_output->y);
-
-        ws.fullscreen_tree = fstree;
+        // Needs all three trees to exist
         ws.set_enabled(i == active);
     }
 
@@ -225,17 +223,10 @@ Output::arrange_layers()
                 wlr_scene_node_set_position(&t->node, layout_output->x,
                                             layout_output->y);
 
-        for (auto &ws : workspaces)
-        {
-            wlr_scene_node_set_position(&ws.tree->node, layout_output->x,
-                                        layout_output->y);
-
-            wlr_scene_node_set_position(&ws.fullscreen_tree->node,
-                                        layout_output->x, layout_output->y);
-
-            wlr_scene_node_set_position(&ws.floating_tree->node,
-                                        layout_output->x, layout_output->y);
-        }
+        for (auto *t : {tiled_layer, floating_layer, fullscreen_layer})
+            if (t)
+                wlr_scene_node_set_position(&t->node, layout_output->x,
+                                            layout_output->y);
     }
 
     wlr_box full{};
@@ -332,11 +323,16 @@ Output::on_destroy(void *)
                 wlr_scene_node_reparent(&t->tree->node, &muwm->scene()->tree);
             }
         }
-
-        wlr_scene_node_destroy(&ws.tree->node);
-        wlr_scene_node_destroy(&ws.fullscreen_tree->node);
-        wlr_scene_node_destroy(&ws.floating_tree->node);
     }
+
+    // Every window has left by now. Destroying a group also destroys the
+    // workspace trees inside it
+    for (auto *group : {tiled_layer, floating_layer, fullscreen_layer})
+        wlr_scene_node_destroy(&group->node);
+    tiled_layer = floating_layer = fullscreen_layer = nullptr;
+
+    for (auto &ws : workspaces)
+        ws.tree = ws.floating_tree = ws.fullscreen_tree = nullptr;
 
     wlr_scene_output_destroy(scene_output);
 

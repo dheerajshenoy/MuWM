@@ -26,6 +26,9 @@ struct Output
     wlr_scene_output *scene_output{nullptr};
     wlr_output_layout_output *layout_output{nullptr};
     wlr_scene_tree *layers[4]{nullptr, nullptr, nullptr, nullptr};
+    wlr_scene_tree *tiled_layer{nullptr};
+    wlr_scene_tree *floating_layer{nullptr};
+    wlr_scene_tree *fullscreen_layer{nullptr};
     wlr_box usable_area{};
     wlr_ext_workspace_group_handle_v1 *ws_group_handle{nullptr};
 
