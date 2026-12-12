@@ -504,7 +504,7 @@ void
 Toplevel::update_border()
 {
     wlr_box geo = xdg_toplevel->base->geometry;
-    if (assigned_size.width > 0 && assigned_size.height > 0)
+    if (is_tiled() && assigned_size.width > 0 && assigned_size.height > 0)
     {
         geo.width  = assigned_size.width;
         geo.height = assigned_size.height;
