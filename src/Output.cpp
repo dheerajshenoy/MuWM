@@ -554,17 +554,27 @@ Output::apply_config(const Config::OutputConfig &opconfig)
     wlr_output_state_set_enabled(&state,
                                  opconfig.enabled ? *opconfig.enabled : true);
 
-    wlr_output_state_set_scale(&state, opconfig.scale ? *opconfig.scale : 1.0f);
+    // A nested output (Wayland backend) rejects the whole commit if it carries
+    // scale, transform or a disabled adaptive sync, so leave them out there
+    const bool nested = wlr_output_is_wl(output);
 
-    wlr_output_state_set_adaptive_sync_enabled(
-        &state, opconfig.adaptive_sync ? *opconfig.adaptive_sync : false);
+    if (!nested)
+    {
+        wlr_output_state_set_scale(&state,
+                                   opconfig.scale ? *opconfig.scale : 1.0f);
+
+        wlr_output_state_set_adaptive_sync_enabled(
+            &state, opconfig.adaptive_sync ? *opconfig.adaptive_sync : false);
+    }
 
     // TODO: Look into this
     // wlr_output_state_set_damage(&state, nullptr);
 
-    wlr_output_state_set_transform(
-        &state,
-        transform_from_rotation(opconfig.rotation ? *opconfig.rotation : 0));
+    if (!nested)
+        wlr_output_state_set_transform(
+            &state, transform_from_rotation(opconfig.rotation
+                                                ? *opconfig.rotation
+                                                : 0));
 
     if (opconfig.position)
     {
