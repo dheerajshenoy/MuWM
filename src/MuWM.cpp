@@ -799,6 +799,9 @@ MuWM::on_new_input_device(wlr_input_device *device)
     wlr_seat_set_capabilities(m_seat, WL_SEAT_CAPABILITY_KEYBOARD
                                           | WL_SEAT_CAPABILITY_POINTER);
 
+    if (!wlr_input_device_is_libinput(device))
+        return;
+
     libinput_device *ldev = wlr_libinput_get_device_handle(device);
     if (!ldev)
         return;
@@ -809,6 +812,7 @@ MuWM::on_new_input_device(wlr_input_device *device)
 void
 MuWM::apply_input_device_config(libinput_device *ldev)
 {
+
     const bool is_touchpad
         = libinput_device_config_tap_get_finger_count(ldev) > 0;
 
