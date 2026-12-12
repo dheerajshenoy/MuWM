@@ -164,6 +164,8 @@ muwm.opt.mouse = {}
 ---@field sensitivity number? Pointer speed in [-1, 1], 0 being the device default
 ---@field tap_button_map "lrm" | "lmr"? Buttons for 1, 2 and 3 finger taps: left-right-middle or left-middle-right
 ---@field drag_3fg 0 | 1 | 2? Three/four finger drag: 0 off, 1 three fingers, 2 four fingers
+---@field disable_while_typing boolean? Disable the touchpad while typing
+---@field middle_emulation boolean? Enable middle button emulation
 muwm.opt.touchpad = {}
 
 ---The default layout for the compositor

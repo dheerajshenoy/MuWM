@@ -46,7 +46,9 @@ struct Config
         bool natural_scroll        = false;
         int drag_3fg               = 0;
         float scroll_factor        = 1.0f;
-        float sensitivity          = 0.0f; // [-1, 1], 0 = device default
+        float sensitivity          = 0.0f;  // [-1, 1], 0 = device default
+        bool disable_while_typing  = false; // Disable the mouse while typing
+        bool middle_emulation      = false; // Enable middle button emulation
     } touchpad;
 
     struct Border

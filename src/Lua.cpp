@@ -278,6 +278,8 @@ MuWM::init_lua()
                 .addPropertyReadWrite("sensitivity",    &Config::Touchpad::sensitivity)
                 .addPropertyReadWrite("tap_button_map", &Config::Touchpad::tap_button_map)
                 .addPropertyReadWrite("drag_3fg",       &Config::Touchpad::drag_3fg)
+                .addPropertyReadWrite("disable_while_typing",  &Config::Touchpad::disable_while_typing)
+                .addPropertyReadWrite("middle_emulation",      &Config::Touchpad::middle_emulation)
             .endClass()
 
             .beginClass<Config>("Config")

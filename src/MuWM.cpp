@@ -784,6 +784,18 @@ MuWM::apply_input_device_config(libinput_device *ldev)
             ldev, config.touchpad.tap_button_map == "lrm"
                       ? LIBINPUT_CONFIG_TAP_MAP_LRM
                       : LIBINPUT_CONFIG_TAP_MAP_LMR);
+
+        if (libinput_device_config_dwt_is_available(ldev))
+            libinput_device_config_dwt_set_enabled(
+                ldev, config.touchpad.disable_while_typing
+                          ? LIBINPUT_CONFIG_DWT_ENABLED
+                          : LIBINPUT_CONFIG_DWT_DISABLED);
+
+        if (libinput_device_config_middle_emulation_is_available(ldev))
+            libinput_device_config_middle_emulation_set_enabled(
+                ldev, config.touchpad.middle_emulation
+                          ? LIBINPUT_CONFIG_MIDDLE_EMULATION_ENABLED
+                          : LIBINPUT_CONFIG_MIDDLE_EMULATION_DISABLED);
     }
     else
     {
