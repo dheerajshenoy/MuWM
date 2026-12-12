@@ -42,7 +42,8 @@ finishing sections 1-4 should cover most of them.
 - [x] Drag and drop, including the drag icon
 - [ ] `pointer-constraints` and `relative-pointer` (games)
 - [ ] `text-input` and `input-method` (CJK and on-screen keyboards)
-- [ ] Touch, tablet and pointer gestures
+- [ ] Touch, tablet
+- [ ] pointer gestures
 - [ ] XWayland (`wlr_xwayland`), including override-redirect windows and `DISPLAY`
 - [x] `layer-shell` (panels, launchers, notifications, wallpapers)
   - [x] Per-output layer trees, exclusive zones shrink the usable area

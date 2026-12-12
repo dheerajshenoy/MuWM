@@ -41,6 +41,11 @@ struct Cursor
     Listener<Cursor, wlr_pointer_pinch_begin_event> pinch_begin;
     Listener<Cursor, wlr_pointer_pinch_update_event> pinch_update;
     Listener<Cursor, wlr_pointer_pinch_end_event> pinch_end;
+    Listener<Cursor, wlr_pointer_swipe_begin_event> swipe_begin;
+    Listener<Cursor, wlr_pointer_swipe_update_event> swipe_update;
+    Listener<Cursor, wlr_pointer_swipe_end_event> swipe_end;
+    Listener<Cursor, wlr_pointer_hold_begin_event> hold_begin;
+    Listener<Cursor, wlr_pointer_hold_end_event> hold_end;
 
     void on_motion(wlr_pointer_motion_event *);
     void on_motion_absolute(wlr_pointer_motion_absolute_event *);
@@ -57,6 +62,11 @@ struct Cursor
     void on_pinch_begin(wlr_pointer_pinch_begin_event *e);
     void on_pinch_update(wlr_pointer_pinch_update_event *e);
     void on_pinch_end(wlr_pointer_pinch_end_event *e);
+    void on_swipe_begin(wlr_pointer_swipe_begin_event *e);
+    void on_swipe_update(wlr_pointer_swipe_update_event *e);
+    void on_swipe_end(wlr_pointer_swipe_end_event *e);
+    void on_hold_begin(wlr_pointer_hold_begin_event *e);
+    void on_hold_end(wlr_pointer_hold_end_event *e);
 
     void process_motion(uint32_t time);
     wlr_surface *surface_at(double *sx, double *sy);

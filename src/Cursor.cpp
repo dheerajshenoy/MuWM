@@ -31,6 +31,15 @@ Cursor::Cursor(MuWM &muwm) : muwm(muwm), cursor(wlr_cursor_create())
     pinch_update.connect(&cursor->events.pinch_update, this,
                          &Cursor::on_pinch_update);
     pinch_end.connect(&cursor->events.pinch_end, this, &Cursor::on_pinch_end);
+
+    swipe_begin.connect(&cursor->events.swipe_begin, this,
+                        &Cursor::on_swipe_begin);
+    swipe_update.connect(&cursor->events.swipe_update, this,
+                         &Cursor::on_swipe_update);
+    swipe_end.connect(&cursor->events.swipe_end, this, &Cursor::on_swipe_end);
+    hold_begin.connect(&cursor->events.hold_begin, this,
+                       &Cursor::on_hold_begin);
+    hold_end.connect(&cursor->events.hold_end, this, &Cursor::on_hold_end);
 }
 
 Cursor::~Cursor()
@@ -45,6 +54,11 @@ Cursor::~Cursor()
     pinch_begin.disconnect();
     pinch_update.disconnect();
     pinch_end.disconnect();
+    swipe_begin.disconnect();
+    swipe_update.disconnect();
+    swipe_end.disconnect();
+    hold_begin.disconnect();
+    hold_end.disconnect();
 
     wlr_xcursor_manager_destroy(xcursor_manager);
     wlr_cursor_destroy(cursor);
@@ -352,6 +366,7 @@ Cursor::on_pinch_begin(wlr_pointer_pinch_begin_event *e)
 {
     wlr_pointer_gestures_v1_send_pinch_begin(
         muwm.pointer_gestures(), muwm.seat(), e->time_msec, e->fingers);
+    wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
 }
 
 void
@@ -360,6 +375,7 @@ Cursor::on_pinch_update(wlr_pointer_pinch_update_event *e)
     wlr_pointer_gestures_v1_send_pinch_update(muwm.pointer_gestures(),
                                               muwm.seat(), e->time_msec, e->dx,
                                               e->dy, e->scale, e->rotation);
+    wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
 }
 
 void
@@ -367,4 +383,45 @@ Cursor::on_pinch_end(wlr_pointer_pinch_end_event *e)
 {
     wlr_pointer_gestures_v1_send_pinch_end(muwm.pointer_gestures(), muwm.seat(),
                                            e->time_msec, e->cancelled);
+    wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
+}
+
+void
+Cursor::on_swipe_begin(wlr_pointer_swipe_begin_event *e)
+{
+    wlr_pointer_gestures_v1_send_swipe_begin(
+        muwm.pointer_gestures(), muwm.seat(), e->time_msec, e->fingers);
+    wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
+}
+
+void
+Cursor::on_swipe_update(wlr_pointer_swipe_update_event *e)
+{
+    wlr_pointer_gestures_v1_send_swipe_update(
+        muwm.pointer_gestures(), muwm.seat(), e->time_msec, e->dx, e->dy);
+    wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
+}
+
+void
+Cursor::on_swipe_end(wlr_pointer_swipe_end_event *e)
+{
+    wlr_pointer_gestures_v1_send_swipe_end(muwm.pointer_gestures(), muwm.seat(),
+                                           e->time_msec, e->cancelled);
+    wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
+}
+
+void
+Cursor::on_hold_begin(wlr_pointer_hold_begin_event *e)
+{
+    wlr_pointer_gestures_v1_send_hold_begin(
+        muwm.pointer_gestures(), muwm.seat(), e->time_msec, e->fingers);
+    wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
+}
+
+void
+Cursor::on_hold_end(wlr_pointer_hold_end_event *e)
+{
+    wlr_pointer_gestures_v1_send_hold_end(muwm.pointer_gestures(), muwm.seat(),
+                                          e->time_msec, e->cancelled);
+    wlr_idle_notifier_v1_notify_activity(muwm.idle_notifier(), muwm.seat());
 }
