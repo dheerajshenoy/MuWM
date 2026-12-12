@@ -381,6 +381,8 @@ MuWM::init_lua()
                         if (t["sensitivity"].isNumber())   c->touchpad.sensitivity    = t["sensitivity"].cast<float>().value();
                         if (t["tap_button_map"].isString()) c->touchpad.tap_button_map = t["tap_button_map"].cast<std::string>().value();
                         if (t["drag_3fg"].isNumber())      c->touchpad.drag_3fg       = t["drag_3fg"].cast<int>().value();
+                        if (t["disable_while_typing"].isBool()) c->touchpad.disable_while_typing = t["disable_while_typing"].cast<bool>().value();
+                        if (t["middle_emulation"].isBool()) c->touchpad.middle_emulation = t["middle_emulation"].cast<bool>().value();
                         })
             .endClass()
 
