@@ -43,7 +43,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] `pointer-constraints` and `relative-pointer` (games)
 - [ ] `text-input` and `input-method` (CJK and on-screen keyboards)
 - [ ] Touch, tablet
-- [ ] pointer gestures
+- [x] pointer gestures
 - [ ] XWayland (`wlr_xwayland`), including override-redirect windows and `DISPLAY`
 - [x] `layer-shell` (panels, launchers, notifications, wallpapers)
   - [x] Per-output layer trees, exclusive zones shrink the usable area
