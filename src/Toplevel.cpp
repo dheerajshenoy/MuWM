@@ -491,6 +491,9 @@ Toplevel::parent()
 bool
 Toplevel::hides_border() const
 {
+    if (is_fullscreen())
+        return true;
+
     if (!muwm.config.border.smart)
         return false;
 
@@ -548,8 +551,8 @@ Toplevel::update_border()
 
     for (int i = 0; i < 4; ++i)
     {
-        wlr_scene_node_set_enabled(&border[i]->node,
-                                   !xdg_toplevel->current.fullscreen);
+        // Fake fullscreen tells the client it's fullscreen but keeps the border
+        wlr_scene_node_set_enabled(&border[i]->node, true);
         wlr_scene_node_set_position(&border[i]->node, boxes[i].x, boxes[i].y);
         wlr_scene_rect_set_size(border[i], boxes[i].width, boxes[i].height);
         wlr_scene_rect_set_color(
