@@ -156,14 +156,25 @@ Output::init()
         }
     }
 
+    for (uint32_t i = 0; i < workspaces.size(); ++i)
+    {
+        auto &ws     = workspaces[i];
+        auto *fltree = wlr_scene_tree_create(tree);
+        wlr_scene_node_set_position(&fltree->node, layout_output->x,
+                                    layout_output->y);
+        ws.floating_tree = fltree;
+    }
+
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_TOP);
 
     for (uint32_t i = 0; i < workspaces.size(); ++i)
     {
-        auto &ws     = workspaces[i];
+        auto &ws = workspaces[i];
+
         auto *fstree = wlr_scene_tree_create(tree);
         wlr_scene_node_set_position(&fstree->node, layout_output->x,
                                     layout_output->y);
+
         ws.fullscreen_tree = fstree;
         ws.set_enabled(i == active);
     }
@@ -217,6 +228,9 @@ Output::arrange_layers()
                                         layout_output->y);
 
             wlr_scene_node_set_position(&ws.fullscreen_tree->node,
+                                        layout_output->x, layout_output->y);
+
+            wlr_scene_node_set_position(&ws.floating_tree->node,
                                         layout_output->x, layout_output->y);
         }
     }
@@ -318,6 +332,7 @@ Output::on_destroy(void *)
 
         wlr_scene_node_destroy(&ws.tree->node);
         wlr_scene_node_destroy(&ws.fullscreen_tree->node);
+        wlr_scene_node_destroy(&ws.floating_tree->node);
     }
 
     wlr_scene_output_destroy(scene_output);

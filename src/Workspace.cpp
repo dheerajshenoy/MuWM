@@ -15,7 +15,8 @@ Workspace::add(Toplevel &t)
 {
     toplevels.push_back(&t);
     t.workspace = this;
-    wlr_scene_node_reparent(&t.tree->node, tree);
+
+    wlr_scene_node_reparent(&t.tree->node, t.get_tree());
 
     if (t.toplevel_handle && output)
         wlr_foreign_toplevel_handle_v1_output_enter(t.toplevel_handle,
@@ -46,6 +47,7 @@ Workspace::set_enabled(bool enabled)
 {
     wlr_scene_node_set_enabled(&tree->node, enabled);
     wlr_scene_node_set_enabled(&fullscreen_tree->node, enabled);
+    wlr_scene_node_set_enabled(&floating_tree->node, enabled);
     output->muwm->update_idle_inhibit();
 
     if (handle)
@@ -79,12 +81,14 @@ Workspace::arrange_master_stack()
 
     int n = 0;
 
+    std::vector<Toplevel *> tiled_toplevels;
+
     for (Toplevel *t : toplevels)
     {
-        if (t->floating || t->xdg_toplevel->scheduled.maximized
-            || t->is_fullscreen())
+        if (!t->is_tiled())
             continue;
 
+        tiled_toplevels.push_back(t);
         n++;
     }
 
@@ -100,12 +104,8 @@ Workspace::arrange_master_stack()
     const int master_width = width * 2 / 3;
     const int stack_width  = width - master_width;
 
-    for (Toplevel *t : toplevels)
+    for (Toplevel *t : tiled_toplevels)
     {
-        if (t->floating || t->xdg_toplevel->scheduled.maximized
-            || t->is_fullscreen())
-            continue;
-
         const int bw = t->hides_border() ? 0 : config.border.width;
 
         if (n == 1)
@@ -117,7 +117,7 @@ Workspace::arrange_master_stack()
             return;
         }
 
-        if (t == toplevels.front())
+        if (t == tiled_toplevels.front())
         {
             wlr_xdg_toplevel_set_size(t->xdg_toplevel, master_width - 2 * bw,
                                       height - 2 * bw);
@@ -130,9 +130,10 @@ Workspace::arrange_master_stack()
             // remainder, so the stack fills the whole height
             const int stack_count  = n - 1;
             const int stack_height = height / stack_count;
-            const int index        = static_cast<int>(std::distance(
-                toplevels.begin() + 1, std::ranges::find(toplevels, t)));
-            const bool last        = index == stack_count - 1;
+            const int index        = static_cast<int>(
+                std::distance(tiled_toplevels.begin() + 1,
+                              std::ranges::find(tiled_toplevels, t)));
+            const bool last = index == stack_count - 1;
             const int cell_height
                 = last ? height - stack_height * index : stack_height;
 

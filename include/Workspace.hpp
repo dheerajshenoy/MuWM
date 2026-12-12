@@ -14,6 +14,7 @@ struct Workspace
     Workspace(const Config &config);
     wlr_scene_tree *tree{nullptr};
     wlr_scene_tree *fullscreen_tree{nullptr};
+    wlr_scene_tree *floating_tree{nullptr};
     std::vector<Toplevel *> toplevels;
     Toplevel *focused{nullptr};
     LayoutType layout{LayoutType::MasterStack};

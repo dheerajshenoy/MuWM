@@ -328,11 +328,14 @@ Toplevel::set_floating(bool f)
     if (!workspace || floating == f)
         return;
 
-    // if (xdg_toplevel->scheduled.maximized ||
-    // xdg_toplevel->scheduled.fullscreen)
-    //     return;
+    // Do not allow floating if the window is maximized or fullscreen, since
+    // that would conflict with the geometry set by those states
+    if (xdg_toplevel->scheduled.maximized || xdg_toplevel->scheduled.fullscreen)
+        return;
 
     floating = f;
+
+    wlr_scene_tree *parent_tree = get_tree();
 
     if (floating)
     {
@@ -345,6 +348,7 @@ Toplevel::set_floating(bool f)
             float_box = wlr_box{(width - w) / 2, (height - h) / 2, w, h};
         }
 
+        wlr_scene_node_reparent(&tree->node, parent_tree);
         wlr_scene_node_set_position(&tree->node, float_box->x, float_box->y);
         wlr_xdg_toplevel_set_size(xdg_toplevel, float_box->width,
                                   float_box->height);
@@ -354,6 +358,7 @@ Toplevel::set_floating(bool f)
     {
         const wlr_box &geo = xdg_toplevel->base->geometry;
         float_box = wlr_box{tree->node.x, tree->node.y, geo.width, geo.height};
+        wlr_scene_node_reparent(&tree->node, parent_tree);
     }
 
     if (workspace)
@@ -370,6 +375,8 @@ Toplevel::update_geometry()
     if (!output)
         return;
 
+    wlr_scene_tree *parent_tree = get_tree();
+
     // Fullscreen first: a window can be both, and fullscreen wins
     if (is_fullscreen())
     {
@@ -383,7 +390,7 @@ Toplevel::update_geometry()
         wlr_output_effective_resolution(output->output, &width, &height);
 
         // Above the TOP layer, so it covers panels
-        wlr_scene_node_reparent(&tree->node, workspace->fullscreen_tree);
+        wlr_scene_node_reparent(&tree->node, parent_tree);
         wlr_scene_node_set_position(&tree->node, 0, 0);
         wlr_scene_node_raise_to_top(&tree->node);
         wlr_xdg_toplevel_set_size(xdg_toplevel, width, height);
@@ -410,7 +417,7 @@ Toplevel::update_geometry()
         }
 
         // May be leaving fullscreen while still maximized
-        wlr_scene_node_reparent(&tree->node, workspace->tree);
+        wlr_scene_node_reparent(&tree->node, parent_tree);
         wlr_scene_node_set_position(&tree->node, usable.x + bw, usable.y + bw);
 
         wlr_scene_node_raise_to_top(&tree->node);
@@ -420,7 +427,7 @@ Toplevel::update_geometry()
 
     else if (saved)
     {
-        wlr_scene_node_reparent(&tree->node, workspace->tree);
+        wlr_scene_node_reparent(&tree->node, parent_tree);
         wlr_scene_node_set_position(&tree->node, saved->x, saved->y);
         wlr_xdg_toplevel_set_size(xdg_toplevel, saved->width, saved->height);
         saved.reset();
@@ -621,4 +628,15 @@ bool
 Toplevel::is_fullscreen() const
 {
     return xdg_toplevel->scheduled.fullscreen && !fake_fullscreen;
+}
+
+wlr_scene_tree *
+Toplevel::get_tree() const
+{
+    if (is_fullscreen())
+        return workspace ? workspace->fullscreen_tree : nullptr;
+    else if (floating)
+        return workspace ? workspace->floating_tree : nullptr;
+    else
+        return workspace ? workspace->tree : nullptr;
 }

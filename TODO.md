@@ -95,3 +95,11 @@ finishing sections 1-4 should cover most of them.
 - [ ] Hide the other windows of a workspace while one is fullscreen (a translucent fullscreen terminal currently shows them)
   - [ ] `Workspace::update_visibility()`: `tree` enabled only when the workspace is active and has no fullscreen window; `set_enabled`, entering or leaving fullscreen and `remove` must all use it
   - [ ] Move the fullscreen window's children (`collect_family`) into `fullscreen_tree`, or a dialog opened from a fullscreen app becomes invisible
+- [ ] Tile after moving by mouse
+- [ ] Rearrange window by mouse moving
+- [ ] Replace the three workspace loops in `Output::init` with one: group the trees by kind
+  - [ ] Create `tiled`, `floating` and `fullscreen` group trees on `Output`, in stacking order: BACKGROUND, BOTTOM, tiled, floating, TOP, fullscreen, OVERLAY
+  - [ ] Create each workspace's trees as children of the matching group
+  - [ ] Position only the groups in `arrange_layers` and put the workspace trees at (0, 0), or the output offset is applied twice
+  - [ ] Recheck `on_destroy` and the other places that set a workspace tree's position
+- [ ] `Toplevel::set_floating` on a fullscreen window overrides the fullscreen size and position (block it or restore the guard)

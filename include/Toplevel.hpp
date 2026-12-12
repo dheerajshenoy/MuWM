@@ -37,6 +37,7 @@ struct Toplevel
     std::optional<wlr_box> saved;     // set while maximized or fullscreen
     std::optional<wlr_box> float_box; // last floating position and size
 
+    wlr_scene_tree *get_tree() const;
     bool is_tiled() const;
     // Really fullscreen: scheduled fullscreen state, but not the fake kind
     bool is_fullscreen() const;
