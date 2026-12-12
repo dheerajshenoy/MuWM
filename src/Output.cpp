@@ -291,6 +291,20 @@ Output::on_destroy(void *)
 {
     wlr_log(WLR_INFO, "Output %s destroyed", output->name);
 
+    // The layout may already have freed its entry for this output, and closing
+    // the layer surfaces below makes each one call arrange_layers()
+    layout_output = nullptr;
+
+    // A layer surface holds a reference to this Output, so close them before it
+    // goes. Collect first: closing one removes it from the list
+    std::vector<wlr_layer_surface_v1 *> closing;
+    for (auto &ls : muwm->layer_surfaces())
+        if (&ls->output == this)
+            closing.push_back(ls->layer_surface);
+
+    for (auto *layer_surface : closing)
+        wlr_layer_surface_v1_destroy(layer_surface);
+
     Output *other = nullptr;
     for (auto &o : muwm->outputs())
         if (o.get() != this)
