@@ -271,6 +271,7 @@ private:
     void on_new_pointer_constraint(wlr_pointer_constraint_v1 *constraint);
     void
     on_active_pointer_constraint_destroy(wlr_pointer_constraint_v1 *constraint);
+    void on_new_xdg_dialog(wlr_xdg_dialog_v1 *dialog);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -307,6 +308,7 @@ private:
     Listener<MuWM, wlr_pointer_constraint_v1> m_pointer_constraints_listener;
     Listener<MuWM, wlr_pointer_constraint_v1>
         m_active_pointer_constraint_destroy_listener;
+    Listener<MuWM, wlr_xdg_dialog_v1> m_new_xdg_dialog_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -341,6 +343,8 @@ private:
     wlr_pointer_constraints_v1 *m_pointer_constraints{nullptr};
     wlr_pointer_constraint_v1 *m_active_pointer_constraint{nullptr};
     wlr_pointer_gestures_v1 *m_pointer_gestures{nullptr};
+    wlr_xdg_toplevel_icon_manager_v1 *m_xdg_toplevel_icon_manager{nullptr};
+    wlr_xdg_wm_dialog_v1 *m_xdg_wm_dialog{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};

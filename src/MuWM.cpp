@@ -104,6 +104,7 @@ MuWM::~MuWM()
     m_xdg_system_bell_ring_listener.disconnect();
     m_pointer_constraints_listener.disconnect();
     m_active_pointer_constraint_destroy_listener.disconnect();
+    m_new_xdg_dialog_listener.disconnect();
 
     // The bindings and listeners hold Lua references, which must go before
     // the state
@@ -160,6 +161,24 @@ MuWM::init()
         wlr_log(WLR_ERROR, "Failed to create wlr_pointer_gestures_v1");
         return false;
     }
+
+    m_xdg_toplevel_icon_manager
+        = wlr_xdg_toplevel_icon_manager_v1_create(m_display, 1);
+    if (!m_xdg_toplevel_icon_manager)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_toplevel_icon_manager_v1");
+        return false;
+    }
+
+    m_xdg_wm_dialog = wlr_xdg_wm_dialog_v1_create(m_display, 1);
+    if (!m_xdg_wm_dialog)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_wm_dialog_v1");
+        return false;
+    }
+
+    m_new_xdg_dialog_listener.connect(&m_xdg_wm_dialog->events.new_dialog, this,
+                                      &MuWM::on_new_xdg_dialog);
 
     m_relative_pointer_manager
         = wlr_relative_pointer_manager_v1_create(m_display);
@@ -949,6 +968,14 @@ MuWM::focus(wlr_surface *surface)
         if (!popup->parent)
             break;
         surface = wlr_surface_get_root_surface(popup->parent);
+    }
+
+    if (Toplevel *t = toplevel_for(surface))
+    {
+        if (auto *mc = t->modal_child())
+        {
+            surface = mc->xdg_toplevel->base->surface;
+        }
     }
 
     wlr_surface *old = m_seat->keyboard_state.focused_surface;
@@ -2090,4 +2117,9 @@ MuWM::cycle_layout(int direction)
     int next_index = (current_index + direction + layout_count) % layout_count;
 
     ws.set_layout(static_cast<LayoutType>(next_index));
+}
+
+void
+MuWM::on_new_xdg_dialog(wlr_xdg_dialog_v1 *dialog)
+{
 }

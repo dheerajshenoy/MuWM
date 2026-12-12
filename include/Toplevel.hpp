@@ -33,9 +33,11 @@ struct Toplevel
     bool fake_fullscreen{false};
     // workspace index it had when its output went away
     int orphan_workspace{-1};
-    Toplevel *parent();               // nullptr if this isn't a child window
+    Toplevel *parent();
     std::optional<wlr_box> saved;     // set while maximized or fullscreen
     std::optional<wlr_box> float_box; // last floating position and size
+
+    Toplevel *modal_child();
 
     wlr_scene_tree *get_tree() const;
     bool is_tiled() const;

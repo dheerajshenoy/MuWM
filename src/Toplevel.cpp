@@ -457,6 +457,7 @@ Toplevel::on_request_minimize(void *)
         wlr_xdg_surface_schedule_configure(xdg_toplevel->base);
 }
 
+// nullptr if this isn't a child window
 Toplevel *
 Toplevel::parent()
 {
@@ -639,4 +640,30 @@ Toplevel::get_tree() const
         return workspace ? workspace->floating_tree : nullptr;
     else
         return workspace ? workspace->tree : nullptr;
+}
+
+// returns the modal child of this toplevel, or nullptr if there is none
+Toplevel *
+Toplevel::modal_child()
+{
+    if (!workspace)
+        return nullptr;
+
+    for (auto &child : workspace->toplevels)
+    {
+        if (child->xdg_toplevel->parent == xdg_toplevel)
+        {
+            auto *xdg_dialog = wlr_xdg_dialog_v1_try_from_wlr_xdg_toplevel(
+                child->xdg_toplevel);
+            if (xdg_dialog && xdg_dialog->modal)
+            {
+                if (auto *mc = child->modal_child())
+                    return mc;
+                else
+                    return child;
+            }
+        }
+    }
+
+    return nullptr;
 }
