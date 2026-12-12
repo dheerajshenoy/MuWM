@@ -113,19 +113,21 @@ Workspace::arrange_master_stack()
 
         if (n == 1)
         {
-            wlr_xdg_toplevel_set_size(t->xdg_toplevel, width - 2 * bw,
-                                      height - 2 * bw);
-            wlr_scene_node_set_position(&t->tree->node, area.x + bw,
-                                        area.y + bw);
+            const wlr_box box{area.x + bw, area.y + bw, width - 2 * bw,
+                              height - 2 * bw};
+
+            t->set_assigned_size(box);
+            wlr_scene_node_set_position(&t->tree->node, box.x, box.y);
             return;
         }
 
         if (t == tiled_windows.front())
         {
-            wlr_xdg_toplevel_set_size(t->xdg_toplevel, master_width - 2 * bw,
-                                      height - 2 * bw);
-            wlr_scene_node_set_position(&t->tree->node, area.x + bw,
-                                        area.y + bw);
+            const wlr_box box{area.x + bw, area.y + bw, master_width - 2 * bw,
+                              height - 2 * bw};
+
+            t->set_assigned_size(box);
+            wlr_scene_node_set_position(&t->tree->node, box.x, box.y);
         }
         else
         {
@@ -143,12 +145,13 @@ Workspace::arrange_master_stack()
             // The gap goes between windows, so the last one has none below it
             const int gap_below = last ? 0 : inner_gap;
 
-            wlr_xdg_toplevel_set_size(t->xdg_toplevel,
-                                      stack_width - 2 * bw - inner_gap,
-                                      cell_height - 2 * bw - gap_below);
-            wlr_scene_node_set_position(&t->tree->node,
-                                        area.x + master_width + bw + inner_gap,
-                                        area.y + bw + stack_height * index);
+            const wlr_box box{area.x + master_width + bw + inner_gap,
+                              area.y + bw + stack_height * index,
+                              stack_width - 2 * bw - inner_gap,
+                              cell_height - 2 * bw - gap_below};
+
+            t->set_assigned_size(box);
+            wlr_scene_node_set_position(&t->tree->node, box.x, box.y);
         }
     }
 }
@@ -168,9 +171,11 @@ Workspace::arrange_monocle()
         const int bw = t->hides_border() ? 0 : config.border.width;
 
         wlr_box area = usable_area(false);
-        wlr_xdg_toplevel_set_size(t->xdg_toplevel, area.width - 2 * bw,
-                                  area.height - 2 * bw);
-        wlr_scene_node_set_position(&t->tree->node, area.x + bw, area.y + bw);
+        const wlr_box box{area.x + bw, area.y + bw, area.width - 2 * bw,
+                          area.height - 2 * bw};
+
+        t->set_assigned_size(box);
+        wlr_scene_node_set_position(&t->tree->node, box.x, box.y);
     }
 }
 

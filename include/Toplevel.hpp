@@ -16,6 +16,7 @@ struct Toplevel
     wlr_xdg_toplevel *xdg_toplevel{nullptr};
     // for the border rectangles (so that it's not captured when
     // screenrecording etc.)
+    wlr_box assigned_size{};
     wlr_scene_tree *border_tree{nullptr};
     wlr_scene_tree *surface_tree{nullptr};
     wlr_scene_tree *tree{nullptr};
@@ -75,6 +76,8 @@ struct Toplevel
     void set_fake_fullscreen(bool fake_fullscreen);
     void set_floating(bool floating);
     void set_urgent(bool urgent);
+    // Asks the client for box's size and remembers the whole box
+    void set_assigned_size(const wlr_box &box);
     void update_geometry();
     void update_border();
     bool hides_border() const;

@@ -51,6 +51,16 @@ Toplevel::on_commit(void *data)
         wlr_xdg_toplevel_set_size(xdg_toplevel, 0, 0);
     }
 
+    // A client can draw bigger than the cell it was given (e.g. its minimum
+    // size), so crop tiled windows to the cell. An empty box disables the clip
+    wlr_box clip{};
+    if (is_tiled() && assigned_size.width > 0 && assigned_size.height > 0)
+    {
+        const wlr_box &geo = xdg_toplevel->base->geometry;
+        clip = {geo.x, geo.y, assigned_size.width, assigned_size.height};
+    }
+    wlr_scene_subsurface_tree_set_clip(&surface_tree->node, &clip);
+
     muwm.cursor().on_toplevel_commit(*this);
     update_border();
 }
@@ -368,6 +378,13 @@ Toplevel::set_floating(bool f)
 }
 
 void
+Toplevel::set_assigned_size(const wlr_box &box)
+{
+    assigned_size = box;
+    wlr_xdg_toplevel_set_size(xdg_toplevel, box.width, box.height);
+}
+
+void
 Toplevel::update_geometry()
 {
     if (!workspace)
@@ -486,7 +503,13 @@ Toplevel::hides_border() const
 void
 Toplevel::update_border()
 {
-    const wlr_box &geo = xdg_toplevel->base->geometry;
+    wlr_box geo = xdg_toplevel->base->geometry;
+    if (assigned_size.width > 0 && assigned_size.height > 0)
+    {
+        geo.width  = assigned_size.width;
+        geo.height = assigned_size.height;
+    }
+
     const int b = muwm.config.border.width, w = geo.width, h = geo.height;
 
     const wlr_box boxes[4] = {
