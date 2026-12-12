@@ -667,3 +667,19 @@ Toplevel::modal_child()
 
     return nullptr;
 }
+
+void
+Toplevel::set_icon(wlr_xdg_toplevel_icon_v1 *new_icon)
+{
+    if (new_icon == this->icon)
+        return;
+
+    if (this->icon)
+    {
+        wlr_xdg_toplevel_icon_v1_unref(this->icon);
+    }
+
+    if (new_icon)
+        wlr_xdg_toplevel_icon_v1_ref(new_icon);
+    this->icon = new_icon;
+}

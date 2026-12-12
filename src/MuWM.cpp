@@ -105,6 +105,7 @@ MuWM::~MuWM()
     m_pointer_constraints_listener.disconnect();
     m_active_pointer_constraint_destroy_listener.disconnect();
     m_new_xdg_dialog_listener.disconnect();
+    m_xdg_toplevel_icon_set_listener.disconnect();
 
     // The bindings and listeners hold Lua references, which must go before
     // the state
@@ -169,6 +170,10 @@ MuWM::init()
         wlr_log(WLR_ERROR, "Failed to create wlr_xdg_toplevel_icon_manager_v1");
         return false;
     }
+
+    m_xdg_toplevel_icon_set_listener.connect(
+        &m_xdg_toplevel_icon_manager->events.set_icon, this,
+        &MuWM::on_xdg_toplevel_icon_set);
 
     m_xdg_wm_dialog = wlr_xdg_wm_dialog_v1_create(m_display, 1);
     if (!m_xdg_wm_dialog)
@@ -2122,4 +2127,15 @@ MuWM::cycle_layout(int direction)
 void
 MuWM::on_new_xdg_dialog(wlr_xdg_dialog_v1 *dialog)
 {
+    // TODO: Handle xdg-dialogs (e.g., modal dialogs) if needed
+}
+
+void
+MuWM::on_xdg_toplevel_icon_set(
+    wlr_xdg_toplevel_icon_manager_v1_set_icon_event *event)
+{
+    if (Toplevel *t = toplevel_for(event->toplevel->base->surface))
+    {
+        t->set_icon(event->icon);
+    }
 }
