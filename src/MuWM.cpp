@@ -106,6 +106,8 @@ MuWM::~MuWM()
     m_active_pointer_constraint_destroy_listener.disconnect();
     m_new_xdg_dialog_listener.disconnect();
     m_xdg_toplevel_icon_set_listener.disconnect();
+    m_xdg_toplevel_tag_set_listener.disconnect();
+    m_xdg_toplevel_tag_set_description_listener.disconnect();
 
     // The bindings and listeners hold Lua references, which must go before
     // the state
@@ -174,6 +176,22 @@ MuWM::init()
     m_xdg_toplevel_icon_set_listener.connect(
         &m_xdg_toplevel_icon_manager->events.set_icon, this,
         &MuWM::on_xdg_toplevel_icon_set);
+
+    m_xdg_toplevel_tag_manager
+        = wlr_xdg_toplevel_tag_manager_v1_create(m_display, 1);
+    if (!m_xdg_toplevel_tag_manager)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_toplevel_tag_manager_v1");
+        return false;
+    }
+
+    m_xdg_toplevel_tag_set_listener.connect(
+        &m_xdg_toplevel_tag_manager->events.set_tag, this,
+        &MuWM::on_xdg_toplevel_tag_set);
+
+    m_xdg_toplevel_tag_set_description_listener.connect(
+        &m_xdg_toplevel_tag_manager->events.set_description, this,
+        &MuWM::on_xdg_toplevel_tag_set_description);
 
     m_xdg_wm_dialog = wlr_xdg_wm_dialog_v1_create(m_display, 1);
     if (!m_xdg_wm_dialog)
@@ -2137,5 +2155,25 @@ MuWM::on_xdg_toplevel_icon_set(
     if (Toplevel *t = toplevel_for(event->toplevel->base->surface))
     {
         t->set_icon(event->icon);
+    }
+}
+
+void
+MuWM::on_xdg_toplevel_tag_set(
+    wlr_xdg_toplevel_tag_manager_v1_set_tag_event *event)
+{
+    if (Toplevel *t = toplevel_for(event->toplevel->base->surface))
+    {
+        t->set_tag(event->tag);
+    }
+}
+
+void
+MuWM::on_xdg_toplevel_tag_set_description(
+    wlr_xdg_toplevel_tag_manager_v1_set_description_event *event)
+{
+    if (Toplevel *t = toplevel_for(event->toplevel->base->surface))
+    {
+        t->set_description(event->description);
     }
 }

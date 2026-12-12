@@ -685,3 +685,15 @@ Toplevel::set_icon(wlr_xdg_toplevel_icon_v1 *new_icon)
         wlr_xdg_toplevel_icon_v1_ref(new_icon);
     this->icon = new_icon;
 }
+
+void
+Toplevel::set_tag(const std::string &tag)
+{
+    this->tag = tag;
+}
+
+void
+Toplevel::set_description(const std::string &description)
+{
+    this->description = description;
+}

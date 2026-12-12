@@ -38,8 +38,12 @@ struct Toplevel
     std::optional<wlr_box> float_box; // last floating position and size
     wlr_xdg_toplevel_icon_v1 *icon{nullptr};
     Toplevel *modal_child();
+    std::string tag;
+    std::string description;
 
     void set_icon(wlr_xdg_toplevel_icon_v1 *icon);
+    void set_tag(const std::string &tag);
+    void set_description(const std::string &description);
 
     wlr_scene_tree *get_tree() const;
     bool is_tiled() const;

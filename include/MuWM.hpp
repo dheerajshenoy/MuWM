@@ -274,6 +274,10 @@ private:
     void on_new_xdg_dialog(wlr_xdg_dialog_v1 *dialog);
     void on_xdg_toplevel_icon_set(
         wlr_xdg_toplevel_icon_manager_v1_set_icon_event *event);
+    void on_xdg_toplevel_tag_set(
+        wlr_xdg_toplevel_tag_manager_v1_set_tag_event *event);
+    void on_xdg_toplevel_tag_set_description(
+        wlr_xdg_toplevel_tag_manager_v1_set_description_event *event);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -313,6 +317,10 @@ private:
     Listener<MuWM, wlr_xdg_dialog_v1> m_new_xdg_dialog_listener;
     Listener<MuWM, wlr_xdg_toplevel_icon_manager_v1_set_icon_event>
         m_xdg_toplevel_icon_set_listener;
+    Listener<MuWM, wlr_xdg_toplevel_tag_manager_v1_set_tag_event>
+        m_xdg_toplevel_tag_set_listener;
+    Listener<MuWM, wlr_xdg_toplevel_tag_manager_v1_set_description_event>
+        m_xdg_toplevel_tag_set_description_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -349,6 +357,7 @@ private:
     wlr_pointer_gestures_v1 *m_pointer_gestures{nullptr};
     wlr_xdg_toplevel_icon_manager_v1 *m_xdg_toplevel_icon_manager{nullptr};
     wlr_xdg_wm_dialog_v1 *m_xdg_wm_dialog{nullptr};
+    wlr_xdg_toplevel_tag_manager_v1 *m_xdg_toplevel_tag_manager{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};
