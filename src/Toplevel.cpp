@@ -238,7 +238,9 @@ Toplevel::on_destroy(void *data)
     // it are ours to destroy
     wlr_scene_node_destroy(&tree->node);
 
-    muwm.remove_toplevel(this); // deletes this, so it must be last
+    set_icon(nullptr);
+
+    muwm.remove_toplevel(this);
 }
 
 void
