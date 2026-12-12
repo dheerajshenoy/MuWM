@@ -427,24 +427,23 @@ Output::index_of(Workspace &workspace)
 }
 
 Output *
-Output::find_adjacent(const char *direction)
+Output::find_adjacent(wlr_direction direction)
 {
-    if (!direction)
-        return nullptr;
-
     int dx = 0, dy = 0;
-    if (!strcmp(direction, "left"))
-        dx = -1;
-    else if (!strcmp(direction, "right"))
-        dx = 1;
-    else if (!strcmp(direction, "up"))
-        dy = -1;
-    else if (!strcmp(direction, "down"))
-        dy = 1;
-    else
+    switch (direction)
     {
-        wlr_log(WLR_ERROR, "find_adjacent: unknown direction '%s'", direction);
-        return nullptr;
+        case WLR_DIRECTION_UP:
+            dy = -1;
+            break;
+        case WLR_DIRECTION_DOWN:
+            dy = 1;
+            break;
+        case WLR_DIRECTION_LEFT:
+            dx = -1;
+            break;
+        case WLR_DIRECTION_RIGHT:
+            dx = 1;
+            break;
     }
 
     const bool horizontal = dx != 0;

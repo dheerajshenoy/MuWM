@@ -895,7 +895,7 @@ MuWM::focus_output(const char *direction)
 
     Output *next = nullptr;
 
-    next = o->find_adjacent(direction);
+    next = o->find_adjacent(direction_from_string(direction));
 
     if (next)
         focus(next);

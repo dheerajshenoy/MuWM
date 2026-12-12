@@ -293,7 +293,19 @@ Workspace::move_focused(wlr_direction direction)
 
     Toplevel *next = find_adjacent(*focused, direction);
     if (!next)
+    {
+        Output *o = output->find_adjacent(direction);
+        if (!o)
+            return;
+
+        o->move_to_workspace(*focused, o->active);
+        o->workspaces[o->active].arrange();
+
+        // TODO: Config option to focus the window on the new output, or keep it
+        // on the current one
+
         return;
+    }
 
     std::swap(*std::ranges::find(toplevels, focused),
               *std::ranges::find(toplevels, next));

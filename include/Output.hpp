@@ -32,7 +32,7 @@ struct Output
     void arrange_layers();
     bool apply_config(const Config::OutputConfig &opconfig);
 
-    Output *find_adjacent(const char *direction);
+    Output *find_adjacent(wlr_direction direction);
 
     int index_of(Workspace &workspace);
     void show_workspace(size_t index);
