@@ -287,6 +287,7 @@ MuWM::init_lua()
                 .addPropertyReadWrite("drag_3fg",       &Config::Touchpad::drag_3fg)
                 .addPropertyReadWrite("disable_while_typing",  &Config::Touchpad::disable_while_typing)
                 .addPropertyReadWrite("middle_emulation",      &Config::Touchpad::middle_emulation)
+                .addPropertyReadWrite("accel_profile",  &Config::Touchpad::accel_profile)
             .endClass()
 
             .beginClass<Config::Cursor>("CursorOptions")
@@ -422,6 +423,7 @@ MuWM::init_lua()
                         if (t["drag_3fg"].isNumber())      c->touchpad.drag_3fg       = t["drag_3fg"].cast<int>().value();
                         if (t["disable_while_typing"].isBool()) c->touchpad.disable_while_typing = t["disable_while_typing"].cast<bool>().value();
                         if (t["middle_emulation"].isBool()) c->touchpad.middle_emulation = t["middle_emulation"].cast<bool>().value();
+                        if (t["accel_profile"].isString()) c->touchpad.accel_profile = t["accel_profile"].cast<std::string>().value();
                         })
             .endClass()
 

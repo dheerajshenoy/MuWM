@@ -816,7 +816,8 @@ MuWM::apply_input_device_config(libinput_device *ldev)
     const bool is_touchpad
         = libinput_device_config_tap_get_finger_count(ldev) > 0;
 
-    const auto &accel_profile = config.mouse.accel_profile;
+    const auto &accel_profile = is_touchpad ? config.touchpad.accel_profile
+                                            : config.mouse.accel_profile;
     const float sensitivity
         = is_touchpad ? config.touchpad.sensitivity : config.mouse.sensitivity;
     const bool natural_scroll = is_touchpad ? config.touchpad.natural_scroll

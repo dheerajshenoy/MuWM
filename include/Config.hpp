@@ -44,13 +44,15 @@ struct Config
         std::string accel_profile = "";
         bool left_handed          = false;
         bool natural_scroll       = false;
-        int rotation              = 0; // degrees
+        bool scroll_button        = false; // true = scroll with middle button
+        int rotation              = 0;     // degrees
         float scroll_factor       = 1.0f;
         float sensitivity         = 0.0f; // [-1, 1], 0 = device default
     } mouse;
 
     struct Touchpad
     {
+        std::string accel_profile  = "";
         std::string tap_button_map = "lrm";
         bool drag_lock             = true;
         bool drag                  = true;

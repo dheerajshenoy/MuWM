@@ -170,7 +170,7 @@ muwm.opt.cursor = {}
 ---@class MouseOptions
 ---Sets the mouse options for the compositor
 ---@field size number? The cursor size in pixels
----@field accel_profile "flat" | "adaptive" | "custom"? The pointer acceleration profile (also applies to touchpads)
+---@field accel_profile "flat" | "adaptive" | "custom"? The pointer acceleration profile. Touchpads have their own, see TouchpadOptions
 ---@field sensitivity number? Pointer speed in [-1, 1], 0 being the device default
 ---@field left_handed boolean? Swap the left and right buttons (also applies to touchpads)
 ---@field natural_scroll boolean? Invert the scroll direction
@@ -180,6 +180,7 @@ muwm.opt.mouse = {}
 
 ---@class TouchpadOptions
 ---Sets the touchpad options for the compositor
+---@field accel_profile "flat" | "adaptive" | "custom"? The pointer acceleration profile. Empty uses the libinput default, it does not follow MouseOptions
 ---@field tap_to_click boolean? Tap to click
 ---@field drag boolean? Tap and drag
 ---@field drag_lock boolean? Keep dragging after lifting the finger briefly
