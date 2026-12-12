@@ -81,8 +81,7 @@ Workspace::arrange_master_stack()
 
     for (Toplevel *t : toplevels)
     {
-        if (t->floating || t->xdg_toplevel->scheduled.maximized
-            || t->xdg_toplevel->scheduled.fullscreen)
+        if (t->floating)
             continue;
 
         n++;

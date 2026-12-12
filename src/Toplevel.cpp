@@ -165,6 +165,16 @@ Toplevel::on_map(void *data)
     else if (workspace)
         workspace->focused = this;
 
+    // TODO: Config option to unmaximize/unfullscreen all windows on a workspace
+    // when a new one appears
+    for (Toplevel *t : workspace->toplevels)
+    {
+        if (t->xdg_toplevel->scheduled.maximized)
+            t->set_maximized(false);
+        if (t->xdg_toplevel->scheduled.fullscreen)
+            t->set_fullscreen(false);
+    }
+
     workspace->arrange();
 }
 
