@@ -355,6 +355,11 @@ Output::show_workspace(int n)
         new_ws.focused = sticky.back();
 
     active = n;
+
+    // Moving the sticky windows above re-lit the old workspace's handle, while
+    // active still pointed at it
+    previous_ws.update_ws_handle();
+
     new_ws.set_enabled(true);
 
     if (Toplevel *t = new_ws.focused)
