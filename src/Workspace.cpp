@@ -321,3 +321,13 @@ Workspace::move_focused(wlr_direction direction)
 
     arrange();
 }
+
+void
+Workspace::set_layout(LayoutType layout)
+{
+    if (this->layout == layout)
+        return;
+
+    this->layout = layout;
+    arrange();
+}

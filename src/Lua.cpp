@@ -403,6 +403,18 @@ MuWM::init_lua()
                 })
             .endNamespace()
 
+            .beginNamespace("layout")
+                .addFunction("set", [this](const std::string &name) {
+                        set_layout(name);
+                    })
+                .addFunction("next", [this]() {
+                        cycle_layout(1);
+                    })
+                .addFunction("prev", [this]() {
+                        cycle_layout(-1);
+                    })
+            .endNamespace()
+
             .beginNamespace("win")
                 .addFunction("kill", [this]() { kill_focused(); })
                 .addFunction("move", [this](const char* direction) { move_focused(direction); })

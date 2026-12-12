@@ -84,17 +84,30 @@ muwm.win.move = function(direction) end
 ---Workspace operations
 muwm.workspace = {}
 
---- Show a workspace on the current output
+---Show a workspace on the current output
 ---@param n integer The workspace number, starting at 1
 muwm.workspace.show = function(n) end
 
+-- ####################################### muwm.layout ##########################################
+
+---Layout operations
+muwm.layout = {}
+
+---Sets the layout for the current workspace
+muwm.layout.set = function(name) end
+
+---Next layout in the list of available layouts
+muwm.layout.next = function() end
+
+---Previous layout in the list of available layouts
+muwm.layout.prev = function() end
 
 --- ###################################### muwm.keymap ##############################################
 
 ---@class Keymap
 muwm.keymap = muwm.keymap or {}
 
---- Sets a keymap for the compositor
+---Sets a keymap for the compositor
 ---@param key string The key to bind
 ---@param action fun() Lua function called when the key is pressed
 muwm.keymap.set = function(key, action) end

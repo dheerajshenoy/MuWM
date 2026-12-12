@@ -27,6 +27,19 @@ extern "C"
 namespace
 {
 
+LayoutType
+layout_from_string(const std::string &name)
+{
+    if (name == "floating")
+        return LayoutType::Floating;
+    else if (name == "master-stack")
+        return LayoutType::MasterStack;
+    else if (name == "monocle")
+        return LayoutType::Monocle;
+    else
+        throw std::invalid_argument("Unknown layout name: " + name);
+}
+
 wlr_direction
 direction_from_string(const char *direction)
 {
@@ -2018,4 +2031,31 @@ MuWM::set_active_pointer_constraint(wlr_pointer_constraint_v1 *next)
             &MuWM::on_active_pointer_constraint_destroy);
         wlr_pointer_constraint_v1_send_activated(next);
     }
+}
+
+void
+MuWM::set_layout(const std::string &name)
+{
+    Output *o = current_output();
+    if (!o)
+        return;
+
+    o->workspaces[o->active].set_layout(layout_from_string(name));
+}
+
+void
+MuWM::cycle_layout(int direction)
+{
+    Output *o = current_output();
+    if (!o)
+        return;
+
+    Workspace &ws = o->workspaces[o->active];
+
+    int current_index = static_cast<int>(ws.layout);
+    int layout_count  = static_cast<int>(LayoutType::COUNT);
+
+    int next_index = (current_index + direction + layout_count) % layout_count;
+
+    ws.set_layout(static_cast<LayoutType>(next_index));
 }

@@ -218,6 +218,8 @@ public:
     void toggle_floating();
     void quit();
     void reload();
+    void set_layout(const std::string &name);
+    void cycle_layout(int direction);
 
     uint32_t now_ms() const;
 

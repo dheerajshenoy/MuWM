@@ -25,6 +25,8 @@ struct Workspace
 
     std::vector<Toplevel *> tiled_toplevels() const;
 
+    void set_layout(LayoutType layout);
+
     void move_focused(wlr_direction direction);
     void update_ws_handle();
     int tiled_windows_count() const;
