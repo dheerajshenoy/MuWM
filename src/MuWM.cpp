@@ -927,9 +927,9 @@ MuWM::focus(Toplevel *t)
 
     auto o = t->workspace->output;
 
-    if (int index = o->index_of(*t->workspace); index >= 0)
+    if (int n = o->number_of(*t->workspace); n > 0)
     {
-        o->show_workspace(static_cast<std::size_t>(index));
+        o->show_workspace(n);
     }
 
     focus(t->xdg_toplevel->base->surface);
@@ -1135,7 +1135,7 @@ MuWM::init_commands()
             return;
         }
         if (Output *o = current_output())
-            o->show_workspace(*n - 1);
+            o->show_workspace(*n);
     }, "Show a workspace: workspace <number>"});
 
     m_commands.add({"move-to-workspace",
@@ -1150,7 +1150,7 @@ MuWM::init_commands()
         }
         if (Toplevel *t = toplevel_in_focus())
             if (t->workspace && t->workspace->output)
-                t->workspace->output->move_to_workspace(*t, *n - 1);
+                t->workspace->output->move_to_workspace(*t, *n);
     }, "Move the focused window: move-to-workspace <number>"});
 }
 
@@ -1648,17 +1648,18 @@ MuWM::adopt_orphans(Output &output)
     bool adopted = false;
     for (auto &t : m_toplevels)
     {
-        if (t->workspace || t->orphan_workspace < 0
-            || t->orphan_workspace
-                   >= static_cast<int>(output.workspaces.size()))
+        if (t->workspace || t->orphan_workspace < 1)
             continue;
 
         // If the window is sticky, it goes to the active workspace. Otherwise,
         // it goes to the workspace it was on before the output went away.
-        std::size_t dest = t->is_sticky()
-                               ? output.active
-                               : static_cast<std::size_t>(t->orphan_workspace);
-        Workspace &ws    = output.workspaces[dest];
+        const int dest
+            = t->is_sticky() ? output.active : t->orphan_workspace;
+        Workspace *dest_ws = output.get_or_create_workspace(dest);
+        if (!dest_ws)
+            continue;
+
+        Workspace &ws       = *dest_ws;
         t->orphan_workspace = -1;
         ws.add(*t);
         ws.focused = t.get();
@@ -1668,7 +1669,7 @@ MuWM::adopt_orphans(Output &output)
     if (!adopted)
         return;
 
-    for (auto &ws : output.workspaces)
+    for (auto &[n, ws] : output.workspaces)
         ws.arrange();
     refocus();
 }
@@ -1720,7 +1721,7 @@ MuWM::move_to_workspace(int n)
     wlr_surface *s = m_seat->keyboard_state.focused_surface;
     Toplevel *t    = s ? toplevel_for(s) : nullptr;
     if (t && t->workspace && t->workspace->output)
-        t->workspace->output->move_to_workspace(*t, n - 1);
+        t->workspace->output->move_to_workspace(*t, n);
 }
 
 void
@@ -1911,8 +1912,8 @@ MuWM::on_workspace_commit(wlr_ext_workspace_v1_commit_event *event)
         if (!ws->output)
             continue;
 
-        if (int index = ws->output->index_of(*ws); index >= 0)
-            ws->output->show_workspace(static_cast<std::size_t>(index));
+        if (int n = ws->output->number_of(*ws); n > 0)
+            ws->output->show_workspace(n);
     }
 }
 

@@ -15,6 +15,7 @@
 
 namespace
 {
+
 wl_output_transform
 transform_from_rotation(int rotation)
 {
@@ -44,9 +45,7 @@ transform_from_rotation(int rotation)
 
 } // namespace
 
-Output::Output(MuWM *muwm, wlr_output *output)
-    : muwm(muwm), output(output),
-      workspaces({muwm->config, muwm->config, muwm->config, muwm->config})
+Output::Output(MuWM *muwm, wlr_output *output) : muwm(muwm), output(output)
 {
     ws_group_handle = wlr_ext_workspace_group_handle_v1_create(
         muwm->workspace_manager(), 0);
@@ -62,7 +61,7 @@ Output::Output(MuWM *muwm, wlr_output *output)
 
 Output::~Output()
 {
-    for (auto &ws : workspaces)
+    for (auto &[n, ws] : workspaces)
         if (ws.handle)
             wlr_ext_workspace_handle_v1_destroy(ws.handle);
 
@@ -136,10 +135,13 @@ Output::init()
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_TOP);
     make_tree(fullscreen_layer);
 
-    workspaces.reserve(9);
+    if (!muwm->config.workspace.on_demand)
+        for (int n = 1; n <= static_cast<int>(muwm->config.workspace.names.size());
+             ++n)
+            create_workspace(n);
 
-    for (uint32_t i = 0; i < workspaces.size(); ++i)
-        create_workspace(i);
+    // The active workspace always exists, even when the rest are on demand
+    create_workspace(active);
 
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY);
 
@@ -233,7 +235,7 @@ Output::arrange_layers()
         muwm->set_exclusive_layer(nullptr);
 
     usable_area = usable;
-    for (auto &ws : workspaces)
+    for (auto &[n, ws] : workspaces)
         ws.arrange();
 }
 
@@ -274,12 +276,8 @@ Output::on_destroy(void *)
             break;
         }
 
-    for (std::size_t i = 0; i < workspaces.size(); ++i)
+    for (auto &[n, ws] : workspaces)
     {
-        Workspace &ws = workspaces[i];
-
-        // Move front to back, so the stacking order (dialogs above their
-        // parents) is kept on the new output
         const std::vector<Toplevel *> moving = ws.toplevels;
         for (Toplevel *t : moving)
         {
@@ -288,13 +286,14 @@ Output::on_destroy(void *)
             if (other)
             {
                 // sticky windows stay on the current workspace
-                std::size_t dest = t->is_sticky() ? other->active : i;
-                other->workspaces[dest].add(*t);
+                Workspace *dest = other->get_or_create_workspace(
+                    t->is_sticky() ? other->active : n);
+                (dest ? *dest : other->current_workspace()).add(*t);
             }
             else
             {
                 // Last output: keep the window until one comes back
-                t->orphan_workspace = static_cast<int>(i);
+                t->orphan_workspace = n;
                 wlr_scene_node_reparent(&t->tree->node, &muwm->scene()->tree);
             }
         }
@@ -306,14 +305,16 @@ Output::on_destroy(void *)
         wlr_scene_node_destroy(&group->node);
     tiled_layer = floating_layer = fullscreen_layer = nullptr;
 
-    for (auto &ws : workspaces)
+    for (auto &[n, ws] : workspaces)
         ws.tree = ws.floating_tree = ws.fullscreen_tree = nullptr;
 
     wlr_scene_output_destroy(scene_output);
 
     if (other)
-        for (auto &ws : other->workspaces)
+    {
+        for (auto &[n, ws] : other->workspaces)
             ws.arrange();
+    }
 
     // remove_output deletes this, so keep muwm in a local. Refocus only once
     // this output is gone, or current_output() could still pick it
@@ -325,9 +326,13 @@ Output::on_destroy(void *)
 }
 
 void
-Output::show_workspace(std::size_t index)
+Output::show_workspace(int n)
 {
-    if (index >= workspaces.size() || index == active)
+    if (n == active)
+        return;
+
+    Workspace *target_ws = get_or_create_workspace(n);
+    if (!target_ws)
         return;
 
     Workspace &previous_ws = current_workspace();
@@ -338,7 +343,7 @@ Output::show_workspace(std::size_t index)
         if (t->is_sticky())
             sticky.push_back(t);
 
-    Workspace &new_ws = workspaces[index];
+    Workspace &new_ws = *target_ws;
 
     for (Toplevel *t : sticky)
     {
@@ -349,7 +354,7 @@ Output::show_workspace(std::size_t index)
     if (!new_ws.focused && !sticky.empty())
         new_ws.focused = sticky.back();
 
-    active = index;
+    active = n;
     new_ws.set_enabled(true);
 
     if (Toplevel *t = new_ws.focused)
@@ -358,6 +363,9 @@ Output::show_workspace(std::size_t index)
         muwm->clear_focus();
 
     new_ws.arrange();
+
+    // Leaving it empty ends it. previous_ws may be gone after this
+    destroy_if_empty(previous_ws);
 
     muwm->cursor().process_motion(muwm->now_ms());
 }
@@ -369,13 +377,14 @@ Output::on_request_state(wlr_output_event_request_state *event)
 }
 
 void
-Output::move_to_workspace(Toplevel &toplevel, size_t index)
+Output::move_to_workspace(Toplevel &toplevel, int index)
 {
-    if (index >= workspaces.size())
+    Workspace *target_ws = get_or_create_workspace(index);
+    if (!target_ws)
         return;
 
     Workspace *old    = toplevel.workspace;
-    Workspace &target = workspaces[index];
+    Workspace &target = *target_ws;
     if (!old || old == &target)
         return;
 
@@ -407,15 +416,18 @@ Output::move_to_workspace(Toplevel &toplevel, size_t index)
         muwm->clear_focus();
 
     if (old)
+    {
         old->arrange();
+        destroy_if_empty(*old);
+    }
 }
 
 int
-Output::index_of(Workspace &workspace)
+Output::number_of(Workspace &workspace)
 {
-    for (std::size_t i = 0; i < workspaces.size(); ++i)
-        if (&workspaces[i] == &workspace)
-            return i;
+    for (auto &[n, ws] : workspaces)
+        if (&ws == &workspace)
+            return n;
 
     return -1;
 }
@@ -547,9 +559,8 @@ Output::apply_config(const Config::OutputConfig &opconfig)
 
     if (!nested)
         wlr_output_state_set_transform(
-            &state, transform_from_rotation(opconfig.rotation
-                                                ? *opconfig.rotation
-                                                : 0));
+            &state, transform_from_rotation(
+                        opconfig.rotation ? *opconfig.rotation : 0));
 
     if (opconfig.position)
     {
@@ -576,11 +587,11 @@ Output::apply_config(const Config::OutputConfig &opconfig)
 Workspace &
 Output::current_workspace()
 {
-    return workspaces[active];
+    return workspaces.at(active);
 }
 
 void
-Output::create_workspace(uint32_t i)
+Output::create_workspace(int n)
 {
     LayoutType layout;
     auto default_layout = muwm->config.layout;
@@ -595,17 +606,27 @@ Output::create_workspace(uint32_t i)
 
     // The groups fix the stacking and carry the output's offset, so each
     // workspace's trees sit at (0, 0) inside them
+    const auto &names = muwm->config.workspace.names;
+    if (n < 1 || static_cast<std::size_t>(n) > names.size())
+        return;
 
-    auto &ws               = workspaces[i];
-    ws.output              = this;
-    const std::string id   = std::format("{}:{}", output->name, i + 1);
-    const std::string name = std::format("{}", i + 1);
-    ws.id                  = id;
-    ws.tree                = wlr_scene_tree_create(tiled_layer);
-    ws.floating_tree       = wlr_scene_tree_create(floating_layer);
-    ws.fullscreen_tree     = wlr_scene_tree_create(fullscreen_layer);
-    ws.layout              = layout;
-    ws.handle              = wlr_ext_workspace_handle_v1_create(
+    auto [it, inserted] = workspaces.try_emplace(n, muwm->config);
+    if (!inserted)
+        return;
+
+    Workspace &ws        = it->second;
+    ws.output            = this;
+    const std::string id = std::format("{}:{}", output->name, n);
+
+    // The list is 0-based, the workspace number 1-based
+    ws.name = names[n - 1];
+
+    ws.id              = id;
+    ws.tree            = wlr_scene_tree_create(tiled_layer);
+    ws.floating_tree   = wlr_scene_tree_create(floating_layer);
+    ws.fullscreen_tree = wlr_scene_tree_create(fullscreen_layer);
+    ws.layout          = layout;
+    ws.handle          = wlr_ext_workspace_handle_v1_create(
         muwm->workspace_manager(), id.c_str(),
         EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_ACTIVATE);
 
@@ -613,12 +634,42 @@ Output::create_workspace(uint32_t i)
     {
         ws.handle->data = &ws;
         wlr_ext_workspace_handle_v1_set_group(ws.handle, ws_group_handle);
-        wlr_ext_workspace_handle_v1_set_name(ws.handle, name.c_str());
+        wlr_ext_workspace_handle_v1_set_name(ws.handle, ws.name.c_str());
 
-        wlr_ext_workspace_handle_v1_set_coordinates(ws.handle, &i, 1);
-        wlr_ext_workspace_handle_v1_set_active(ws.handle, i == active);
+        const uint32_t coordinate = n - 1;
+        wlr_ext_workspace_handle_v1_set_coordinates(ws.handle, &coordinate, 1);
+        wlr_ext_workspace_handle_v1_set_active(ws.handle, n == active);
     }
 
     // Needs all three trees to exist
-    ws.set_enabled(i == active);
+    ws.set_enabled(n == active);
+}
+
+Workspace *
+Output::get_or_create_workspace(int n)
+{
+    create_workspace(n); // does nothing if it exists or n is out of range
+
+    auto it = workspaces.find(n);
+    return it == workspaces.end() ? nullptr : &it->second;
+}
+
+void
+Output::destroy_if_empty(Workspace &ws)
+{
+    if (!muwm->config.workspace.on_demand || !ws.toplevels.empty())
+        return;
+
+    const int n = number_of(ws);
+    if (n < 1 || n == active)
+        return;
+
+    if (ws.handle)
+        wlr_ext_workspace_handle_v1_destroy(ws.handle);
+
+    wlr_scene_node_destroy(&ws.tree->node);
+    wlr_scene_node_destroy(&ws.floating_tree->node);
+    wlr_scene_node_destroy(&ws.fullscreen_tree->node);
+
+    workspaces.erase(n);
 }

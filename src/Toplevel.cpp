@@ -162,7 +162,7 @@ Toplevel::on_map(void *data)
     {
         // No output to put it on yet: park it like a window whose output went
         // away, so adopt_orphans places it on workspace 1 when one appears
-        orphan_workspace = 0;
+        orphan_workspace = 1;
         return;
     }
 
@@ -232,7 +232,11 @@ Toplevel::on_unmap(void *)
         ws->focused = p;
 
     if (!visible)
+    {
+        // A window closing on a workspace you aren't looking at may empty it
+        ws->output->destroy_if_empty(*ws);
         return;
+    }
 
     if (ws->focused)
         muwm.focus(ws->focused->xdg_toplevel->base->surface);
@@ -602,11 +606,11 @@ Toplevel::on_toplevel_request_activate(
     if (!workspace || !workspace->output)
         return;
 
-    const int index = workspace->output->index_of(*workspace);
-    if (index < 0)
+    const int n = workspace->output->number_of(*workspace);
+    if (n < 0)
         return;
 
-    workspace->output->show_workspace(index);
+    workspace->output->show_workspace(n);
 
     muwm.focus(xdg_toplevel->base->surface);
 }

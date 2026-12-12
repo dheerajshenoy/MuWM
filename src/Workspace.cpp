@@ -70,6 +70,9 @@ Workspace::arrange()
         case LayoutType::Monocle:
             arrange_monocle();
             return;
+
+        default:
+            return;
     }
 }
 
@@ -281,7 +284,7 @@ Workspace::update_ws_handle()
         return;
 
     wlr_ext_workspace_handle_v1_set_active(
-        handle, output->active == output->index_of(*this));
+        handle, output->active == output->number_of(*this));
     wlr_ext_workspace_handle_v1_set_urgent(
         handle,
         std::ranges::any_of(toplevels, [](Toplevel *t) { return t->urgent; }));

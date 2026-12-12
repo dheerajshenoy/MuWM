@@ -312,6 +312,37 @@ MuWM::init_lua()
                         if (t["outer"].isNumber()) c->gaps.outer = t["outer"].cast<int>().value();
                         })
 
+                .addProperty("workspace",
+                        +[](const Config* c) { return const_cast<Config::Workspace*>(&c->workspace); },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        if (t["on_demand"].isBool()) c->workspace.on_demand = t["on_demand"].cast<bool>().value();
+                        if (t["names"].isTable())
+                        {
+                            // A Lua list: read it by position, up to the first gap
+                            const luabridge::LuaRef names = t["names"];
+                            std::vector<std::string> parsed;
+                            for (int i = 1;; ++i)
+                            {
+                                const luabridge::LuaRef v = names[i];
+                                if (v.isNil())
+                                    break;
+                                if (!v.isString())
+                                {
+                                    wlr_log(WLR_ERROR, "workspace.names: entry %d must be a string", i);
+                                    continue;
+                                }
+                                parsed.push_back(v.cast<std::string>().value());
+                            }
+
+                            // The names are the workspaces, so there must be some
+                            if (parsed.empty())
+                                wlr_log(WLR_ERROR, "workspace.names: needs at least one name, keeping the current list");
+                            else
+                                c->workspace.names = std::move(parsed);
+                        }
+                        })
+
                 .addProperty("cursor",
                         +[](const Config* c) { return const_cast<Config::Cursor*>(&c->cursor); },
                         +[](Config* c, luabridge::LuaRef t) {
@@ -450,7 +481,7 @@ MuWM::init_lua()
                 .addFunction("show", [this](int n) {
                         if (n < 1) return;
                         if (Output *o = current_output())
-                            o->show_workspace(n - 1);
+                            o->show_workspace(n);
                         })
             .endNamespace()
             .beginNamespace("keymap")
@@ -554,7 +585,7 @@ MuWM::do_reload()
         const auto it = config.outputs.find(o->output->name);
         o->apply_config(it != config.outputs.end() ? it->second
                                                    : Config::OutputConfig{});
-        for (auto &ws : o->workspaces)
+        for (auto &[n, ws] : o->workspaces)
             ws.arrange();
     }
 

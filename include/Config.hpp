@@ -3,6 +3,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 struct Config
 {
@@ -13,6 +14,13 @@ struct Config
     bool modal_parent_blocking = true;  // TODO: Implement modal parent blocking
     bool focus_follows_mouse   = true;
     bool client_side_decorations = false;
+
+    struct Workspace
+    {
+        bool on_demand = false;
+        std::vector<std::string> names
+            = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
+    } workspace;
 
     struct Cursor
     {

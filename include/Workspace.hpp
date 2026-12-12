@@ -22,6 +22,7 @@ struct Workspace
     wlr_ext_workspace_handle_v1 *handle{nullptr};
     const Config &config;
     std::string id;
+    std::string name;
 
     std::vector<Toplevel *> tiled_toplevels() const;
 

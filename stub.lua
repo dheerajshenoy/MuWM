@@ -222,6 +222,8 @@ muwm.opt.outputs = {}
 
 ---Workspace options
 ---@class WorkspaceOptions
+---@field on_demand boolean? Whether to create workspaces on demand (default false)
+---@field names string[]? A list of workspace names, e.g. { "1", "2", "3", "4" }
 muwm.opt.workspace = {}
 
 -- ####################################### misc ##############################################
