@@ -154,6 +154,13 @@ MuWM::init()
         return false;
     }
 
+    m_pointer_gestures = wlr_pointer_gestures_v1_create(m_display);
+    if (!m_pointer_gestures)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_pointer_gestures_v1");
+        return false;
+    }
+
     m_relative_pointer_manager
         = wlr_relative_pointer_manager_v1_create(m_display);
     if (!m_relative_pointer_manager)

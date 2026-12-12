@@ -51,6 +51,11 @@ public:
         return m_scene;
     }
 
+    wlr_pointer_gestures_v1 *pointer_gestures() const
+    {
+        return m_pointer_gestures;
+    }
+
     wlr_idle_notifier_v1 *idle_notifier() const
     {
         return m_idle_notifier;
@@ -334,6 +339,7 @@ private:
     wlr_relative_pointer_manager_v1 *m_relative_pointer_manager{nullptr};
     wlr_pointer_constraints_v1 *m_pointer_constraints{nullptr};
     wlr_pointer_constraint_v1 *m_active_pointer_constraint{nullptr};
+    wlr_pointer_gestures_v1 *m_pointer_gestures{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};

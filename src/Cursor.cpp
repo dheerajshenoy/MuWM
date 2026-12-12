@@ -26,6 +26,11 @@ Cursor::Cursor(MuWM &muwm) : muwm(muwm), cursor(wlr_cursor_create())
                        &Cursor::on_set_cursor);
     request_set_shape.connect(&cursor_shape_manager->events.request_set_shape,
                               this, &Cursor::on_set_cursor_shape);
+    pinch_begin.connect(&cursor->events.pinch_begin, this,
+                        &Cursor::on_pinch_begin);
+    pinch_update.connect(&cursor->events.pinch_update, this,
+                         &Cursor::on_pinch_update);
+    pinch_end.connect(&cursor->events.pinch_end, this, &Cursor::on_pinch_end);
 }
 
 Cursor::~Cursor()
@@ -37,6 +42,9 @@ Cursor::~Cursor()
     frame.disconnect();
     set_cursor.disconnect();
     request_set_shape.disconnect();
+    pinch_begin.disconnect();
+    pinch_update.disconnect();
+    pinch_end.disconnect();
 
     wlr_xcursor_manager_destroy(xcursor_manager);
     wlr_cursor_destroy(cursor);
@@ -317,4 +325,26 @@ Cursor::on_set_cursor_shape(
         if (e->device_type == WLR_CURSOR_SHAPE_MANAGER_V1_DEVICE_TYPE_POINTER)
             wlr_cursor_set_xcursor(cursor, xcursor_manager,
                                    wlr_cursor_shape_v1_name(e->shape));
+}
+
+void
+Cursor::on_pinch_begin(wlr_pointer_pinch_begin_event *e)
+{
+    wlr_pointer_gestures_v1_send_pinch_begin(
+        muwm.pointer_gestures(), muwm.seat(), e->time_msec, e->fingers);
+}
+
+void
+Cursor::on_pinch_update(wlr_pointer_pinch_update_event *e)
+{
+    wlr_pointer_gestures_v1_send_pinch_update(muwm.pointer_gestures(),
+                                              muwm.seat(), e->time_msec, e->dx,
+                                              e->dy, e->scale, e->rotation);
+}
+
+void
+Cursor::on_pinch_end(wlr_pointer_pinch_end_event *e)
+{
+    wlr_pointer_gestures_v1_send_pinch_end(muwm.pointer_gestures(), muwm.seat(),
+                                           e->time_msec, e->cancelled);
 }

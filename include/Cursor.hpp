@@ -35,6 +35,9 @@ struct Cursor
     Listener<Cursor, wlr_seat_pointer_request_set_cursor_event> set_cursor;
     Listener<Cursor, wlr_cursor_shape_manager_v1_request_set_shape_event>
         request_set_shape;
+    Listener<Cursor, wlr_pointer_pinch_begin_event> pinch_begin;
+    Listener<Cursor, wlr_pointer_pinch_update_event> pinch_update;
+    Listener<Cursor, wlr_pointer_pinch_end_event> pinch_end;
 
     void on_motion(wlr_pointer_motion_event *);
     void on_motion_absolute(wlr_pointer_motion_absolute_event *);
@@ -48,6 +51,9 @@ struct Cursor
     void on_toplevel_commit(Toplevel &t);
     void
     on_set_cursor_shape(wlr_cursor_shape_manager_v1_request_set_shape_event *e);
+    void on_pinch_begin(wlr_pointer_pinch_begin_event *e);
+    void on_pinch_update(wlr_pointer_pinch_update_event *e);
+    void on_pinch_end(wlr_pointer_pinch_end_event *e);
 
     void process_motion(uint32_t time);
     wlr_surface *surface_at(double *sx, double *sy);
