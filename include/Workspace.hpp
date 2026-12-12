@@ -23,6 +23,8 @@ struct Workspace
     const Config &config;
     std::string id;
 
+    std::vector<Toplevel *> tiled_toplevels() const;
+
     void move_focused(wlr_direction direction);
     void update_ws_handle();
     int tiled_windows_count() const;

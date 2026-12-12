@@ -73,24 +73,24 @@ Workspace::arrange()
     }
 }
 
+std::vector<Toplevel *>
+Workspace::tiled_toplevels() const
+{
+    std::vector<Toplevel *> tiled;
+    for (Toplevel *t : toplevels)
+    {
+        if (t->is_tiled())
+            tiled.push_back(t);
+    }
+
+    return tiled;
+}
+
 void
 Workspace::arrange_master_stack()
 {
     if (toplevels.empty())
         return;
-
-    int n = 0;
-
-    std::vector<Toplevel *> tiled_toplevels;
-
-    for (Toplevel *t : toplevels)
-    {
-        if (!t->is_tiled())
-            continue;
-
-        tiled_toplevels.push_back(t);
-        n++;
-    }
 
     auto inner_gap = config.gaps.inner;
 
@@ -104,7 +104,10 @@ Workspace::arrange_master_stack()
     const int master_width = width * 2 / 3;
     const int stack_width  = width - master_width;
 
-    for (Toplevel *t : tiled_toplevels)
+    auto tiled_windows = tiled_toplevels();
+    int n              = static_cast<int>(tiled_windows.size());
+
+    for (Toplevel *t : tiled_windows)
     {
         const int bw = t->hides_border() ? 0 : config.border.width;
 
@@ -117,7 +120,7 @@ Workspace::arrange_master_stack()
             return;
         }
 
-        if (t == tiled_toplevels.front())
+        if (t == tiled_windows.front())
         {
             wlr_xdg_toplevel_set_size(t->xdg_toplevel, master_width - 2 * bw,
                                       height - 2 * bw);
@@ -131,8 +134,8 @@ Workspace::arrange_master_stack()
             const int stack_count  = n - 1;
             const int stack_height = height / stack_count;
             const int index        = static_cast<int>(
-                std::distance(tiled_toplevels.begin() + 1,
-                              std::ranges::find(tiled_toplevels, t)));
+                std::distance(tiled_windows.begin() + 1,
+                              std::ranges::find(tiled_windows, t)));
             const bool last = index == stack_count - 1;
             const int cell_height
                 = last ? height - stack_height * index : stack_height;
@@ -308,8 +311,13 @@ Workspace::move_focused(wlr_direction direction)
         return;
     }
 
-    std::swap(*std::ranges::find(toplevels, focused),
-              *std::ranges::find(toplevels, next));
+    // Only tiled windows have a place in the layout to swap
+    if (!focused->is_tiled() || !next->is_tiled())
+        return;
+
+    // Swap the slots in our own list, not in a copy
+    std::iter_swap(std::ranges::find(toplevels, focused),
+                   std::ranges::find(toplevels, next));
 
     arrange();
 }

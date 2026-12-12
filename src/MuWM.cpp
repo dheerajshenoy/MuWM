@@ -1117,17 +1117,24 @@ MuWM::swap_master()
     if (ws.layout != LayoutType::MasterStack)
         return;
 
-    if (ws.toplevels.size() < 2)
+    auto tiled_windows = ws.tiled_toplevels();
+    if (tiled_windows.size() < 2)
         return;
 
     Toplevel *focused = ws.focused;
     if (!focused)
         return;
 
-    if (focused == ws.toplevels.front())
+    if (focused == tiled_windows.front())
         return;
 
-    std::swap(ws.toplevels.front(), *std::ranges::find(ws.toplevels, focused));
+    // A floating, maximized or fullscreen window can't become the master
+    if (std::ranges::find(tiled_windows, focused) == tiled_windows.end())
+        return;
+
+    // Swap the two slots in the workspace's own list, not in the local copy
+    std::iter_swap(std::ranges::find(ws.toplevels, tiled_windows.front()),
+                   std::ranges::find(ws.toplevels, focused));
 
     ws.arrange();
 }
