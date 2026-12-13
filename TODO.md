@@ -116,3 +116,4 @@ finishing sections 1-4 should cover most of them.
 - [ ] On error command execution from lua config option
 - [ ] Add Overview Mode
 - [ ] Add hotarea
+- [ ] Safe config reloading
