@@ -94,8 +94,25 @@ Keyboard::on_key(wlr_keyboard_key_event *event)
     const int n = xkb_keymap_key_get_syms_by_level(
         m_keyboard->keymap, event->keycode + 8, 0, 0, &syms);
 
+    // The focused client asked to receive the shortcuts: skip our bindings,
+    // but still forward the key to it below
+    bool inhibited = false;
+    wlr_keyboard_shortcuts_inhibitor_v1 *inhibitor;
+    wl_list_for_each(inhibitor,
+                     &m_muwm.keyboard_shortcuts_inhibit_manager()->inhibitors,
+                     link)
+    {
+        if (inhibitor->active
+            && inhibitor->surface
+                   == m_muwm.seat()->keyboard_state.focused_surface)
+        {
+            inhibited = true;
+            break;
+        }
+    }
+
     // Compositor bindings are disabled while the session is locked
-    if (!m_muwm.locked() && pressed && n > 0
+    if (!inhibited && !m_muwm.locked() && pressed && n > 0
         && m_muwm.keybindings().handle(wlr_keyboard_get_modifiers(m_keyboard),
                                        syms[0]))
     {

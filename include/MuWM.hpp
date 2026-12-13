@@ -36,6 +36,12 @@ public:
         return m_output_layout;
     }
 
+    wlr_keyboard_shortcuts_inhibit_manager_v1 *
+    keyboard_shortcuts_inhibit_manager() const
+    {
+        return m_keyboard_shortcuts_inhibit_manager;
+    }
+
     const KeybindingManager &keybindings() const
     {
         return m_keybindings;
@@ -282,6 +288,8 @@ private:
     void on_new_virtual_keyboard(wlr_virtual_keyboard_v1 *keyboard);
     void
     on_new_virtual_pointer(wlr_virtual_pointer_v1_new_pointer_event *pointer);
+    void on_new_keyboard_shortcuts_inhibit(
+        wlr_keyboard_shortcuts_inhibitor_v1 *inhibitor);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -328,6 +336,8 @@ private:
         m_xdg_toplevel_tag_set_listener;
     Listener<MuWM, wlr_xdg_toplevel_tag_manager_v1_set_description_event>
         m_xdg_toplevel_tag_set_description_listener;
+    Listener<MuWM, wlr_keyboard_shortcuts_inhibitor_v1>
+        m_new_keyboard_shortcuts_inhibit_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -367,6 +377,8 @@ private:
     wlr_xdg_toplevel_tag_manager_v1 *m_xdg_toplevel_tag_manager{nullptr};
     wlr_virtual_keyboard_manager_v1 *m_virtual_keyboard_manager{nullptr};
     wlr_virtual_pointer_manager_v1 *m_virtual_pointer_manager{nullptr};
+    wlr_keyboard_shortcuts_inhibit_manager_v1
+        *m_keyboard_shortcuts_inhibit_manager{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};

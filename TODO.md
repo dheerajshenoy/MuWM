@@ -104,7 +104,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] `Workspace::arrange` has `default: return;`, which hides a missing `case` when a layout is added
 - [ ] `linux-drm-syncobj` (explicit sync, needed on NVIDIA)
 - [ ] `content-type` and `tearing-control` (games, video)
-- [ ] `keyboard-shortcuts-inhibit` (VMs, remote desktop)
+- [x] `keyboard-shortcuts-inhibit` (VMs, remote desktop)
 - [x] `virtual-keyboard` (`wtype`, remote desktop)
 - [x] `virtual-pointer` (`ydotool`-style tools, remote desktop)
 - [ ] `security-context` (Flatpak sandboxing)

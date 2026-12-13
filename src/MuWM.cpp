@@ -110,6 +110,7 @@ MuWM::~MuWM()
     m_xdg_toplevel_tag_set_description_listener.disconnect();
     m_new_virtual_keyboard_listener.disconnect();
     m_new_virtual_pointer_listener.disconnect();
+    m_new_keyboard_shortcuts_inhibit_listener.disconnect();
 
     // The bindings and listeners hold Lua references, which must go before
     // the state
@@ -166,6 +167,19 @@ MuWM::init()
         wlr_log(WLR_ERROR, "Failed to create wlr_pointer_gestures_v1");
         return false;
     }
+
+    m_keyboard_shortcuts_inhibit_manager
+        = wlr_keyboard_shortcuts_inhibit_v1_create(m_display);
+    if (!m_keyboard_shortcuts_inhibit_manager)
+    {
+        wlr_log(WLR_ERROR,
+                "Failed to create wlr_keyboard_shortcuts_inhibit_v1");
+        return false;
+    }
+
+    m_new_keyboard_shortcuts_inhibit_listener.connect(
+        &m_keyboard_shortcuts_inhibit_manager->events.new_inhibitor, this,
+        &MuWM::on_new_keyboard_shortcuts_inhibit);
 
     m_xdg_toplevel_icon_manager
         = wlr_xdg_toplevel_icon_manager_v1_create(m_display, 1);
@@ -2231,4 +2245,11 @@ MuWM::on_new_virtual_pointer(wlr_virtual_pointer_v1_new_pointer_event *pointer)
 {
     m_pointers.push_back(
         std::make_unique<Pointer>(*this, &pointer->new_pointer->pointer.base));
+}
+
+void
+MuWM::on_new_keyboard_shortcuts_inhibit(
+    wlr_keyboard_shortcuts_inhibitor_v1 *inhibitor)
+{
+    wlr_keyboard_shortcuts_inhibitor_v1_activate(inhibitor);
 }
