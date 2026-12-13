@@ -9,9 +9,17 @@ MuWM is a tiling wayland compositor based on the [wlroots](https://gitlab.freede
 - Per monitor workspaces
 - Sticky Windows
 - Lua configuration
--
 
 # Installation
+
+```shell
+git clone https://github.com/dheerajshenoy/MuWM.git &&
+cd MuWM &&
+mkdir build &&
+cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr &&
+cmake --build . &&
+sudo cmake --install .
+```
 
 # Why another compositor ?
 
