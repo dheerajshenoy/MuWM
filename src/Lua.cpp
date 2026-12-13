@@ -274,6 +274,7 @@ MuWM::init_lua()
                 .addPropertyReadWrite("blur_radius", &Config::Shadow::blur_radius)
                 .addPropertyReadWrite("offset_x", &Config::Shadow::offset_x)
                 .addPropertyReadWrite("offset_y", &Config::Shadow::offset_y)
+                .addPropertyReadWrite("floating_only", &Config::Shadow::floating_only)
             .endClass()
 
             .beginClass<Config::Layout::MasterStack>("MasterStackLayoutOptions")
@@ -388,6 +389,7 @@ MuWM::init_lua()
                         if (t["blur_radius"].isNumber()) c->shadow.blur_radius = t["blur_radius"].cast<int>().value();
                         if (t["offset_x"].isNumber()) c->shadow.offset_x = t["offset_x"].cast<int>().value();
                         if (t["offset_y"].isNumber()) c->shadow.offset_y = t["offset_y"].cast<int>().value();
+                        if (t["floating_only"].isBool()) c->shadow.floating_only = t["floating_only"].cast<bool>().value();
                         set_color(c->shadow.color, t["color"]);
                         })
 
