@@ -6,7 +6,10 @@
 Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
     : m_muwm(muwm), m_xdg_toplevel(xdg_toplevel)
 {
-    m_tree         = wlr_scene_tree_create(&m_muwm.scene()->tree);
+    m_tree = wlr_scene_tree_create(&m_muwm.scene()->tree);
+#ifdef WITH_SCENEFX
+    m_shadow_tree = wlr_scene_tree_create(m_tree);
+#endif
     m_surface_tree = wlr_scene_xdg_surface_create(m_tree, m_xdg_toplevel->base);
     m_border_tree  = wlr_scene_tree_create(m_tree);
     m_xdg_toplevel->base->data = m_surface_tree;
@@ -16,27 +19,28 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
     wlr_scene_node_set_enabled(&m_tree->node, false);
 
     m_commit.connect(&m_xdg_toplevel->base->surface->events.commit, this,
-                   &Toplevel::on_commit);
-    m_destroy.connect(&m_xdg_toplevel->events.destroy, this, &Toplevel::on_destroy);
+                     &Toplevel::on_commit);
+    m_destroy.connect(&m_xdg_toplevel->events.destroy, this,
+                      &Toplevel::on_destroy);
     m_map.connect(&m_xdg_toplevel->base->surface->events.map, this,
-                &Toplevel::on_map);
+                  &Toplevel::on_map);
     m_unmap.connect(&m_xdg_toplevel->base->surface->events.unmap, this,
-                  &Toplevel::on_unmap);
+                    &Toplevel::on_unmap);
     m_request_move.connect(&m_xdg_toplevel->events.request_move, this,
-                         &Toplevel::on_request_move);
+                           &Toplevel::on_request_move);
     m_request_resize.connect(&m_xdg_toplevel->events.request_resize, this,
-                           &Toplevel::on_request_resize);
+                             &Toplevel::on_request_resize);
     m_request_maximize.connect(&m_xdg_toplevel->events.request_maximize, this,
-                             &Toplevel::on_request_maximize);
-    m_request_fullscreen.connect(&m_xdg_toplevel->events.request_fullscreen, this,
-                               &Toplevel::on_request_fullscreen);
+                               &Toplevel::on_request_maximize);
+    m_request_fullscreen.connect(&m_xdg_toplevel->events.request_fullscreen,
+                                 this, &Toplevel::on_request_fullscreen);
     m_request_minimize.connect(&m_xdg_toplevel->events.request_minimize, this,
-                             &Toplevel::on_request_minimize);
+                               &Toplevel::on_request_minimize);
 
     m_title_changed.connect(&m_xdg_toplevel->events.set_title, this,
-                          &Toplevel::on_title_or_appid_change);
+                            &Toplevel::on_title_or_appid_change);
     m_appid_changed.connect(&m_xdg_toplevel->events.set_app_id, this,
-                          &Toplevel::on_title_or_appid_change);
+                            &Toplevel::on_title_or_appid_change);
 
     for (auto &rect : m_border)
         rect = wlr_scene_rect_create(m_border_tree, 0, 0,
@@ -63,6 +67,9 @@ Toplevel::on_commit(void *data)
 
     m_muwm.cursor().on_toplevel_commit(*this);
     update_border();
+#ifdef WITH_SCENEFX
+    update_shadow();
+#endif
 }
 
 void
@@ -84,8 +91,8 @@ Toplevel::on_map(void *data)
 
         if (m_xdg_toplevel->parent)
         {
-            m_float_box
-                = wlr_box{m_tree->node.x, m_tree->node.y, mine.width, mine.height};
+            m_float_box = wlr_box{m_tree->node.x, m_tree->node.y, mine.width,
+                                  mine.height};
             set_floating(true);
         }
     }
@@ -105,8 +112,8 @@ Toplevel::on_map(void *data)
                                         (area.width - mine.width) / 2,
                                         (area.height - mine.height) / 2);
             // The client has requested a fixed size, so float it
-            m_float_box
-                = wlr_box{m_tree->node.x, m_tree->node.y, mine.width, mine.height};
+            m_float_box = wlr_box{m_tree->node.x, m_tree->node.y, mine.width,
+                                  mine.height};
             set_floating(true);
         }
     }
@@ -130,9 +137,9 @@ Toplevel::on_map(void *data)
             &m_toplevel_handle->events.request_activate, this,
             &Toplevel::on_toplevel_request_activate);
 
-        m_foreign_request_close.connect(&m_toplevel_handle->events.request_close,
-                                      this,
-                                      &Toplevel::on_toplevel_request_close);
+        m_foreign_request_close.connect(
+            &m_toplevel_handle->events.request_close, this,
+            &Toplevel::on_toplevel_request_close);
 
         m_foreign_request_maximize.connect(
             &m_toplevel_handle->events.request_maximize, this,
@@ -347,7 +354,8 @@ Toplevel::set_floating(bool f)
 
     // Do not allow floating if the window is maximized or fullscreen, since
     // that would conflict with the geometry set by those states
-    if (m_xdg_toplevel->scheduled.maximized || m_xdg_toplevel->scheduled.fullscreen)
+    if (m_xdg_toplevel->scheduled.maximized
+        || m_xdg_toplevel->scheduled.fullscreen)
         return;
 
     m_floating = f;
@@ -359,14 +367,15 @@ Toplevel::set_floating(bool f)
         if (!m_float_box)
         {
             int width, height;
-            wlr_output_effective_resolution(m_workspace->output()->output(), &width,
-                                            &height);
+            wlr_output_effective_resolution(m_workspace->output()->output(),
+                                            &width, &height);
             const int w = width * 3 / 5, h = height * 3 / 5;
             m_float_box = wlr_box{(width - w) / 2, (height - h) / 2, w, h};
         }
 
         wlr_scene_node_reparent(&m_tree->node, parent_tree);
-        wlr_scene_node_set_position(&m_tree->node, m_float_box->x, m_float_box->y);
+        wlr_scene_node_set_position(&m_tree->node, m_float_box->x,
+                                    m_float_box->y);
         wlr_xdg_toplevel_set_size(m_xdg_toplevel, m_float_box->width,
                                   m_float_box->height);
         m_muwm.raise(*this);
@@ -374,7 +383,8 @@ Toplevel::set_floating(bool f)
     else
     {
         const wlr_box &geo = m_xdg_toplevel->base->geometry;
-        m_float_box = wlr_box{m_tree->node.x, m_tree->node.y, geo.width, geo.height};
+        m_float_box
+            = wlr_box{m_tree->node.x, m_tree->node.y, geo.width, geo.height};
         wlr_scene_node_reparent(&m_tree->node, parent_tree);
     }
 
@@ -407,7 +417,8 @@ Toplevel::update_geometry()
         if (!m_saved)
         {
             const wlr_box &geo = m_xdg_toplevel->base->geometry;
-            m_saved = wlr_box{m_tree->node.x, m_tree->node.y, geo.width, geo.height};
+            m_saved = wlr_box{m_tree->node.x, m_tree->node.y, geo.width,
+                              geo.height};
         }
 
         int width, height;
@@ -425,7 +436,8 @@ Toplevel::update_geometry()
         if (!m_saved)
         {
             const wlr_box &geo = m_xdg_toplevel->base->geometry;
-            m_saved = wlr_box{m_tree->node.x, m_tree->node.y, geo.width, geo.height};
+            m_saved = wlr_box{m_tree->node.x, m_tree->node.y, geo.width,
+                              geo.height};
         }
 
         int bw = hides_border() ? 0 : m_muwm.config.border.width;
@@ -442,7 +454,8 @@ Toplevel::update_geometry()
 
         // May be leaving fullscreen while still maximized
         wlr_scene_node_reparent(&m_tree->node, parent_tree);
-        wlr_scene_node_set_position(&m_tree->node, usable.x + bw, usable.y + bw);
+        wlr_scene_node_set_position(&m_tree->node, usable.x + bw,
+                                    usable.y + bw);
 
         wlr_scene_node_raise_to_top(&m_tree->node);
         wlr_xdg_toplevel_set_size(m_xdg_toplevel, usable.width - 2 * bw,
@@ -453,9 +466,15 @@ Toplevel::update_geometry()
     {
         wlr_scene_node_reparent(&m_tree->node, parent_tree);
         wlr_scene_node_set_position(&m_tree->node, m_saved->x, m_saved->y);
-        wlr_xdg_toplevel_set_size(m_xdg_toplevel, m_saved->width, m_saved->height);
+        wlr_xdg_toplevel_set_size(m_xdg_toplevel, m_saved->width,
+                                  m_saved->height);
         m_saved.reset();
     }
+
+    // update_border();
+#ifdef WITH_SCENEFX
+    update_shadow();
+#endif
 }
 
 void
@@ -505,7 +524,8 @@ Toplevel::hides_border() const
     if (m_xdg_toplevel->scheduled.maximized)
         return true;
 
-    return m_workspace && m_workspace->tiled_windows_count() == 1 && !m_floating;
+    return m_workspace && m_workspace->tiled_windows_count() == 1
+           && !m_floating;
 }
 
 void
@@ -560,9 +580,57 @@ Toplevel::update_border()
         wlr_scene_node_set_enabled(&m_border[i]->node, true);
         wlr_scene_node_set_position(&m_border[i]->node, boxes[i].x, boxes[i].y);
         wlr_scene_rect_set_size(m_border[i], boxes[i].width, boxes[i].height);
-        wlr_scene_rect_set_color(
-            m_border[i], m_xdg_toplevel->current.activated ? focused : unfocused);
+        wlr_scene_rect_set_color(m_border[i], m_xdg_toplevel->current.activated
+                                                  ? focused
+                                                  : unfocused);
     }
+}
+
+void
+Toplevel::update_shadow()
+{
+#ifdef WITH_SCENEFX
+    // A disabled shadow that was already created has to be hidden, not just
+    // left alone, or a reload that turns shadows off would keep drawing them
+    if (!m_muwm.config.shadow.enabled)
+    {
+        if (m_shadow)
+            wlr_scene_node_set_enabled(&m_shadow->node, false);
+        return;
+    }
+
+    wlr_box geo = m_xdg_toplevel->base->geometry;
+    if (is_tiled() && m_assigned_size.width > 0 && m_assigned_size.height > 0)
+    {
+        geo.width  = m_assigned_size.width;
+        geo.height = m_assigned_size.height;
+    }
+
+    if (!m_shadow)
+    {
+        m_shadow = wlr_scene_shadow_create(m_shadow_tree, geo.width, geo.height,
+                                           0, m_muwm.config.shadow.blur_radius,
+                                           m_muwm.config.shadow.color);
+        if (!m_shadow)
+            return;
+    }
+
+    wlr_scene_node_set_enabled(&m_shadow->node, true);
+
+    // Set on every call, not only at creation, so a reload applies
+    wlr_scene_shadow_set_blur_sigma(m_shadow, m_muwm.config.shadow.blur_radius);
+    wlr_scene_shadow_set_color(m_shadow, m_muwm.config.shadow.color);
+
+    wlr_scene_shadow_set_size(
+        m_shadow, geo.width + 2 * m_muwm.config.shadow.blur_radius,
+        geo.height + 2 * m_muwm.config.shadow.blur_radius);
+
+    wlr_scene_node_set_position(
+        &m_shadow->node,
+        -m_muwm.config.shadow.blur_radius + m_muwm.config.shadow.offset_x,
+        -m_muwm.config.shadow.blur_radius + m_muwm.config.shadow.offset_y);
+
+#endif
 }
 
 bool
@@ -584,7 +652,8 @@ Toplevel::on_title_or_appid_change(void *)
             .title  = m_xdg_toplevel->title,
             .app_id = m_xdg_toplevel->app_id,
         };
-        wlr_ext_foreign_toplevel_handle_v1_update_state(m_foreign_handle, &state);
+        wlr_ext_foreign_toplevel_handle_v1_update_state(m_foreign_handle,
+                                                        &state);
     }
 
     if (m_toplevel_handle)
@@ -655,7 +724,8 @@ Toplevel::set_urgent(bool urgent)
 bool
 Toplevel::is_tiled() const
 {
-    return !m_floating && !m_xdg_toplevel->scheduled.maximized && !is_fullscreen();
+    return !m_floating && !m_xdg_toplevel->scheduled.maximized
+           && !is_fullscreen();
 }
 
 bool

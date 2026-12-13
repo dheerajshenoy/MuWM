@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+set(WITH_SCENEFX OFF CACHE BOOL "Enable SceneFX support")
+
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(DEPS REQUIRED IMPORTED_TARGET
     wlroots-0.20
@@ -13,6 +15,10 @@ pkg_check_modules(DEPS REQUIRED IMPORTED_TARGET
     xkbcommon)
 
 pkg_check_modules(LUAJIT REQUIRED IMPORTED_TARGET luajit)
+
+if (WITH_SCENEFX)
+    pkg_check_modules(SCENEFX REQUIRED IMPORTED_TARGET scenefx-0.5)
+endif()
 
 add_executable(${PROJECT_NAME}
     src/main.cpp
@@ -63,12 +69,23 @@ add_protocol(${PROJECT_NAME} ${WP_DIR}/stable/xdg-shell/xdg-shell.xml)
 add_protocol(${PROJECT_NAME} /usr/share/wlr-protocols/unstable/wlr-layer-shell-unstable-v1.xml)
 add_protocol(${PROJECT_NAME} /usr/share/wlr-protocols/unstable/wlr-output-power-management-unstable-v1.xml)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE
-    PkgConfig::DEPS
-    PkgConfig::LUAJIT)
+
+if (WITH_SCENEFX)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE WITH_SCENEFX)
+    target_link_libraries(${PROJECT_NAME} PRIVATE
+        PkgConfig::SCENEFX
+        PkgConfig::DEPS
+        PkgConfig::LUAJIT)
+else()
+    target_link_libraries(${PROJECT_NAME} PRIVATE
+        PkgConfig::DEPS
+        PkgConfig::LUAJIT)
+endif()
+
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     WLR_USE_UNSTABLE)
+
 
 include(GNUInstallDirs)
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

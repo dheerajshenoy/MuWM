@@ -29,6 +29,15 @@ struct Config
 
     } layout;
 
+    struct Shadow
+    {
+        bool enabled    = true;
+        float color[4]  = {0.5f, 0.0f, 0.0f, 0.5f};
+        int blur_radius = 10;
+        int offset_x    = 0;
+        int offset_y    = 0;
+    } shadow;
+
     struct Workspace
     {
         bool on_demand = false;

@@ -467,7 +467,11 @@ MuWM::init()
         return false;
     }
 
+#ifdef WITH_SCENEFX
+    m_renderer = fx_renderer_create(m_backend);
+#else
     m_renderer = wlr_renderer_autocreate(m_backend);
+#endif
     if (!m_renderer)
     {
         wlr_log(WLR_ERROR, "Failed to create wlr_renderer");
@@ -2185,4 +2189,3 @@ MuWM::on_xdg_toplevel_tag_set_description(
         t->set_description(event->description);
     }
 }
-

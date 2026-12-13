@@ -62,7 +62,14 @@ extern "C"
 #include <wlr/types/wlr_foreign_toplevel_management_v1.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_output_management_v1.h>
-#include <wlr/types/wlr_scene.h>
 #include <wlr/types/wlr_xdg_output_v1.h>
+
+#ifdef WITH_SCENEFX
+    #include <scenefx/render/fx_renderer/fx_renderer.h>
+    #include <scenefx/types/wlr_scene.h>
+#else
+    #include <wlr/render/wlr_renderer.h>
+    #include <wlr/types/wlr_scene.h>
+#endif
 #undef static
 }

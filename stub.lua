@@ -244,6 +244,15 @@ muwm.opt.layout.master_stack = {}
 muwm.opt.layout.monocle = {}
 
 
+---@class ShadowOptions
+---Options for window shadows
+---@field enabled boolean? Whether to enable shadows for windows. Default is true.
+---@field color Color? The color of the shadow, in "#rrggbb" or {r, g, b, a} format. Default is {0, 0, 0, 0.5}.
+---@field blur_radius integer? The blur radius of the shadow, in pixels. Default is 10.
+---@field offset_x integer? The horizontal offset of the shadow, in pixels. Default is 0.
+---@field offset_y integer? The vertical offset of the shadow, in pixels. Default is 0.
+muwm.opt.shadow = {}
+
 -- ####################################### misc ##############################################
 
 ---Quits the compositor

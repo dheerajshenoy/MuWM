@@ -261,6 +261,16 @@ MuWM::init_lua()
                 .addPropertyReadWrite("outer", &Config::Gaps::outer)
             .endClass()
 
+            .beginClass<Config::Shadow>("ShadowOptions")
+                .addPropertyReadWrite("enabled", &Config::Shadow::enabled)
+                .addProperty("color",
+                        +[](const Config::Shadow* s) { return get_color(s->color); },
+                        +[](Config::Shadow* s, luabridge::LuaRef v) { set_color(s->color, v); })
+                .addPropertyReadWrite("blur_radius", &Config::Shadow::blur_radius)
+                .addPropertyReadWrite("offset_x", &Config::Shadow::offset_x)
+                .addPropertyReadWrite("offset_y", &Config::Shadow::offset_y)
+            .endClass()
+
             .beginClass<Config::Layout::MasterStack>("MasterStackLayoutOptions")
                 .addPropertyReadWrite("master_ratio", &Config::Layout::MasterStack::master_ratio)
                 .addProperty("master_count",
@@ -355,6 +365,17 @@ MuWM::init_lua()
                         if (t["smart"].isBool())   c->gaps.smart = t["smart"].cast<bool>().value();
                         if (t["inner"].isNumber()) c->gaps.inner = t["inner"].cast<int>().value();
                         if (t["outer"].isNumber()) c->gaps.outer = t["outer"].cast<int>().value();
+                        })
+
+                .addProperty("shadow",
+                        +[](const Config* c) { return const_cast<Config::Shadow*>(&c->shadow); },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        if (t["enabled"].isBool())   c->shadow.enabled = t["enabled"].cast<bool>().value();
+                        if (t["blur_radius"].isNumber()) c->shadow.blur_radius = t["blur_radius"].cast<int>().value();
+                        if (t["offset_x"].isNumber()) c->shadow.offset_x = t["offset_x"].cast<int>().value();
+                        if (t["offset_y"].isNumber()) c->shadow.offset_y = t["offset_y"].cast<int>().value();
+                        set_color(c->shadow.color, t["color"]);
                         })
 
                 .addProperty("layout",
@@ -654,6 +675,11 @@ MuWM::do_reload()
         for (auto &[n, ws] : o->workspaces())
             ws.arrange();
     }
+
+    // Windows only refresh their shadow when their client commits, which a
+    // reload that changes no sizes never triggers
+    for (auto &t : m_toplevels)
+        t->update_shadow();
 
     apply_server_decoration_mode();
     for (auto &d : m_decorations)
