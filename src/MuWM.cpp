@@ -109,6 +109,7 @@ MuWM::~MuWM()
     m_xdg_toplevel_tag_set_listener.disconnect();
     m_xdg_toplevel_tag_set_description_listener.disconnect();
     m_new_virtual_keyboard_listener.disconnect();
+    m_new_virtual_pointer_listener.disconnect();
 
     // The bindings and listeners hold Lua references, which must go before
     // the state
@@ -344,6 +345,18 @@ MuWM::init()
     m_new_virtual_keyboard_listener.connect(
         &m_virtual_keyboard_manager->events.new_virtual_keyboard, this,
         &MuWM::on_new_virtual_keyboard);
+
+    m_virtual_pointer_manager
+        = wlr_virtual_pointer_manager_v1_create(m_display);
+    if (!m_virtual_pointer_manager)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_virtual_pointer_manager_v1");
+        return false;
+    }
+
+    m_new_virtual_pointer_listener.connect(
+        &m_virtual_pointer_manager->events.new_virtual_pointer, this,
+        &MuWM::on_new_virtual_pointer);
 
     if (!wlr_ext_output_image_capture_source_manager_v1_create(m_display, 1))
     {
@@ -2211,6 +2224,11 @@ MuWM::on_new_virtual_keyboard(wlr_virtual_keyboard_v1 *keyboard)
 {
     m_keyboards.push_back(
         std::make_unique<Keyboard>(*this, &keyboard->keyboard.base, true));
-    // // After a VT switch the keyboards are new devices: restore focus
-    // refocus(); // no-op when there is nothing to focus
+}
+
+void
+MuWM::on_new_virtual_pointer(wlr_virtual_pointer_v1_new_pointer_event *pointer)
+{
+    m_pointers.push_back(std::make_unique<Pointer>(
+        *this, &pointer->new_pointer->pointer.base, true));
 }
