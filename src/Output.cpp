@@ -601,7 +601,7 @@ void
 Output::create_workspace(int n)
 {
     LayoutType layout;
-    auto default_layout = m_muwm->config.layout;
+    auto default_layout = m_muwm->config.default_layout;
     if (default_layout == "monocle")
         layout = LayoutType::Monocle;
     else if (default_layout == "master_stack")

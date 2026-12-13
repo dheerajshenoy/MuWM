@@ -299,7 +299,7 @@ MuWM::init_lua()
                 .addPropertyReadWrite("focus_follows_mouse", &Config::focus_follows_mouse)
                 .addPropertyReadWrite("client_side_decorations", &Config::client_side_decorations)
                 .addPropertyReadWrite("focus_on_activation", &Config::focus_on_activation)
-                .addPropertyReadWrite("layout", &Config::layout)
+                .addPropertyReadWrite("default_layout", &Config::default_layout)
                 .addProperty("border",
                         +[](const Config* c) { return const_cast<Config::Border*>(&c->border); },
                         +[](Config* c, luabridge::LuaRef t) {

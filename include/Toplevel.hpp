@@ -60,6 +60,12 @@ public:
         return m_floating;
     }
 
+    // This window's own flag; is_sticky() also counts its parents
+    bool sticky() const
+    {
+        return m_sticky;
+    }
+
     bool urgent() const
     {
         return m_urgent;

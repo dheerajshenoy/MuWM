@@ -569,7 +569,7 @@ bool
 Toplevel::is_sticky()
 {
     for (Toplevel *t = this; t; t = t->parent())
-        if (t->is_sticky())
+        if (t->m_sticky)
             return true;
     return false;
 }

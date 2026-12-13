@@ -114,3 +114,5 @@ finishing sections 1-4 should cover most of them.
 - [ ] `muwm-session` script: refuse a second session, import the environment, run MuWM as a service, unset the environment on exit
 - [ ] Per device configuration
 - [ ] On error command execution from lua config option
+- [ ] Add Overview Mode
+- [ ] Add hotarea

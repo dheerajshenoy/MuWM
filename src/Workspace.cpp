@@ -189,6 +189,11 @@ Workspace::arrange_monocle()
     }
 }
 
+void
+Workspace::arrange_manual()
+{
+}
+
 wlr_box
 Workspace::usable_area(bool include_outer_gap) const
 {

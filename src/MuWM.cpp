@@ -1702,7 +1702,7 @@ MuWM::toggle_sticky()
     {
         while (Toplevel *p = t->parent())
             t = p;
-        t->set_sticky(!t->is_sticky());
+        t->set_sticky(!t->sticky());
     }
 }
 

@@ -7,13 +7,23 @@
 
 struct Config
 {
-    std::string layout = "master_stack";
+    std::string default_layout = "master_stack";
     std::string focus_on_activation
         = "urgent";                     // "smart", "urgent", "focus", "none"
     bool allow_tearing         = false; // TODO: Implement tearing handling
     bool modal_parent_blocking = true;  // TODO: Implement modal parent blocking
     bool focus_follows_mouse   = true;
     bool client_side_decorations = false;
+
+    struct Layout
+    {
+        struct MasterStack
+        {
+            int master_count    = 1;
+            float master_factor = 0.6f;
+        } master_stack;
+
+    } layout;
 
     struct Workspace
     {

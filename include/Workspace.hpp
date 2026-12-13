@@ -117,6 +117,7 @@ public:
 private:
     void arrange_master_stack();
     void arrange_monocle();
+    void arrange_manual();
 
     wlr_scene_tree *m_tree{nullptr};
     wlr_scene_tree *m_fullscreen_tree{nullptr};
