@@ -12,6 +12,27 @@ MuWM is a tiling wayland compositor based on the [wlroots](https://gitlab.freede
 
 # Installation
 
+Install the following dependencies:
+
+1. wlroots-0.20
+2. wayland-server
+3. wayland-protocols
+4. wlr-protocols
+5. LuaJIT
+6. libinput
+7. xkbcommon
+
+Build tools:
+
+- CMake (3.26 or newer)
+- pkg-config
+- wayland-scanner
+- A C++23 compatible compiler (recent GCC or Clang)
+
+Optional (for screen sharing and portals):
+
+- xdg-desktop-portal and a backend such as xdg-desktop-portal-wlr
+
 ```shell
 git clone https://github.com/dheerajshenoy/MuWM.git &&
 cd MuWM &&
