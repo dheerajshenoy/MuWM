@@ -75,6 +75,14 @@ finishing sections 1-4 should cover most of them.
 - [x] Clean shutdown on `SIGINT` / `SIGTERM`
 - [x] Logging via `wlr_log_init`
 - [x] Configuration file
+- [x] Replace the three workspace loops in `Output::init` with one: group the trees by kind
+- [x] Create `tiled`, `floating` and `fullscreen` group trees on `Output`, in stacking order: BACKGROUND, BOTTOM, tiled, floating, TOP, fullscreen, OVERLAY
+- [x] Create each workspace's trees as children of the matching group
+- [x] Position only the groups in `arrange_layers` and put the workspace trees at (0, 0), or the output offset is applied twice
+- [x] Recheck `on_destroy` and the other places that set a workspace tree's position
+- [x] `keyboard-shortcuts-inhibit` (VMs, remote desktop)
+- [x] `virtual-keyboard` (`wtype`, remote desktop)
+- [x] `virtual-pointer` (`ydotool`-style tools, remote desktop)
 - [ ] `pointer-constraints` and `relative-pointer` (games)
 - [ ] `text-input` and `input-method` (CJK and on-screen keyboards)
 - [ ] Touch, tablet
@@ -91,11 +99,6 @@ finishing sections 1-4 should cover most of them.
 - [ ] Move the fullscreen window's children (`collect_family`) into `fullscreen_tree`, or a dialog opened from a fullscreen app becomes invisible
 - [ ] Tile after moving by mouse
 - [ ] Rearrange window by mouse moving
-- [x] Replace the three workspace loops in `Output::init` with one: group the trees by kind
-- [x] Create `tiled`, `floating` and `fullscreen` group trees on `Output`, in stacking order: BACKGROUND, BOTTOM, tiled, floating, TOP, fullscreen, OVERLAY
-- [x] Create each workspace's trees as children of the matching group
-- [x] Position only the groups in `arrange_layers` and put the workspace trees at (0, 0), or the output offset is applied twice
-- [x] Recheck `on_destroy` and the other places that set a workspace tree's position
 - [ ] Test on two outputs: moving an output in the layout, unplugging one (group trees, `on_destroy`), and quitting a nested session with layer-shell clients running
 - [ ] Test reload with a shorter and a longer `workspace.names`, and with `on_demand` switched both ways
 - [ ] Reload does not reset `config` before re-running `init.lua`, so removing an option keeps its old value (unverified, affects every option)
@@ -104,9 +107,6 @@ finishing sections 1-4 should cover most of them.
 - [ ] `Workspace::arrange` has `default: return;`, which hides a missing `case` when a layout is added
 - [ ] `linux-drm-syncobj` (explicit sync, needed on NVIDIA)
 - [ ] `content-type` and `tearing-control` (games, video)
-- [x] `keyboard-shortcuts-inhibit` (VMs, remote desktop)
-- [x] `virtual-keyboard` (`wtype`, remote desktop)
-- [x] `virtual-pointer` (`ydotool`-style tools, remote desktop)
 - [ ] `security-context` (Flatpak sandboxing)
 - [ ] `transient-seat` (remote desktop)
 - [ ] `drm-lease` (VR headsets)
