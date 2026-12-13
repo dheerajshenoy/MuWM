@@ -121,6 +121,7 @@ public:
     void update_geometry();
     void update_border();
     void update_blur();
+    void update_opacity();
     void update_shadow();
     bool hides_border() const;
 

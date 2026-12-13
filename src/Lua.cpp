@@ -277,6 +277,12 @@ MuWM::init_lua()
                 .addPropertyReadWrite("floating_only", &Config::Shadow::floating_only)
             .endClass()
 
+            .beginClass<Config::Opacity>("OpacityOptions")
+                .addPropertyReadWrite("enabled", &Config::Opacity::enabled)
+                .addPropertyReadWrite("focused", &Config::Opacity::focused)
+                .addPropertyReadWrite("unfocused", &Config::Opacity::unfocused)
+            .endClass()
+
             .beginClass<Config::Layout::MasterStack>("MasterStackLayoutOptions")
                 .addPropertyReadWrite("master_ratio", &Config::Layout::MasterStack::master_ratio)
                 .addProperty("master_count",
@@ -391,6 +397,15 @@ MuWM::init_lua()
                         if (t["offset_y"].isNumber()) c->shadow.offset_y = t["offset_y"].cast<int>().value();
                         if (t["floating_only"].isBool()) c->shadow.floating_only = t["floating_only"].cast<bool>().value();
                         set_color(c->shadow.color, t["color"]);
+                        })
+
+                .addProperty("opacity",
+                        +[](const Config* c) { return const_cast<Config::Opacity*>(&c->opacity); },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        if (t["enabled"].isBool())   c->opacity.enabled = t["enabled"].cast<bool>().value();
+                        if (t["focused"].isNumber()) c->opacity.focused = t["focused"].cast<float>().value();
+                        if (t["unfocused"].isNumber()) c->opacity.unfocused = t["unfocused"].cast<float>().value();
                         })
 
                 .addProperty("layout",

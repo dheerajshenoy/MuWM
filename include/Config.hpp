@@ -47,6 +47,13 @@ struct Config
         bool floating_only = false;
     } shadow;
 
+    struct Opacity
+    {
+        bool enabled    = true;
+        float focused   = 1.0f;
+        float unfocused = 0.8f;
+    } opacity;
+
     struct Workspace
     {
         bool on_demand = false;

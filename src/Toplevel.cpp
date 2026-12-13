@@ -73,6 +73,7 @@ Toplevel::on_commit(void *data)
 #ifdef WITH_SCENEFX
     update_shadow();
     update_blur();
+    update_opacity();
 #endif
 }
 
@@ -634,6 +635,33 @@ Toplevel::update_shadow()
 
     wlr_scene_node_set_position(&m_shadow->node, -br + ox, -br + oy);
 
+#endif
+}
+
+void
+Toplevel::update_opacity()
+{
+#ifdef WITH_SCENEFX
+    if (!m_muwm.config.opacity.enabled)
+    {
+        wlr_scene_node_for_each_buffer(
+            &m_surface_tree->node,
+            [](wlr_scene_buffer *buffer, int, int, void *data)
+        { wlr_scene_buffer_set_opacity(buffer, 1.0f); }, nullptr);
+        return;
+    }
+
+    float opacity = m_xdg_toplevel->current.activated
+                        ? m_muwm.config.opacity.focused
+                        : m_muwm.config.opacity.unfocused;
+
+    wlr_scene_node_for_each_buffer(
+        &m_surface_tree->node,
+        [](wlr_scene_buffer *buffer, int, int, void *data)
+    {
+        float *opacity = static_cast<float *>(data);
+        wlr_scene_buffer_set_opacity(buffer, *opacity);
+    }, &opacity);
 #endif
 }
 

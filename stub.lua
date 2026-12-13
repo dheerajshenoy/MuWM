@@ -259,6 +259,13 @@ muwm.opt.blur = {}
 ---@field offset_y integer? The vertical offset of the shadow, in pixels. Default is 0.
 muwm.opt.shadow = {}
 
+---@class OpacityOptions
+---Options for window opacity
+---@field enabled boolean? Whether to enable window opacity. Default is true.
+---@field focused number? The opacity of the focused window, in [0, 1].
+---@field unfocused number? The opacity of unfocused windows, in [0, 1].
+muwm.opt.opacity = {}
+
 -- ####################################### misc ##############################################
 
 ---Quits the compositor
