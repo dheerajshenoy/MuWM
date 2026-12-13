@@ -761,7 +761,6 @@ MuWM::spawn(const std::string &cmd, const std::vector<std::string> &args)
         sigprocmask(SIG_SETMASK, &none, nullptr);
         ::setsid();
 
-        // Build the command string with arguments
         std::string command = cmd;
         for (const auto &arg : args)
         {
@@ -1760,20 +1759,16 @@ MuWM::set_activated(Toplevel *toplevel, bool activated)
 void
 MuWM::focus_next_output()
 {
-    // Focus the next output in the layout, wrapping around if necessary
     Output *o = current_output();
     if (!o)
         return;
 
-    // Get the next output in the list
     auto it
         = std::find_if(m_outputs.begin(), m_outputs.end(),
                        [o](const auto &output) { return output.get() == o; });
 
     if (it == m_outputs.end())
         return;
-
-    // Move to the next output, wrapping around if at the end
 
     ++it;
     if (it == m_outputs.end())
@@ -1785,12 +1780,10 @@ MuWM::focus_next_output()
 void
 MuWM::focus_prev_output()
 {
-    // Focus the previous output in the layout, wrapping around if necessary
     Output *o = current_output();
     if (!o)
         return;
 
-    // Get the previous output in the list
     auto it
         = std::find_if(m_outputs.begin(), m_outputs.end(),
                        [o](const auto &output) { return output.get() == o; });
@@ -1798,7 +1791,6 @@ MuWM::focus_prev_output()
     if (it == m_outputs.end())
         return;
 
-    // Move to the previous output, wrapping around if at the beginning
     if (it == m_outputs.begin())
         it = m_outputs.end();
 
@@ -1844,7 +1836,6 @@ MuWM::on_xdg_activation_request(
         }
         else
         {
-            // Do nothing
         }
     }
 }

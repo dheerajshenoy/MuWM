@@ -128,7 +128,6 @@ Workspace::arrange_master_stack()
 
     auto inner_gap = m_config.gaps.inner;
 
-    // If there's only one window (non-floating)
     wlr_box area = usable_area(true);
     int width    = area.width;
     int height   = area.height;

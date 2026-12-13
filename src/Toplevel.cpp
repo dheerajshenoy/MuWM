@@ -471,7 +471,6 @@ Toplevel::update_geometry()
         m_saved.reset();
     }
 
-    // update_border();
 #ifdef WITH_SCENEFX
     update_shadow();
 #endif
@@ -590,8 +589,6 @@ void
 Toplevel::update_shadow()
 {
 #ifdef WITH_SCENEFX
-    // A disabled shadow that was already created has to be hidden, not just
-    // left alone, or a reload that turns shadows off would keep drawing them
     if (!m_muwm.config.shadow.enabled)
     {
         if (m_shadow)
@@ -617,7 +614,6 @@ Toplevel::update_shadow()
 
     wlr_scene_node_set_enabled(&m_shadow->node, true);
 
-    // Set on every call, not only at creation, so a reload applies
     wlr_scene_shadow_set_blur_sigma(m_shadow, m_muwm.config.shadow.blur_radius);
     wlr_scene_shadow_set_color(m_shadow, m_muwm.config.shadow.color);
 
