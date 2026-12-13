@@ -1547,8 +1547,8 @@ MuWM::on_lock_unlock(void *)
     {
         if (wlr_keyboard *kb = wlr_seat_get_keyboard(m_seat))
             wlr_seat_keyboard_notify_enter(
-                m_seat, m_exclusive_layer->layer_surface()->surface, kb->keycodes,
-                kb->num_keycodes, &kb->modifiers);
+                m_seat, m_exclusive_layer->layer_surface()->surface,
+                kb->keycodes, kb->num_keycodes, &kb->modifiers);
         return;
     }
 
@@ -1659,7 +1659,7 @@ MuWM::adopt_orphans(Output &output)
         if (!dest_ws)
             continue;
 
-        Workspace &ws       = *dest_ws;
+        Workspace &ws = *dest_ws;
         t->set_orphan_workspace(-1);
         ws.add(*t);
         ws.set_focused(t.get());
@@ -1749,8 +1749,8 @@ MuWM::set_activated(Toplevel *toplevel, bool activated)
 {
     wlr_xdg_toplevel_set_activated(toplevel->xdg_toplevel(), activated);
     if (toplevel->toplevel_handle()) // null while unmapped
-        wlr_foreign_toplevel_handle_v1_set_activated(toplevel->toplevel_handle(),
-                                                     activated);
+        wlr_foreign_toplevel_handle_v1_set_activated(
+            toplevel->toplevel_handle(), activated);
 }
 
 void
@@ -2185,3 +2185,4 @@ MuWM::on_xdg_toplevel_tag_set_description(
         t->set_description(event->description);
     }
 }
+
