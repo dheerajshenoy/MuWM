@@ -586,8 +586,14 @@ MuWM::do_reload()
         m_cursor->reload_theme();
 
     for (auto &p : m_pointers)
+    {
+        // Nested (Wayland backend) pointers aren't libinput devices
+        if (!wlr_input_device_is_libinput(p->device()))
+            continue;
+
         if (libinput_device *ldev = wlr_libinput_get_device_handle(p->device()))
             apply_input_device_config(ldev);
+    }
 
     for (auto &o : m_outputs)
     {
