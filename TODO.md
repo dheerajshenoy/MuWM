@@ -117,3 +117,4 @@ finishing sections 1-4 should cover most of them.
 - [ ] Add Overview Mode
 - [ ] Add hotarea
 - [ ] Safe config reloading
+- [ ] IPC client
