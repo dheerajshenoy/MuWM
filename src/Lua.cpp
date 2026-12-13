@@ -79,6 +79,20 @@ normalize_rotation(int degrees)
     return ((degrees % 360) + 360) % 360;
 }
 
+// A master column needs at least one window, so anything below 1 falls back
+// to 1 instead of leaving the layout without a master
+static void
+set_master_count(Config::Layout::MasterStack &ms, int count)
+{
+    if (count < 1)
+    {
+        wlr_log(WLR_ERROR, "master_count must be at least 1, got %d; using 1",
+                count);
+        count = 1;
+    }
+    ms.master_count = count;
+}
+
 // Reads one entry of muwm.opt.outputs. Invalid fields are logged and left
 // unset, so the rest of the entry still applies.
 static Config::OutputConfig
@@ -247,6 +261,28 @@ MuWM::init_lua()
                 .addPropertyReadWrite("outer", &Config::Gaps::outer)
             .endClass()
 
+            .beginClass<Config::Layout::MasterStack>("MasterStackLayoutOptions")
+                .addPropertyReadWrite("master_ratio", &Config::Layout::MasterStack::master_ratio)
+                .addProperty("master_count",
+                        +[](const Config::Layout::MasterStack* m) { return m->master_count; },
+                        +[](Config::Layout::MasterStack* m, int n) { set_master_count(*m, n); })
+            .endClass()
+
+            .beginClass<Config::Layout::Monocle>("MonocleLayoutOptions")
+            .endClass()
+
+            .beginClass<Config::Layout>("LayoutOptions")
+                .addProperty("master_stack",
+                        +[](const Config::Layout* l) { return const_cast<Config::Layout::MasterStack*>(&l->master_stack); },
+                        +[](Config::Layout* l, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        if (t["master_ratio"].isNumber()) l->master_stack.master_ratio = t["master_ratio"].cast<float>().value();
+                        if (t["master_count"].isNumber()) set_master_count(l->master_stack, t["master_count"].cast<int>().value());
+                        })
+                .addProperty("monocle",
+                        +[](const Config::Layout* l) { return const_cast<Config::Layout::Monocle*>(&l->monocle); })
+            .endClass()
+
             .beginClass<Config::Workspace>("WorkspaceOptions")
                 .addPropertyReadWrite("on_demand", &Config::Workspace::on_demand)
                 // Read-only: assigning goes through muwm.opt.workspace, which
@@ -319,6 +355,18 @@ MuWM::init_lua()
                         if (t["smart"].isBool())   c->gaps.smart = t["smart"].cast<bool>().value();
                         if (t["inner"].isNumber()) c->gaps.inner = t["inner"].cast<int>().value();
                         if (t["outer"].isNumber()) c->gaps.outer = t["outer"].cast<int>().value();
+                        })
+
+                .addProperty("layout",
+                        +[](const Config* c) { return const_cast<Config::Layout*>(&c->layout); },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        if (t["master_stack"].isTable())
+                        {
+                            const luabridge::LuaRef ms = t["master_stack"];
+                            if (ms["master_ratio"].isNumber()) c->layout.master_stack.master_ratio = ms["master_ratio"].cast<float>().value();
+                            if (ms["master_count"].isNumber()) set_master_count(c->layout.master_stack, ms["master_count"].cast<int>().value());
+                        }
                         })
 
                 .addProperty("workspace",

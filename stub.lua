@@ -116,17 +116,17 @@ muwm.keymap.set = function(key, action) end
 
 ---@class Options
 ---Sets the options for the compositor
----@field cursor CursorOptions The cursor options for the compositor
----@field border BorderOptions The border options for the compositor
----@field gaps GapsOptions The gaps options for the compositor
----@field keyboard KeyboardOptions The keyboard options for the compositor
----@field mouse MouseOptions The mouse options for the compositor
----@field touchpad TouchpadOptions The touchpad options for the compositor
----@field layout string The default layout for the compositor
----@field focus_follows_mouse boolean Whether the focused window follows the mouse pointer
----@field client_side_decorations boolean Whether to use client-side decorations for windows that support it
----@field outputs table<string, OutputOptions> Per-output options, keyed by output name (e.g. "eDP-1", "HDMI-A-1")
----@field workspace WorkspaceOptions Workspace options
+---@field cursor CursorOptions? The cursor options for the compositor
+---@field border BorderOptions? The border options for the compositor
+---@field gaps GapsOptions? The gaps options for the compositor
+---@field keyboard KeyboardOptions? The keyboard options for the compositor
+---@field mouse MouseOptions? The mouse options for the compositor
+---@field touchpad TouchpadOptions? The touchpad options for the compositor
+---@field layout string? The default layout for the compositor
+---@field focus_follows_mouse boolean? Whether the focused window follows the mouse pointer
+---@field client_side_decorations boolean? Whether to use client-side decorations for windows that support it
+---@field outputs table<string, OutputOptions>? Per-output options, keyed by output name (e.g. "eDP-1", "HDMI-A-1")
+---@field workspace WorkspaceOptions? Workspace options
 muwm.opt = {}
 
 ---A color: "#rrggbb", "#rrggbbaa", or {r, g, b, a?} with components in [0, 1].
@@ -226,6 +226,23 @@ muwm.opt.outputs = {}
 ---@field on_demand boolean? Whether to create workspaces on demand (default false)
 ---@field names string[]? A list of workspace names, e.g. { "1", "2", "3", "4" }
 muwm.opt.workspace = {}
+
+---Layout options
+---@class LayoutOptions
+---@field master_stack MasterStackLayoutOptions? Options for the master-stack layout
+---@field monocle MonocleLayoutOptions? Options for the monocle layout
+muwm.opt.layout = {}
+
+---@class MasterStackLayoutOptions
+---Options for the master-stack layout
+---@field master_ratio number? The ratio of the master area to the stack area, in [0, 1]. Default is 0.6.
+---@field master_count integer? The number of windows in the master area. Default is 1.
+muwm.opt.layout.master_stack = {}
+
+---@class MonocleLayoutOptions
+---Options for the monocle layout
+muwm.opt.layout.monocle = {}
+
 
 -- ####################################### misc ##############################################
 

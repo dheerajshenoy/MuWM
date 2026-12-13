@@ -19,9 +19,13 @@ struct Config
     {
         struct MasterStack
         {
-            int master_count    = 1;
-            float master_factor = 0.6f;
+            int master_count   = 1;
+            float master_ratio = 0.6f;
         } master_stack;
+
+        struct Monocle
+        {
+        } monocle;
 
     } layout;
 
