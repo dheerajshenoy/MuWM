@@ -108,6 +108,7 @@ MuWM::~MuWM()
     m_xdg_toplevel_icon_set_listener.disconnect();
     m_xdg_toplevel_tag_set_listener.disconnect();
     m_xdg_toplevel_tag_set_description_listener.disconnect();
+    m_new_virtual_keyboard_listener.disconnect();
 
     // The bindings and listeners hold Lua references, which must go before
     // the state
@@ -331,6 +332,18 @@ MuWM::init()
 
     m_workspace_commit_listener.connect(&m_workspace_manager->events.commit,
                                         this, &MuWM::on_workspace_commit);
+
+    m_virtual_keyboard_manager
+        = wlr_virtual_keyboard_manager_v1_create(m_display);
+    if (!m_virtual_keyboard_manager)
+    {
+        wlr_log(WLR_ERROR, "Failed to create wlr_virtual_keyboard_manager_v1");
+        return false;
+    }
+
+    m_new_virtual_keyboard_listener.connect(
+        &m_virtual_keyboard_manager->events.new_virtual_keyboard, this,
+        &MuWM::on_new_virtual_keyboard);
 
     if (!wlr_ext_output_image_capture_source_manager_v1_create(m_display, 1))
     {
@@ -2191,4 +2204,13 @@ MuWM::on_xdg_toplevel_tag_set_description(
     {
         t->set_description(event->description);
     }
+}
+
+void
+MuWM::on_new_virtual_keyboard(wlr_virtual_keyboard_v1 *keyboard)
+{
+    m_keyboards.push_back(
+        std::make_unique<Keyboard>(*this, &keyboard->keyboard.base, true));
+    // // After a VT switch the keyboards are new devices: restore focus
+    // refocus(); // no-op when there is nothing to focus
 }

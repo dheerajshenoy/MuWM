@@ -279,6 +279,7 @@ private:
         wlr_xdg_toplevel_tag_manager_v1_set_tag_event *event);
     void on_xdg_toplevel_tag_set_description(
         wlr_xdg_toplevel_tag_manager_v1_set_description_event *event);
+    void on_new_virtual_keyboard(wlr_virtual_keyboard_v1 *keyboard);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -315,6 +316,7 @@ private:
     Listener<MuWM, wlr_pointer_constraint_v1> m_pointer_constraints_listener;
     Listener<MuWM, wlr_pointer_constraint_v1>
         m_active_pointer_constraint_destroy_listener;
+    Listener<MuWM, wlr_virtual_keyboard_v1> m_new_virtual_keyboard_listener;
     Listener<MuWM, wlr_xdg_dialog_v1> m_new_xdg_dialog_listener;
     Listener<MuWM, wlr_xdg_toplevel_icon_manager_v1_set_icon_event>
         m_xdg_toplevel_icon_set_listener;
@@ -359,6 +361,7 @@ private:
     wlr_xdg_toplevel_icon_manager_v1 *m_xdg_toplevel_icon_manager{nullptr};
     wlr_xdg_wm_dialog_v1 *m_xdg_wm_dialog{nullptr};
     wlr_xdg_toplevel_tag_manager_v1 *m_xdg_toplevel_tag_manager{nullptr};
+    wlr_virtual_keyboard_manager_v1 *m_virtual_keyboard_manager{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};

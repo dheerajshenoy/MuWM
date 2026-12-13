@@ -2,7 +2,7 @@
 
 #include "Output.hpp"
 
-Keyboard::Keyboard(MuWM &muwm, wlr_input_device *device)
+Keyboard::Keyboard(MuWM &muwm, wlr_input_device *device, bool is_virtual)
     : m_muwm(muwm), m_keyboard(wlr_keyboard_from_input_device(device))
 {
     const auto &cfg = m_muwm.config.keyboard;
@@ -67,7 +67,8 @@ Keyboard::Keyboard(MuWM &muwm, wlr_input_device *device)
                         &Keyboard::on_modifiers);
     m_destroy.connect(&device->events.destroy, this, &Keyboard::on_destroy);
 
-    wlr_seat_set_keyboard(m_muwm.seat(), m_keyboard);
+    if (!is_virtual)
+        wlr_seat_set_keyboard(m_muwm.seat(), m_keyboard);
 }
 
 void

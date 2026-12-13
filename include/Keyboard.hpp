@@ -6,7 +6,7 @@
 class Keyboard
 {
 public:
-    Keyboard(MuWM &muwm, wlr_input_device *device);
+    Keyboard(MuWM &muwm, wlr_input_device *device, bool is_virtual = false);
 
     wlr_keyboard *keyboard() const
     {
