@@ -29,6 +29,14 @@ struct Config
 
     } layout;
 
+    /* SceneFX required */
+    struct Blur
+    {
+        bool enabled = true;
+        int radius   = 10;
+    } blur;
+
+    /* SceneFX required */
     struct Shadow
     {
         bool enabled    = true;

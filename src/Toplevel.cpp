@@ -7,11 +7,14 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
     : m_muwm(muwm), m_xdg_toplevel(xdg_toplevel)
 {
     m_tree = wlr_scene_tree_create(&m_muwm.scene()->tree);
+    // Created first, so they draw below the window: shadow, then blur on top
 #ifdef WITH_SCENEFX
     m_shadow_tree = wlr_scene_tree_create(m_tree);
+    m_blur_tree   = wlr_scene_tree_create(m_tree);
 #endif
     m_surface_tree = wlr_scene_xdg_surface_create(m_tree, m_xdg_toplevel->base);
-    m_border_tree  = wlr_scene_tree_create(m_tree);
+
+    m_border_tree              = wlr_scene_tree_create(m_tree);
     m_xdg_toplevel->base->data = m_surface_tree;
 
     // tree is our own container, so wlroots won't hide it for us: keep the
@@ -69,6 +72,7 @@ Toplevel::on_commit(void *data)
     update_border();
 #ifdef WITH_SCENEFX
     update_shadow();
+    update_blur();
 #endif
 }
 
@@ -626,6 +630,36 @@ Toplevel::update_shadow()
         -m_muwm.config.shadow.blur_radius + m_muwm.config.shadow.offset_x,
         -m_muwm.config.shadow.blur_radius + m_muwm.config.shadow.offset_y);
 
+#endif
+}
+
+void
+Toplevel::update_blur()
+{
+#ifdef WITH_SCENEFX
+    if (!m_muwm.config.blur.enabled)
+    {
+        if (m_blur)
+            wlr_scene_node_set_enabled(&m_blur->node, false);
+        return;
+    }
+
+    wlr_box geo = m_xdg_toplevel->base->geometry;
+    if (is_tiled() && m_assigned_size.width > 0 && m_assigned_size.height > 0)
+    {
+        geo.width  = m_assigned_size.width;
+        geo.height = m_assigned_size.height;
+    }
+
+    if (!m_blur)
+    {
+        m_blur = wlr_scene_blur_create(m_blur_tree, geo.width, geo.height);
+        if (!m_blur)
+            return;
+    }
+
+    wlr_scene_node_set_enabled(&m_blur->node, true);
+    wlr_scene_blur_set_size(m_blur, geo.width, geo.height);
 #endif
 }
 

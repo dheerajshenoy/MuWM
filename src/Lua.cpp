@@ -261,6 +261,11 @@ MuWM::init_lua()
                 .addPropertyReadWrite("outer", &Config::Gaps::outer)
             .endClass()
 
+            .beginClass<Config::Blur>("BlurOptions")
+                .addPropertyReadWrite("enabled", &Config::Blur::enabled)
+                .addPropertyReadWrite("radius", &Config::Blur::radius)
+            .endClass()
+
             .beginClass<Config::Shadow>("ShadowOptions")
                 .addPropertyReadWrite("enabled", &Config::Shadow::enabled)
                 .addProperty("color",
@@ -365,6 +370,14 @@ MuWM::init_lua()
                         if (t["smart"].isBool())   c->gaps.smart = t["smart"].cast<bool>().value();
                         if (t["inner"].isNumber()) c->gaps.inner = t["inner"].cast<int>().value();
                         if (t["outer"].isNumber()) c->gaps.outer = t["outer"].cast<int>().value();
+                        })
+
+                .addProperty("blur",
+                        +[](const Config* c) { return const_cast<Config::Blur*>(&c->blur); },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        if (t["enabled"].isBool())   c->blur.enabled = t["enabled"].cast<bool>().value();
+                        if (t["radius"].isNumber())  c->blur.radius  = t["radius"].cast<int>().value();
                         })
 
                 .addProperty("shadow",
@@ -679,7 +692,12 @@ MuWM::do_reload()
     // Windows only refresh their shadow when their client commits, which a
     // reload that changes no sizes never triggers
     for (auto &t : m_toplevels)
+    {
         t->update_shadow();
+        t->update_blur();
+    }
+
+    apply_blur();
 
     apply_server_decoration_mode();
     for (auto &d : m_decorations)

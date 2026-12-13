@@ -120,6 +120,7 @@ public:
     void set_assigned_size(const wlr_box &box);
     void update_geometry();
     void update_border();
+    void update_blur();
     void update_shadow();
     bool hides_border() const;
 
@@ -151,8 +152,10 @@ private:
     wlr_scene_tree *m_border_tree{nullptr};
     wlr_scene_tree *m_surface_tree{nullptr};
     wlr_scene_tree *m_shadow_tree{nullptr};
+    wlr_scene_tree *m_blur_tree{nullptr};
 #ifdef WITH_SCENEFX
     wlr_scene_shadow *m_shadow{nullptr};
+    wlr_scene_blur *m_blur{nullptr};
 #endif
     wlr_scene_tree *m_tree{nullptr};
     Workspace *m_workspace{nullptr};

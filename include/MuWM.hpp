@@ -236,6 +236,7 @@ private:
     void set_activated(Toplevel *toplevel, bool activated);
     void apply_input_device_config(libinput_device *d);
     void apply_server_decoration_mode();
+    void apply_blur();
     void apply_cursor_env();
 
     // slots

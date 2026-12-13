@@ -512,6 +512,8 @@ MuWM::init()
         return false;
     }
 
+    apply_blur();
+
     m_drag_icon_tree = wlr_scene_tree_create(&m_scene->tree);
     if (!m_drag_icon_tree)
     {
@@ -2040,6 +2042,16 @@ MuWM::apply_cursor_env()
     // NOTE: Only when we own the session, like the call in init()
     if (m_session)
         spawn("dbus-update-activation-environment --systemd " + vars);
+}
+
+// The blur radius is a property of the whole scene in scenefx, not of a window
+void
+MuWM::apply_blur()
+{
+#ifdef WITH_SCENEFX
+    if (m_scene)
+        wlr_scene_set_blur_radius(m_scene, config.blur.radius);
+#endif
 }
 
 void

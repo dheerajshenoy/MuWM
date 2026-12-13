@@ -244,6 +244,12 @@ muwm.opt.layout.master_stack = {}
 muwm.opt.layout.monocle = {}
 
 
+---@class BlurOptions
+---Options for window background blur (requires SceneFX)
+---@field enabled boolean? Whether to blur the background behind windows. Default is true.
+---@field radius number? The blur radius. Default is 10.
+muwm.opt.blur = {}
+
 ---@class ShadowOptions
 ---Options for window shadows
 ---@field enabled boolean? Whether to enable shadows for windows. Default is true.
