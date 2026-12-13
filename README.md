@@ -16,6 +16,7 @@ MuWM is a tiling wayland compositor based on the [wlroots](https://gitlab.freede
 git clone https://github.com/dheerajshenoy/MuWM.git &&
 cd MuWM &&
 mkdir build &&
+cd build &&
 cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr &&
 cmake --build . &&
 sudo cmake --install .
