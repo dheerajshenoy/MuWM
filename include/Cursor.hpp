@@ -67,6 +67,9 @@ private:
     wlr_box m_grab_box{};            // window position and size at the start
     uint32_t m_grab_edges{0};        // edges being resized
 
+    bool m_grabbed_was_tiled{
+        false}; // whether the grabbed window was tiled at the start
+
     Listener<Cursor, wlr_pointer_motion_event> m_motion;
     Listener<Cursor, wlr_pointer_motion_absolute_event> m_motion_absolute;
     Listener<Cursor, wlr_pointer_button_event> m_button;

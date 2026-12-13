@@ -20,6 +20,16 @@ public:
         return m_xdg_toplevel;
     }
 
+    void reset_float_box()
+    {
+        m_float_box.reset();
+    }
+
+    void set_float_box(wlr_box float_box)
+    {
+        m_float_box = float_box;
+    }
+
     wlr_scene_tree *tree() const
     {
         return m_tree;

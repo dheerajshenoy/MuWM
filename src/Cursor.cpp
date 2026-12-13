@@ -1,6 +1,7 @@
 #include "Cursor.hpp"
 
 #include "Toplevel.hpp"
+#include "Workspace.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -261,6 +262,8 @@ Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
     if (t.is_fullscreen() || t.xdg_toplevel()->scheduled.maximized)
         return;
 
+    m_grabbed_was_tiled = t.is_tiled();
+
     const wlr_box &geo = t.xdg_toplevel()->base->geometry;
 
     m_grab       = mode;
@@ -269,6 +272,12 @@ Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
     m_grab_x     = m_cursor->x;
     m_grab_y     = m_cursor->y;
     m_grab_box   = {t.tree()->node.x, t.tree()->node.y, geo.width, geo.height};
+
+    if (m_grabbed_was_tiled)
+    {
+        t.set_float_box(m_grab_box);
+        t.set_floating(true);
+    }
 
     if (mode == Grab::Resize)
         wlr_xdg_toplevel_set_resizing(t.xdg_toplevel(), true);
@@ -284,8 +293,15 @@ Cursor::end_grab()
     if (m_grab == Grab::Resize)
         wlr_xdg_toplevel_set_resizing(m_grabbed->xdg_toplevel(), false);
 
-    m_grab    = Grab::None;
-    m_grabbed = nullptr;
+    if (m_grabbed_was_tiled)
+    {
+        m_grabbed->set_floating(false);
+        m_grabbed->reset_float_box();
+    }
+
+    m_grab              = Grab::None;
+    m_grabbed           = nullptr;
+    m_grabbed_was_tiled = false;
 }
 
 void
