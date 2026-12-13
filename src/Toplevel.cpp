@@ -593,12 +593,18 @@ void
 Toplevel::update_shadow()
 {
 #ifdef WITH_SCENEFX
-    if (!m_muwm.config.shadow.enabled)
+    if (!m_muwm.config.shadow.enabled
+        || m_muwm.config.shadow.floating_only && !m_floating || is_fullscreen())
     {
         if (m_shadow)
             wlr_scene_node_set_enabled(&m_shadow->node, false);
         return;
     }
+
+    const float &br   = m_muwm.config.shadow.blur_radius;
+    const auto &color = m_muwm.config.shadow.color;
+    const float &ox   = m_muwm.config.shadow.offset_x;
+    const float &oy   = m_muwm.config.shadow.offset_y;
 
     wlr_box geo = m_xdg_toplevel->base->geometry;
     if (is_tiled() && m_assigned_size.width > 0 && m_assigned_size.height > 0)
@@ -610,25 +616,23 @@ Toplevel::update_shadow()
     if (!m_shadow)
     {
         m_shadow = wlr_scene_shadow_create(m_shadow_tree, geo.width, geo.height,
-                                           0, m_muwm.config.shadow.blur_radius,
-                                           m_muwm.config.shadow.color);
+                                           0, br, color);
         if (!m_shadow)
             return;
     }
 
     wlr_scene_node_set_enabled(&m_shadow->node, true);
 
-    wlr_scene_shadow_set_blur_sigma(m_shadow, m_muwm.config.shadow.blur_radius);
-    wlr_scene_shadow_set_color(m_shadow, m_muwm.config.shadow.color);
+    wlr_scene_shadow_set_blur_sigma(m_shadow, br);
+    wlr_scene_shadow_set_color(m_shadow, color);
 
-    wlr_scene_shadow_set_size(
-        m_shadow, geo.width + 2 * m_muwm.config.shadow.blur_radius,
-        geo.height + 2 * m_muwm.config.shadow.blur_radius);
+    wlr_scene_shadow_set_size(m_shadow, geo.width + 2 * br,
+                              geo.height + 2 * br);
 
-    wlr_scene_node_set_position(
-        &m_shadow->node,
-        -m_muwm.config.shadow.blur_radius + m_muwm.config.shadow.offset_x,
-        -m_muwm.config.shadow.blur_radius + m_muwm.config.shadow.offset_y);
+    wlr_scene_shadow_set_clipped_region(
+        m_shadow, {(int)(br - ox), (int)(br - oy), geo.width, geo.height});
+
+    wlr_scene_node_set_position(&m_shadow->node, -br + ox, -br + oy);
 
 #endif
 }
