@@ -6,7 +6,7 @@
 class Pointer
 {
 public:
-    Pointer(MuWM &muwm, wlr_input_device *device, bool is_virtual = false);
+    Pointer(MuWM &muwm, wlr_input_device *device);
 
     wlr_input_device *device() const
     {

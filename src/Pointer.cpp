@@ -2,7 +2,7 @@
 
 #include "Cursor.hpp"
 
-Pointer::Pointer(MuWM &muwm, wlr_input_device *device, bool is_virtual)
+Pointer::Pointer(MuWM &muwm, wlr_input_device *device)
     : m_muwm(muwm), m_device(device)
 {
 

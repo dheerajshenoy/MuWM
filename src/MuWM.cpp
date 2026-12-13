@@ -2229,6 +2229,6 @@ MuWM::on_new_virtual_keyboard(wlr_virtual_keyboard_v1 *keyboard)
 void
 MuWM::on_new_virtual_pointer(wlr_virtual_pointer_v1_new_pointer_event *pointer)
 {
-    m_pointers.push_back(std::make_unique<Pointer>(
-        *this, &pointer->new_pointer->pointer.base, true));
+    m_pointers.push_back(
+        std::make_unique<Pointer>(*this, &pointer->new_pointer->pointer.base));
 }
