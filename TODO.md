@@ -125,7 +125,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] `current_output()` is based on the cursor position, so focusing a window on another output without moving the cursor leaves it pointing at the old output (breaks multi-monitor focus when `cursor_warp_on_output_switch` is off)
 - [ ] `Output::find_adjacent` is untested with vertical and L-shaped monitor layouts
 - [ ] Menu appears below border tree
-- [ ] Mouse correct edge resize
+- [x] Mouse correct edge resize
 - [ ] A window that asks to start maximized or fullscreen is reset by the loop at the end of `Toplevel::on_map`, which includes the new window
 - [ ] Moving a window to another output leaves an empty on-demand workspace behind: `destroy_if_empty` searches the destination output in `Output::move_to_workspace`
 - [ ] Reload does not reapply keyboard settings to existing keyboards
