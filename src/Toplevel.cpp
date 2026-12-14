@@ -200,6 +200,9 @@ Toplevel::on_map(void * /*data */)
     // when a new one appears
     for (Toplevel *t : m_workspace->toplevels())
     {
+        if (t == this)
+            continue;
+
         if (t->xdg_toplevel()->scheduled.maximized)
             t->set_maximized(false);
         if (t->is_fullscreen())
@@ -656,7 +659,7 @@ Toplevel::update_opacity()
     {
         wlr_scene_node_for_each_buffer(
             &m_surface_tree->node,
-            [](wlr_scene_buffer *buffer, int, int, void */*data*/)
+            [](wlr_scene_buffer *buffer, int, int, void * /*data*/)
         { wlr_scene_buffer_set_opacity(buffer, 1.0f); }, nullptr);
         return;
     }
@@ -742,7 +745,7 @@ Toplevel::on_title_or_appid_change(void *)
 
 void
 Toplevel::on_toplevel_request_activate(
-    wlr_foreign_toplevel_handle_v1_activated_event */*event*/)
+    wlr_foreign_toplevel_handle_v1_activated_event * /*event*/)
 {
     if (!m_workspace || !m_workspace->output())
         return;
