@@ -1381,10 +1381,7 @@ Toplevel *
 MuWM::toplevel_for(wlr_surface *surface)
 {
     surface = wlr_surface_get_root_surface(surface);
-    for (auto &t : m_toplevels)
-        if (t->xdg_toplevel()->base->surface == surface)
-            return t.get();
-    return nullptr;
+    return static_cast<Toplevel *>(surface->data);
 }
 
 Output *

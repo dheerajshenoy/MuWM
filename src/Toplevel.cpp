@@ -12,10 +12,11 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
     m_shadow_tree = wlr_scene_tree_create(m_tree);
     m_blur_tree   = wlr_scene_tree_create(m_tree);
 #endif
-    m_border_tree              = wlr_scene_tree_create(m_tree);
+    m_border_tree  = wlr_scene_tree_create(m_tree);
     m_surface_tree = wlr_scene_xdg_surface_create(m_tree, m_xdg_toplevel->base);
 
-    m_xdg_toplevel->base->data = m_surface_tree;
+    m_xdg_toplevel->base->data          = m_surface_tree;
+    m_xdg_toplevel->base->surface->data = this;
 
     // tree is our own container, so wlroots won't hide it for us: keep the
     // borders hidden until the window maps
@@ -263,10 +264,12 @@ Toplevel::on_destroy(void *data)
 {
     // wlroots only destroys surface_tree; the container and the borders in
     // it are ours to destroy
+
     wlr_scene_node_destroy(&m_tree->node);
 
     set_icon(nullptr);
 
+    m_xdg_toplevel->base->surface->data = nullptr;
     m_muwm.remove_toplevel(this);
 }
 
