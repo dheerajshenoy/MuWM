@@ -27,19 +27,6 @@ extern "C"
 namespace
 {
 
-LayoutType
-layout_from_string(const std::string &name)
-{
-    if (name == "floating")
-        return LayoutType::Floating;
-    else if (name == "master-stack")
-        return LayoutType::MasterStack;
-    else if (name == "monocle")
-        return LayoutType::Monocle;
-    else
-        throw std::invalid_argument("Unknown layout name: " + name);
-}
-
 wlr_direction
 direction_from_string(const char *direction)
 {
@@ -1736,30 +1723,31 @@ MuWM::on_xdg_activation_request(
         if (old_toplevel() == t)
             return;
 
-        const auto &foa = config.focus_on_activation;
-        if (foa == "focus")
+        switch (config.focus_on_activation)
         {
-            focus(t);
-        }
-        else if (foa == "urgent")
-        {
-            t->set_urgent(true);
-        }
-        else if (foa == "smart")
-        {
-            // Focus the window if its workspace is shown on any output,
-            // otherwise only mark it urgent
-            if (t->workspace() && t->workspace()->output())
-            {
-                Output *o = t->workspace()->output();
-                if (&o->current_workspace() == t->workspace())
-                    focus(t);
-                else
-                    t->set_urgent(true);
-            }
-        }
-        else
-        {
+            case FocusOnActivation::Focus:
+                focus(t);
+                break;
+
+            case FocusOnActivation::Urgent:
+                t->set_urgent(true);
+                break;
+
+            case FocusOnActivation::Smart:
+                // Focus the window if its workspace is shown on any output,
+                // otherwise only mark it urgent
+                if (t->workspace() && t->workspace()->output())
+                {
+                    Output *o = t->workspace()->output();
+                    if (&o->current_workspace() == t->workspace())
+                        focus(t);
+                    else
+                        t->set_urgent(true);
+                }
+                break;
+
+            case FocusOnActivation::None:
+                break;
         }
     }
 }
@@ -2082,7 +2070,11 @@ MuWM::set_layout(const std::string &name)
     if (!o)
         return;
 
-    o->current_workspace().set_layout(layout_from_string(name));
+    const auto layout = layout_from_string(name);
+    if (!layout)
+        throw std::invalid_argument("Unknown layout name: " + name);
+
+    o->current_workspace().set_layout(*layout);
 }
 
 void

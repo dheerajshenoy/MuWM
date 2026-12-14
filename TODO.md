@@ -151,11 +151,11 @@ thing at a time and measure again.
 
 ## Code quality
 
+- [ ] Build with `-Wall -Wextra`
+- [x] Parse `default_layout` and `focus_on_activation` into enums, so typos are reported
 - [x] `Lua.cpp`: share field parsing between property setters and table setters
-- [ ] Add a helper for the repeated create, check and log blocks in `MuWM::init`
+- [x] Add a helper for the repeated create, check and log blocks in `MuWM::init`
 - [ ] Merge duplicated code: the two `find_adjacent` scoring functions, the tiled window size block in `Toplevel.cpp`, and `toplevel_in_focus` / `old_toplevel`
 - [ ] `CommandManager` commands are registered but never run: remove it, or keep it for the IPC client
-- [ ] Parse `default_layout` and `focus_on_activation` into enums, so typos are reported
-- [ ] Build with `-Wall -Wextra`
 - [ ] Check whether `update_opacity` overwrites opacity set through `alpha-modifier` (unverified)
 - [ ] Check that huge gaps or very many windows can't produce negative window sizes (unverified)

@@ -575,17 +575,6 @@ Output::current_workspace()
 void
 Output::create_workspace(int n)
 {
-    LayoutType layout;
-    auto default_layout = m_muwm->config.default_layout;
-    if (default_layout == "monocle")
-        layout = LayoutType::Monocle;
-    else if (default_layout == "master_stack")
-        layout = LayoutType::MasterStack;
-    else if (default_layout == "floating")
-        layout = LayoutType::Floating;
-    else
-        layout = LayoutType::MasterStack;
-
     // The groups fix the stacking and carry the output's offset, so each
     // workspace's trees sit at (0, 0) inside them
     const auto &names = m_muwm->config.workspace.names;
@@ -608,7 +597,7 @@ Output::create_workspace(int n)
     ws.set_trees(wlr_scene_tree_create(m_tiled_layer),
                  wlr_scene_tree_create(m_floating_layer),
                  wlr_scene_tree_create(m_fullscreen_layer));
-    ws.set_layout(layout);
+    ws.set_layout(m_muwm->config.default_layout);
     ws.set_handle(wlr_ext_workspace_handle_v1_create(
         m_muwm->workspace_manager(), id.c_str(),
         EXT_WORKSPACE_HANDLE_V1_WORKSPACE_CAPABILITIES_ACTIVATE));

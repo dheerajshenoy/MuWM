@@ -1,15 +1,25 @@
 #pragma once
 
+#include "LayoutType.hpp"
+
 #include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
+// What to do when a window asks to be activated
+enum class FocusOnActivation
+{
+    Smart,  // focus it if its workspace is shown, otherwise mark it urgent
+    Urgent, // only mark it urgent
+    Focus,
+    None,
+};
+
 struct Config
 {
-    std::string default_layout = "master_stack";
-    std::string focus_on_activation
-        = "urgent";                     // "smart", "urgent", "focus", "none"
+    LayoutType default_layout             = LayoutType::MasterStack;
+    FocusOnActivation focus_on_activation = FocusOnActivation::Urgent;
     bool allow_tearing         = false; // TODO: Implement tearing handling
     bool modal_parent_blocking = true;  // TODO: Implement modal parent blocking
     bool focus_follows_mouse   = true;

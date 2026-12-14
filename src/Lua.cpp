@@ -117,6 +117,69 @@ read_master_stack(const luabridge::LuaRef &t, Config::Layout::MasterStack &ms)
         set_master_count(ms, count.cast<int>().value());
 }
 
+static std::string
+layout_to_string(LayoutType layout)
+{
+    switch (layout)
+    {
+        case LayoutType::Floating:
+            return "floating";
+        case LayoutType::Monocle:
+            return "monocle";
+        default:
+            return "master_stack";
+    }
+}
+
+static void
+set_default_layout(Config &c, const luabridge::LuaRef &v)
+{
+    if (v.isString())
+        if (auto layout = layout_from_string(v.cast<std::string>().value()))
+        {
+            c.default_layout = *layout;
+            return;
+        }
+
+    wlr_log(WLR_ERROR, "default_layout must be \"master_stack\", "
+                       "\"monocle\" or \"floating\"");
+}
+
+static std::string
+focus_on_activation_to_string(FocusOnActivation value)
+{
+    switch (value)
+    {
+        case FocusOnActivation::Smart:
+            return "smart";
+        case FocusOnActivation::Urgent:
+            return "urgent";
+        case FocusOnActivation::Focus:
+            return "focus";
+        case FocusOnActivation::None:
+            return "none";
+    }
+    return "urgent";
+}
+
+static void
+set_focus_on_activation(Config &c, const luabridge::LuaRef &v)
+{
+    const std::string name
+        = v.isString() ? v.cast<std::string>().value() : std::string{};
+
+    for (auto value : {FocusOnActivation::Smart, FocusOnActivation::Urgent,
+                       FocusOnActivation::Focus, FocusOnActivation::None})
+        if (name == focus_on_activation_to_string(value))
+        {
+            c.focus_on_activation = value;
+            return;
+        }
+
+    wlr_log(WLR_ERROR, "focus_on_activation must be \"smart\", "
+                       "\"urgent\", \"focus\" or \"none\"");
+}
+
 // Reads one entry of muwm.opt.outputs. Invalid fields are logged and left
 // unset, so the rest of the entry still applies.
 static Config::OutputConfig
@@ -378,8 +441,12 @@ MuWM::init_lua()
                 .addPropertyReadWrite("cursor_warp_on_output_switch", &Config::cursor_warp_on_output_switch)
                 .addPropertyReadWrite("focus_follows_mouse", &Config::focus_follows_mouse)
                 .addPropertyReadWrite("client_side_decorations", &Config::client_side_decorations)
-                .addPropertyReadWrite("focus_on_activation", &Config::focus_on_activation)
-                .addPropertyReadWrite("default_layout", &Config::default_layout)
+                .addProperty("focus_on_activation",
+                        +[](const Config* c) { return focus_on_activation_to_string(c->focus_on_activation); },
+                        +[](Config* c, luabridge::LuaRef v) { set_focus_on_activation(*c, v); })
+                .addProperty("default_layout",
+                        +[](const Config* c) { return layout_to_string(c->default_layout); },
+                        +[](Config* c, luabridge::LuaRef v) { set_default_layout(*c, v); })
                 .addProperty("border",
                         +[](const Config* c) { return const_cast<Config::Border*>(&c->border); },
                         +[](Config* c, luabridge::LuaRef t) {
