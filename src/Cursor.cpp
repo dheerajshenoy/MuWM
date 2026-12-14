@@ -1,5 +1,6 @@
 #include "Cursor.hpp"
 
+#include "Output.hpp"
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
 
@@ -279,6 +280,21 @@ Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
         t.set_floating(true);
     }
 
+    // Each output's layers are separate siblings under the scene root, so a
+    // window left in its own output's tree is hidden behind the layers of
+    // outputs created later. Carry it in the root, above all of them, in
+    // layout coordinates until the grab ends
+    if (mode == Grab::Move)
+    {
+        int lx = 0, ly = 0;
+        wlr_scene_node_coords(&t.tree()->node, &lx, &ly);
+        wlr_scene_node_reparent(&t.tree()->node, &m_muwm.scene()->tree);
+        wlr_scene_node_set_position(&t.tree()->node, lx, ly);
+        wlr_scene_node_raise_to_top(&t.tree()->node);
+        m_grab_box.x = lx;
+        m_grab_box.y = ly;
+    }
+
     if (mode == Grab::Resize)
         wlr_xdg_toplevel_set_resizing(t.xdg_toplevel(), true);
 
@@ -292,6 +308,25 @@ Cursor::end_grab()
 {
     if (m_grab == Grab::Resize)
         wlr_xdg_toplevel_set_resizing(m_grabbed->xdg_toplevel(), false);
+
+    Toplevel &t = *m_grabbed;
+    if (t.workspace())
+    {
+        // Positions are relative to the parent tree, so note where the window
+        // is on screen before it changes parent
+        int lx = 0, ly = 0;
+        wlr_scene_node_coords(&t.tree()->node, &lx, &ly);
+
+        Output *dest = m_muwm.current_output();
+        if (dest && t.workspace()->output() != dest)
+            dest->move_to_workspace(t, dest->active());
+        else if (m_grab == Grab::Move)
+            wlr_scene_node_reparent(&t.tree()->node, t.get_tree());
+
+        int px = 0, py = 0;
+        wlr_scene_node_coords(&t.tree()->node.parent->node, &px, &py);
+        wlr_scene_node_set_position(&t.tree()->node, lx - px, ly - py);
+    }
 
     if (m_grabbed_was_tiled)
     {
