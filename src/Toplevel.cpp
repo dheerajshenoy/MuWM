@@ -12,9 +12,9 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
     m_shadow_tree = wlr_scene_tree_create(m_tree);
     m_blur_tree   = wlr_scene_tree_create(m_tree);
 #endif
+    m_border_tree              = wlr_scene_tree_create(m_tree);
     m_surface_tree = wlr_scene_xdg_surface_create(m_tree, m_xdg_toplevel->base);
 
-    m_border_tree              = wlr_scene_tree_create(m_tree);
     m_xdg_toplevel->base->data = m_surface_tree;
 
     // tree is our own container, so wlroots won't hide it for us: keep the
