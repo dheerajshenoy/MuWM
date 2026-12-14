@@ -359,8 +359,7 @@ Toplevel::set_floating(bool f)
 
     // Do not allow floating if the window is maximized or fullscreen, since
     // that would conflict with the geometry set by those states
-    if (m_xdg_toplevel->scheduled.maximized
-        || m_xdg_toplevel->scheduled.fullscreen)
+    if (m_xdg_toplevel->scheduled.maximized || is_fullscreen())
         return;
 
     m_floating = f;
