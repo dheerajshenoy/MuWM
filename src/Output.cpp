@@ -246,7 +246,7 @@ Output::arrange_layers()
 }
 
 void
-Output::on_frame(void */*data*/)
+Output::on_frame(void * /*data*/)
 {
     wlr_scene_output_commit(m_scene_output, nullptr);
 
@@ -400,7 +400,7 @@ Output::move_to_workspace(Toplevel &toplevel, int index)
     if (old)
     {
         old->arrange();
-        destroy_if_empty(*old);
+        old->output()->destroy_if_empty(*old);
     }
 }
 
