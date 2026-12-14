@@ -124,3 +124,36 @@ finishing sections 1-4 should cover most of them.
 
 - [ ] `current_output()` is based on the cursor position, so focusing a window on another output without moving the cursor leaves it pointing at the old output (breaks multi-monitor focus when `cursor_warp_on_output_switch` is off)
 - [ ] `Output::find_adjacent` is untested with vertical and L-shaped monitor layouts
+- [ ] Menu appears below border tree
+- [ ] Mouse correct edge resize
+- [ ] A window that asks to start maximized or fullscreen is reset by the loop at the end of `Toplevel::on_map`, which includes the new window
+- [ ] Moving a window to another output leaves an empty on-demand workspace behind: `destroy_if_empty` searches the destination output in `Output::move_to_workspace`
+- [ ] Reload does not reapply keyboard settings to existing keyboards
+- [ ] `set_layout` expects `master-stack` but `default_layout` expects `master_stack`
+- [ ] Cycling layouts includes `Manual`, which is not implemented
+
+## Optimizations
+
+Profile first (`perf record -g -p $(pidof muwm)`, `WAYLAND_DEBUG=1` on a
+client). These come from reading the code and have not been measured. Change one
+thing at a time and measure again.
+
+- [x] `toplevel_for`: store the `Toplevel *` in `wlr_surface->data` instead of searching every window
+- [ ] `Cursor::process_motion`: call `focus()` only when the surface under the pointer changes (also stops mouse movement taking focus back from a keyboard-focused window)
+- [ ] `Cursor::surface_at`: keep the drag icon outside the searched tree instead of disabling it on every hit test
+- [ ] `Toplevel::update_border`: don't recount tiled windows and walk parents on every commit
+- [ ] `Workspace::arrange_master_stack`: count tiled windows once, not through `hides_border()` for each window
+- [ ] `Output::arrange_layers`: re-tile workspaces only if the usable area changed
+- [ ] `Cursor::update_grab`: skip `set_size` when the size is unchanged
+- [ ] `Keyboard`: compile the keymap once and share it between keyboards
+
+## Code quality
+
+- [ ] Add a helper for the repeated create, check and log blocks in `MuWM::init`
+- [ ] `Lua.cpp`: share field parsing between property setters and table setters
+- [ ] Merge duplicated code: the two `find_adjacent` scoring functions, the tiled window size block in `Toplevel.cpp`, and `toplevel_in_focus` / `old_toplevel`
+- [ ] `CommandManager` commands are registered but never run: remove it, or keep it for the IPC client
+- [ ] Parse `default_layout` and `focus_on_activation` into enums, so typos are reported
+- [ ] Build with `-Wall -Wextra`
+- [ ] Check whether `update_opacity` overwrites opacity set through `alpha-modifier` (unverified)
+- [ ] Check that huge gaps or very many windows can't produce negative window sizes (unverified)
