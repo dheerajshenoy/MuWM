@@ -256,12 +256,8 @@ Output::on_destroy(void *)
 {
     wlr_log(WLR_INFO, "Output %s destroyed", m_output->name);
 
-    // The layout may already have freed its entry for this output, and closing
-    // the layer surfaces below makes each one call arrange_layers()
     m_layout_output = nullptr;
 
-    // A layer surface holds a reference to this Output, so close them before it
-    // goes. Collect first: closing one removes it from the list
     std::vector<wlr_layer_surface_v1 *> closing;
     for (auto &ls : m_muwm->layer_surfaces())
         if (&ls->output() == this)
@@ -296,13 +292,12 @@ Output::on_destroy(void *)
             {
                 // Last output: keep the window until one comes back
                 t->set_orphan_workspace(n);
-                wlr_scene_node_reparent(&t->tree()->node, &m_muwm->scene()->tree);
+                wlr_scene_node_reparent(&t->tree()->node,
+                                        &m_muwm->scene()->tree);
             }
         }
     }
 
-    // Every window has left by now. Destroying a group also destroys the
-    // workspace trees inside it
     for (auto *group : {m_tiled_layer, m_floating_layer, m_fullscreen_layer})
         wlr_scene_node_destroy(&group->node);
     m_tiled_layer = m_floating_layer = m_fullscreen_layer = nullptr;
