@@ -63,12 +63,10 @@ private:
 
     Grab m_grab{Grab::None};
     Toplevel *m_grabbed{nullptr};
-    double m_grab_x{0}, m_grab_y{0}; // pointer position at the start
-    wlr_box m_grab_box{};            // window position and size at the start
-    uint32_t m_grab_edges{0};        // edges being resized
-
-    bool m_grabbed_was_tiled{
-        false}; // whether the grabbed window was tiled at the start
+    double m_grab_x{0}, m_grab_y{0};
+    wlr_box m_grab_box{};
+    uint32_t m_grab_edges{0};
+    bool m_grabbed_was_tiled{false};
 
     Listener<Cursor, wlr_pointer_motion_event> m_motion;
     Listener<Cursor, wlr_pointer_motion_absolute_event> m_motion_absolute;
