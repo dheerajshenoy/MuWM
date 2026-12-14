@@ -437,6 +437,13 @@ MuWM::init()
         return false;
     }
 
+    if (m_renderer->features.timeline && m_backend->features.timeline)
+    {
+        if (auto drm_fd = wlr_renderer_get_drm_fd(m_renderer); drm_fd >= 0)
+            m_linux_drm_syncobj_manager
+                = wlr_linux_drm_syncobj_manager_v1_create(m_display, 1, drm_fd);
+    }
+
     const auto *socket = wl_display_add_socket_auto(m_display);
     if (!socket)
     {
@@ -1025,21 +1032,19 @@ MuWM::init_commands()
     { cycle_focus(-1); }, "Focus the previous window"});
 
     m_commands.add({"toggle-fullscreen",
-                    [this, toplevel_in_focus](const std::string &)
+                    [toplevel_in_focus](const std::string &)
     {
         if (Toplevel *t = toplevel_in_focus())
             t->set_fullscreen(!t->is_fullscreen());
     }, "Toggle fullscreen on the focused window"});
 
-    m_commands.add({"toggle-maximize",
-                    [this, toplevel_in_focus](const std::string &)
+    m_commands.add({"toggle-maximize", [toplevel_in_focus](const std::string &)
     {
         if (Toplevel *t = toplevel_in_focus())
             t->set_maximized(!t->xdg_toplevel()->scheduled.maximized);
     }, "Toggle maximize on the focused window"});
 
-    m_commands.add({"toggle-floating",
-                    [this, toplevel_in_focus](const std::string &)
+    m_commands.add({"toggle-floating", [toplevel_in_focus](const std::string &)
     {
         if (Toplevel *t = toplevel_in_focus())
             t->set_floating(!t->floating());
@@ -1060,7 +1065,7 @@ MuWM::init_commands()
     }, "Show a workspace: workspace <number>"});
 
     m_commands.add({"move-to-workspace",
-                    [this, toplevel_in_focus](const std::string &arg)
+                    [toplevel_in_focus](const std::string &arg)
     {
         const auto n = parse_index(arg);
         if (!n || *n == 0)
@@ -1199,7 +1204,7 @@ MuWM::on_start_drag(wlr_drag *drag)
 }
 
 void
-MuWM::on_drag_destroy(wlr_drag */*drag*/)
+MuWM::on_drag_destroy(wlr_drag * /*drag*/)
 {
     m_drag_destroy_listener.disconnect();
     m_cursor->process_motion(now_ms());
@@ -2057,7 +2062,7 @@ MuWM::on_new_pointer_constraint(wlr_pointer_constraint_v1 *constraint)
 
 void
 MuWM::on_active_pointer_constraint_destroy(
-    wlr_pointer_constraint_v1 */*constraint*/)
+    wlr_pointer_constraint_v1 * /*constraint*/)
 {
     m_active_pointer_constraint = nullptr;
     m_active_pointer_constraint_destroy_listener.disconnect();
@@ -2118,7 +2123,7 @@ MuWM::cycle_layout(int direction)
 }
 
 void
-MuWM::on_new_xdg_dialog(wlr_xdg_dialog_v1 */*dialog*/)
+MuWM::on_new_xdg_dialog(wlr_xdg_dialog_v1 * /*dialog*/)
 {
     // TODO: Handle xdg-dialogs (e.g., modal dialogs) if needed
 }

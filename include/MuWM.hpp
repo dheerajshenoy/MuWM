@@ -394,6 +394,7 @@ private:
     wlr_xdg_toplevel_tag_manager_v1 *m_xdg_toplevel_tag_manager{nullptr};
     wlr_virtual_keyboard_manager_v1 *m_virtual_keyboard_manager{nullptr};
     wlr_virtual_pointer_manager_v1 *m_virtual_pointer_manager{nullptr};
+    wlr_linux_drm_syncobj_manager_v1 *m_linux_drm_syncobj_manager{nullptr};
 
     // The keymap used for all keyboards, or nullptr if none
     xkb_keymap *m_keymap{nullptr};

@@ -105,7 +105,7 @@ finishing sections 1-4 should cover most of them.
 - [x] `stub.lua`: document that `muwm.opt.workspace.names` can be read back (read-only)
 - [ ] Rename `Config::Workspace`: it shares a name with the global `Workspace`
 - [ ] `Workspace::arrange` has `default: return;`, which hides a missing `case` when a layout is added
-- [ ] `linux-drm-syncobj` (explicit sync, needed on NVIDIA)
+- [x] `linux-drm-syncobj` (explicit sync, needed on NVIDIA)
 - [ ] `content-type` and `tearing-control` (games, video)
 - [ ] `security-context` (Flatpak sandboxing)
 - [ ] `transient-seat` (remote desktop)
