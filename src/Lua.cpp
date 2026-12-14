@@ -354,6 +354,8 @@ MuWM::init_lua()
             .endClass()
 
             .beginClass<Config>("Config")
+                .addPropertyReadWrite("follow_moved_window", &Config::follow_moved_window)
+                .addPropertyReadWrite("cursor_warp_on_output_switch", &Config::cursor_warp_on_output_switch)
                 .addPropertyReadWrite("focus_follows_mouse", &Config::focus_follows_mouse)
                 .addPropertyReadWrite("client_side_decorations", &Config::client_side_decorations)
                 .addPropertyReadWrite("focus_on_activation", &Config::focus_on_activation)

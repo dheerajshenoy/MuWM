@@ -492,7 +492,7 @@ Output::find_adjacent(wlr_direction direction)
 
     for (auto &o : m_muwm->outputs())
     {
-        if (o.get() == this)
+        if (o.get() == this || !o->output()->enabled)
             continue;
 
         wlr_box b;

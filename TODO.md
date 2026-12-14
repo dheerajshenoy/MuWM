@@ -119,3 +119,8 @@ finishing sections 1-4 should cover most of them.
 - [ ] Add hotarea
 - [ ] Safe config reloading
 - [ ] IPC client
+
+## Bugs
+
+- [ ] `current_output()` is based on the cursor position, so focusing a window on another output without moving the cursor leaves it pointing at the old output (breaks multi-monitor focus when `cursor_warp_on_output_switch` is off)
+- [ ] `Output::find_adjacent` is untested with vertical and L-shaped monitor layouts

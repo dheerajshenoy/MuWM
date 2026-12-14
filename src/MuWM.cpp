@@ -953,15 +953,35 @@ MuWM::apply_input_device_config(libinput_device *ldev)
 void
 MuWM::focus(Output *output)
 {
-    if (m_locked || !output)
+    // An exclusive layer surface refuses focus for every window, so don't move
+    // the pointer to an output we can't focus
+    if (m_locked || m_exclusive_layer || !output || !output->output()->enabled)
         return;
 
-    if (auto *t = output->current_workspace().focused())
+    Toplevel *t = output->current_workspace().focused();
+    if (t)
         focus(t);
 
+    if (!config.cursor_warp_on_output_switch)
+        return;
+
+    // Land on the focused window so the pointer is not over a different one;
+    // an output without windows gets its centre
     wlr_box box;
-    wlr_output_layout_get_box(m_output_layout, output->output(), &box);
-    wlr_cursor_warp(m_cursor->cursor(), nullptr, box.x + box.width / 2.0f, box.y + box.height / 2.0f);
+    if (t)
+    {
+        int x = 0, y = 0;
+        wlr_scene_node_coords(&t->tree()->node, &x, &y);
+        const wlr_box &g = t->xdg_toplevel()->base->geometry;
+        box              = wlr_box{x, y, g.width, g.height};
+    }
+    else
+    {
+        wlr_output_layout_get_box(m_output_layout, output->output(), &box);
+    }
+
+    wlr_cursor_warp(m_cursor->cursor(), nullptr, box.x + box.width / 2.0,
+                    box.y + box.height / 2.0);
 }
 
 void
@@ -1006,8 +1026,8 @@ MuWM::focus(const char *direction)
     Toplevel *next = focused ? ws.find_adjacent(*focused, dir) : nullptr;
     if (next)
         focus(next);
-    else if (Output *out = o->find_adjacent(dir))
-        focus(out);
+    else
+        focus_output(direction);
 }
 
 void
@@ -1116,7 +1136,12 @@ MuWM::current_output()
         m_output_layout, m_cursor->cursor()->x, m_cursor->cursor()->y);
 
     for (auto &o : m_outputs)
-        if (o->output() == under)
+        if (o->output() == under && o->output()->enabled)
+            return o.get();
+
+    // The pointer is on no output, or on a disabled one
+    for (auto &o : m_outputs)
+        if (o->output()->enabled)
             return o.get();
 
     return m_outputs.empty() ? nullptr : m_outputs.front().get();
