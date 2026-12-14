@@ -1,5 +1,6 @@
 #include "Cursor.hpp"
 #include "Decoration.hpp"
+#include "Keyboard.hpp"
 #include "MuWM.hpp"
 #include "Output.hpp"
 #include "Pointer.hpp"
@@ -773,6 +774,14 @@ MuWM::do_reload()
 
     xkb_keymap_unref(m_keymap);
     m_keymap = nullptr;
+
+    for (const auto &k : m_keyboards)
+    {
+        if (!k.get()->is_virtual())
+        {
+            k.get()->apply_config(config.keyboard);
+        }
+    }
 
     for (auto &p : m_pointers)
     {

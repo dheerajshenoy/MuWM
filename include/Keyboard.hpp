@@ -13,6 +13,12 @@ public:
         return m_keyboard;
     }
 
+    bool is_virtual() const
+    {
+        return m_is_virtual;
+    }
+    void apply_config(const Config::Keyboard &cfg);
+
     static xkb_keymap *compile_keymap(const Config::Keyboard &cfg);
 
 private:
@@ -22,6 +28,8 @@ private:
 
     MuWM &m_muwm;
     wlr_keyboard *m_keyboard;
+
+    bool m_is_virtual{false};
 
     Listener<Keyboard, wlr_keyboard_key_event> m_key;
     Listener<Keyboard> m_modifiers, m_destroy;

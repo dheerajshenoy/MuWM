@@ -57,14 +57,12 @@ Keyboard::compile_keymap(const Config::Keyboard &cfg)
 }
 
 Keyboard::Keyboard(MuWM &muwm, wlr_input_device *device, bool is_virtual)
-    : m_muwm(muwm), m_keyboard(wlr_keyboard_from_input_device(device))
+    : m_muwm(muwm), m_keyboard(wlr_keyboard_from_input_device(device)),
+      m_is_virtual(is_virtual)
 {
     const auto &cfg = m_muwm.config.keyboard;
 
-    if (xkb_keymap *keymap = m_muwm.keymap())
-        wlr_keyboard_set_keymap(m_keyboard, keymap);
-
-    wlr_keyboard_set_repeat_info(m_keyboard, cfg.repeat_rate, cfg.repeat_delay);
+    apply_config(cfg);
 
     m_key.connect(&m_keyboard->events.key, this, &Keyboard::on_key);
     m_modifiers.connect(&m_keyboard->events.modifiers, this,
@@ -140,4 +138,12 @@ void
 Keyboard::on_destroy(void *)
 {
     m_muwm.remove_keyboard(this); // deletes this, so it must be last
+}
+
+void
+Keyboard::apply_config(const Config::Keyboard &cfg)
+{
+    if (xkb_keymap *keymap = m_muwm.keymap())
+        wlr_keyboard_set_keymap(m_keyboard, keymap);
+    wlr_keyboard_set_repeat_info(m_keyboard, cfg.repeat_rate, cfg.repeat_delay);
 }
