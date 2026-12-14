@@ -151,7 +151,9 @@ private:
     // screenrecording etc.)
     wlr_box m_assigned_size{};
     wlr_scene_tree *m_border_tree{nullptr};
-    wlr_scene_tree *m_surface_tree{nullptr};
+    wlr_scene_tree *m_surface_tree{nullptr}; // holds the two trees below
+    wlr_scene_tree *m_content_tree{nullptr}; // the window itself
+    wlr_scene_tree *m_popup_tree{nullptr};
     wlr_scene_tree *m_shadow_tree{nullptr};
     wlr_scene_tree *m_blur_tree{nullptr};
 #ifdef WITH_SCENEFX

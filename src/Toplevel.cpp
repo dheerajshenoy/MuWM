@@ -12,10 +12,17 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
     m_shadow_tree = wlr_scene_tree_create(m_tree);
     m_blur_tree   = wlr_scene_tree_create(m_tree);
 #endif
-    m_border_tree  = wlr_scene_tree_create(m_tree);
-    m_surface_tree = wlr_scene_xdg_surface_create(m_tree, m_xdg_toplevel->base);
+    m_border_tree = wlr_scene_tree_create(m_tree);
 
-    m_xdg_toplevel->base->data          = m_surface_tree;
+    // The window and its popups are separate branches, so that on_commit can
+    // crop the window alone. Popups are created second, so they draw on top
+    m_surface_tree = wlr_scene_tree_create(m_tree);
+    m_content_tree
+        = wlr_scene_xdg_surface_create(m_surface_tree, m_xdg_toplevel->base);
+    m_popup_tree = wlr_scene_tree_create(m_surface_tree);
+
+    // Popup.cpp parents popups under this
+    m_xdg_toplevel->base->data          = m_popup_tree;
     m_xdg_toplevel->base->surface->data = this;
 
     // tree is our own container, so wlroots won't hide it for us: keep the
@@ -67,7 +74,7 @@ Toplevel::on_commit(void * /*data */)
         const wlr_box &geo = m_xdg_toplevel->base->geometry;
         clip = {geo.x, geo.y, m_assigned_size.width, m_assigned_size.height};
     }
-    wlr_scene_subsurface_tree_set_clip(&m_surface_tree->node, &clip);
+    wlr_scene_subsurface_tree_set_clip(&m_content_tree->node, &clip);
 
     m_muwm.cursor().on_toplevel_commit(*this);
     update_border();
