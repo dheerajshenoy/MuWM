@@ -151,8 +151,8 @@ thing at a time and measure again.
 
 ## Code quality
 
+- [x] `Lua.cpp`: share field parsing between property setters and table setters
 - [ ] Add a helper for the repeated create, check and log blocks in `MuWM::init`
-- [ ] `Lua.cpp`: share field parsing between property setters and table setters
 - [ ] Merge duplicated code: the two `find_adjacent` scoring functions, the tiled window size block in `Toplevel.cpp`, and `toplevel_in_focus` / `old_toplevel`
 - [ ] `CommandManager` commands are registered but never run: remove it, or keep it for the IPC client
 - [ ] Parse `default_layout` and `focus_on_activation` into enums, so typos are reported

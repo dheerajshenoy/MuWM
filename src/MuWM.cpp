@@ -67,6 +67,16 @@ parse_index(const std::string &text)
         return std::nullopt;
     return value;
 }
+
+// Logs if a wlroots object could not be created, and says whether it exists
+template <typename T>
+bool
+created(T *object, const char *name)
+{
+    if (!object)
+        wlr_log(WLR_ERROR, "Failed to create %s", name);
+    return object != nullptr;
+}
 } // namespace
 
 MuWM::MuWM()
@@ -158,27 +168,18 @@ MuWM::init()
     ::signal(SIGCHLD, SIG_IGN);
 
     m_display = wl_display_create();
-    if (!m_display)
-    {
-        wlr_log(WLR_ERROR, "Failed to create Wayland display");
+    if (!created(m_display, "Wayland display"))
         return false;
-    }
 
     m_pointer_gestures = wlr_pointer_gestures_v1_create(m_display);
-    if (!m_pointer_gestures)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_pointer_gestures_v1");
+    if (!created(m_pointer_gestures, "wlr_pointer_gestures_v1"))
         return false;
-    }
 
     m_keyboard_shortcuts_inhibit_manager
         = wlr_keyboard_shortcuts_inhibit_v1_create(m_display);
-    if (!m_keyboard_shortcuts_inhibit_manager)
-    {
-        wlr_log(WLR_ERROR,
-                "Failed to create wlr_keyboard_shortcuts_inhibit_v1");
+    if (!created(m_keyboard_shortcuts_inhibit_manager,
+                 "wlr_keyboard_shortcuts_inhibit_v1"))
         return false;
-    }
 
     m_new_keyboard_shortcuts_inhibit_listener.connect(
         &m_keyboard_shortcuts_inhibit_manager->events.new_inhibitor, this,
@@ -186,11 +187,9 @@ MuWM::init()
 
     m_xdg_toplevel_icon_manager
         = wlr_xdg_toplevel_icon_manager_v1_create(m_display, 1);
-    if (!m_xdg_toplevel_icon_manager)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_toplevel_icon_manager_v1");
+    if (!created(m_xdg_toplevel_icon_manager,
+                 "wlr_xdg_toplevel_icon_manager_v1"))
         return false;
-    }
 
     m_xdg_toplevel_icon_set_listener.connect(
         &m_xdg_toplevel_icon_manager->events.set_icon, this,
@@ -198,11 +197,8 @@ MuWM::init()
 
     m_xdg_toplevel_tag_manager
         = wlr_xdg_toplevel_tag_manager_v1_create(m_display, 1);
-    if (!m_xdg_toplevel_tag_manager)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_toplevel_tag_manager_v1");
+    if (!created(m_xdg_toplevel_tag_manager, "wlr_xdg_toplevel_tag_manager_v1"))
         return false;
-    }
 
     m_xdg_toplevel_tag_set_listener.connect(
         &m_xdg_toplevel_tag_manager->events.set_tag, this,
@@ -213,128 +209,74 @@ MuWM::init()
         &MuWM::on_xdg_toplevel_tag_set_description);
 
     m_xdg_wm_dialog = wlr_xdg_wm_dialog_v1_create(m_display, 1);
-    if (!m_xdg_wm_dialog)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_wm_dialog_v1");
+    if (!created(m_xdg_wm_dialog, "wlr_xdg_wm_dialog_v1"))
         return false;
-    }
 
     m_new_xdg_dialog_listener.connect(&m_xdg_wm_dialog->events.new_dialog, this,
                                       &MuWM::on_new_xdg_dialog);
 
     m_relative_pointer_manager
         = wlr_relative_pointer_manager_v1_create(m_display);
-    if (!m_relative_pointer_manager)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_relative_pointer_manager_v1");
+    if (!created(m_relative_pointer_manager, "wlr_relative_pointer_manager_v1"))
         return false;
-    }
 
     m_pointer_constraints = wlr_pointer_constraints_v1_create(m_display);
 
-    if (!m_pointer_constraints)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_pointer_constraints_v1");
+    if (!created(m_pointer_constraints, "wlr_pointer_constraints_v1"))
         return false;
-    }
 
     m_pointer_constraints_listener.connect(
         &m_pointer_constraints->events.new_constraint, this,
         &MuWM::on_new_pointer_constraint);
 
     auto *xdg_foreign_registry = wlr_xdg_foreign_registry_create(m_display);
-    if (!xdg_foreign_registry)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_foreign_registry");
+    if (!created(xdg_foreign_registry, "wlr_xdg_foreign_registry"))
         return false;
-    }
 
-    if (!wlr_xdg_foreign_v1_create(m_display, xdg_foreign_registry))
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_foreign_v1");
+    if (!created(wlr_xdg_foreign_v1_create(m_display, xdg_foreign_registry),
+                 "wlr_xdg_foreign_v1")
+        || !created(wlr_xdg_foreign_v2_create(m_display, xdg_foreign_registry),
+                    "wlr_xdg_foreign_v2")
+        || !created(wlr_single_pixel_buffer_manager_v1_create(m_display),
+                    "wlr_single_pixel_buffer_manager_v1")
+        || !created(wlr_alpha_modifier_v1_create(m_display),
+                    "wlr_alpha_modifier_v1")
+        || !created(wlr_export_dmabuf_manager_v1_create(m_display),
+                    "wlr_export_dmabuf_manager_v1")
+        || !created(wlr_ext_data_control_manager_v1_create(m_display, 1),
+                    "wlr_ext_data_control_manager_v1")
+        || !created(wlr_data_control_manager_v1_create(m_display),
+                    "wlr_data_control_manager_v1"))
         return false;
-    }
-
-    if (!wlr_xdg_foreign_v2_create(m_display, xdg_foreign_registry))
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_foreign_v2");
-        return false;
-    }
-
-    if (!wlr_single_pixel_buffer_manager_v1_create(m_display))
-    {
-        wlr_log(WLR_ERROR,
-                "Failed to create wlr_single_pixel_buffer_manager_v1");
-        return false;
-    }
-
-    if (!wlr_alpha_modifier_v1_create(m_display))
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_alpha_modifier_v1");
-        return false;
-    }
-
-    if (!wlr_export_dmabuf_manager_v1_create(m_display))
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_export_dmabuf_manager_v1");
-        return false;
-    }
-
-    if (!wlr_ext_data_control_manager_v1_create(m_display, 1))
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_ext_data_control_manager_v1");
-        return false;
-    }
-
-    if (!wlr_data_control_manager_v1_create(m_display))
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_data_control_manager_v1");
-        return false;
-    }
 
     m_xdg_system_bell = wlr_xdg_system_bell_v1_create(m_display, 1);
-    if (!m_xdg_system_bell)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_system_bell_v1");
+    if (!created(m_xdg_system_bell, "wlr_xdg_system_bell_v1"))
         return false;
-    }
 
     m_xdg_system_bell_ring_listener.connect(
         &m_xdg_system_bell->events.ring, this, &MuWM::on_xdg_system_bell_ring);
 
     m_server_decoration_manager
         = wlr_server_decoration_manager_create(m_display);
-    if (!m_server_decoration_manager)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_server_decoration_manager");
+    if (!created(m_server_decoration_manager, "wlr_server_decoration_manager"))
         return false;
-    }
 
     apply_server_decoration_mode();
 
     m_output_power_manager = wlr_output_power_manager_v1_create(m_display);
-    if (!m_output_power_manager)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_output_power_manager_v1");
+    if (!created(m_output_power_manager, "wlr_output_power_manager_v1"))
         return false;
-    }
 
     m_output_power_set_mode_listener.connect(
         &m_output_power_manager->events.set_mode, this,
         &MuWM::on_output_power_set_mode);
 
-    if (!wlr_fixes_create(m_display, 1))
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_fixes");
+    if (!created(wlr_fixes_create(m_display, 1), "wlr_fixes"))
         return false;
-    }
 
     m_output_manager = wlr_output_manager_v1_create(m_display);
-    if (!m_output_manager)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_output_manager_v1");
+    if (!created(m_output_manager, "wlr_output_manager_v1"))
         return false;
-    }
 
     m_output_manager_apply_listener.connect(
         &m_output_manager->events.apply, this, &MuWM::on_output_manager_apply);
@@ -342,22 +284,16 @@ MuWM::init()
                                            &MuWM::on_output_manager_test);
 
     m_workspace_manager = wlr_ext_workspace_manager_v1_create(m_display, 1);
-    if (!m_workspace_manager)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_ext_workspace_manager_v1");
+    if (!created(m_workspace_manager, "wlr_ext_workspace_manager_v1"))
         return false;
-    }
 
     m_workspace_commit_listener.connect(&m_workspace_manager->events.commit,
                                         this, &MuWM::on_workspace_commit);
 
     m_virtual_keyboard_manager
         = wlr_virtual_keyboard_manager_v1_create(m_display);
-    if (!m_virtual_keyboard_manager)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_virtual_keyboard_manager_v1");
+    if (!created(m_virtual_keyboard_manager, "wlr_virtual_keyboard_manager_v1"))
         return false;
-    }
 
     m_new_virtual_keyboard_listener.connect(
         &m_virtual_keyboard_manager->events.new_virtual_keyboard, this,
@@ -365,103 +301,52 @@ MuWM::init()
 
     m_virtual_pointer_manager
         = wlr_virtual_pointer_manager_v1_create(m_display);
-    if (!m_virtual_pointer_manager)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_virtual_pointer_manager_v1");
+    if (!created(m_virtual_pointer_manager, "wlr_virtual_pointer_manager_v1"))
         return false;
-    }
 
     m_new_virtual_pointer_listener.connect(
         &m_virtual_pointer_manager->events.new_virtual_pointer, this,
         &MuWM::on_new_virtual_pointer);
 
-    if (!wlr_ext_output_image_capture_source_manager_v1_create(m_display, 1))
-    {
-        wlr_log(
-            WLR_ERROR,
-            "Failed to create wlr_ext_output_image_capture_source_manager_v1");
+    if (!created(
+            wlr_ext_output_image_capture_source_manager_v1_create(m_display, 1),
+            "wlr_ext_output_image_capture_source_manager_v1")
+        || !created(wlr_ext_image_copy_capture_manager_v1_create(m_display, 1),
+                    "wlr_ext_image_copy_capture_manager_v1")
+        || !created(wlr_viewporter_create(m_display), "wlr_viewporter")
+        || !created(wlr_fractional_scale_manager_v1_create(m_display, 1),
+                    "wlr_fractional_scale_manager_v1")
+        || !created(wlr_subcompositor_create(m_display), "wlr_subcompositor")
+        || !created(wlr_data_device_manager_create(m_display),
+                    "wlr_data_device_manager")
+        || !created(wlr_screencopy_manager_v1_create(m_display),
+                    "wlr_screencopy_manager_v1")
+        || !created(wlr_primary_selection_v1_device_manager_create(m_display),
+                    "wlr_primary_selection_v1_device_manager"))
         return false;
-    }
-
-    if (!wlr_ext_image_copy_capture_manager_v1_create(m_display, 1))
-    {
-        wlr_log(WLR_ERROR,
-                "Failed to create wlr_ext_image_copy_capture_manager_v1");
-        return false;
-    }
-
-    if (!wlr_viewporter_create(m_display))
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_viewporter");
-        return false;
-    }
-
-    if (!wlr_fractional_scale_manager_v1_create(m_display, 1))
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_fractional_scale_manager_v1");
-        return false;
-    }
-
-    if (!wlr_subcompositor_create(m_display))
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_subcompositor");
-        return false;
-    }
-
-    if (!wlr_data_device_manager_create(m_display))
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_data_device_manager");
-        return false;
-    }
-
-    if (!wlr_screencopy_manager_v1_create(m_display))
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_screencopy_manager_v1");
-        return false;
-    }
-
-    if (!wlr_primary_selection_v1_device_manager_create(m_display))
-    {
-        wlr_log(WLR_ERROR,
-                "Failed to create wlr_primary_selection_v1_device_manager");
-        return false;
-    }
 
     m_idle_inhibit_manager = wlr_idle_inhibit_v1_create(m_display);
-    if (!m_idle_inhibit_manager)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_idle_inhibit_manager_v1");
+    if (!created(m_idle_inhibit_manager, "wlr_idle_inhibit_manager_v1"))
         return false;
-    }
 
     m_idle_inhibitor_listener.connect(
         &m_idle_inhibit_manager->events.new_inhibitor, this,
         &MuWM::on_new_idle_inhibitor);
 
     m_idle_notifier = wlr_idle_notifier_v1_create(m_display);
-    if (!m_idle_notifier)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_idle_notifier_v1");
+    if (!created(m_idle_notifier, "wlr_idle_notifier_v1"))
         return false;
-    }
 
     m_foreign_toplevel_list
         = wlr_ext_foreign_toplevel_list_v1_create(m_display, 1);
-    if (!m_foreign_toplevel_list)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_ext_foreign_toplevel_list_v1");
+    if (!created(m_foreign_toplevel_list, "wlr_ext_foreign_toplevel_list_v1"))
         return false;
-    }
 
     auto *mgr = wlr_ext_foreign_toplevel_image_capture_source_manager_v1_create(
         m_display, 1);
-    if (!mgr)
-    {
-        wlr_log(WLR_ERROR,
-                "Failed to create "
-                "wlr_ext_foreign_toplevel_image_capture_source_manager_v1");
+    if (!created(mgr,
+                 "wlr_ext_foreign_toplevel_image_capture_source_manager_v1"))
         return false;
-    }
 
     m_toplevel_capture_listener.connect(&mgr->events.new_request, this,
                                         &MuWM::on_toplevel_capture_request);
@@ -474,11 +359,8 @@ MuWM::init()
 
     m_foreign_toplevel_manager
         = wlr_foreign_toplevel_manager_v1_create(m_display);
-    if (!m_foreign_toplevel_manager)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_foreign_toplevel_manager_v1");
+    if (!created(m_foreign_toplevel_manager, "wlr_foreign_toplevel_manager_v1"))
         return false;
-    }
 
     m_event_loop = wl_display_get_event_loop(m_display);
     if (!m_event_loop)
@@ -498,71 +380,46 @@ MuWM::init()
         = wl_event_loop_add_signal(m_event_loop, SIGTERM, quit, m_display);
 
     m_backend = wlr_backend_autocreate(m_event_loop, &m_session);
-    if (!m_backend)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_backend");
+    if (!created(m_backend, "wlr_backend"))
         return false;
-    }
 
-    if (!wlr_presentation_create(m_display, m_backend, 2))
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_presentation");
+    if (!created(wlr_presentation_create(m_display, m_backend, 2),
+                 "wlr_presentation"))
         return false;
-    }
 
 #ifdef WITH_SCENEFX
     m_renderer = fx_renderer_create(m_backend);
 #else
     m_renderer = wlr_renderer_autocreate(m_backend);
 #endif
-    if (!m_renderer)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_renderer");
+    if (!created(m_renderer, "wlr_renderer"))
         return false;
-    }
 
     m_allocator = wlr_allocator_autocreate(m_backend, m_renderer);
-    if (!m_allocator)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_allocator");
+    if (!created(m_allocator, "wlr_allocator"))
         return false;
-    }
 
     m_compositor = wlr_compositor_create(m_display, 6, m_renderer);
-    if (!m_compositor)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_compositor");
+    if (!created(m_compositor, "wlr_compositor"))
         return false;
-    }
 
     m_output_layout = wlr_output_layout_create(m_display);
-    if (!m_output_layout)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_output_layout");
+    if (!created(m_output_layout, "wlr_output_layout"))
         return false;
-    }
 
-    if (!wlr_xdg_output_manager_v1_create(m_display, m_output_layout))
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_output_manager_v1");
+    if (!created(wlr_xdg_output_manager_v1_create(m_display, m_output_layout),
+                 "wlr_xdg_output_manager_v1"))
         return false;
-    }
 
     m_scene = wlr_scene_create();
-    if (!m_scene)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_scene");
+    if (!created(m_scene, "wlr_scene"))
         return false;
-    }
 
     apply_blur();
 
     m_drag_icon_tree = wlr_scene_tree_create(&m_scene->tree);
-    if (!m_drag_icon_tree)
-    {
-        wlr_log(WLR_ERROR, "Failed to create drag icon scene tree");
+    if (!created(m_drag_icon_tree, "drag icon scene tree"))
         return false;
-    }
 
     m_scene_output_layout
         = wlr_scene_attach_output_layout(m_scene, m_output_layout);
@@ -573,20 +430,14 @@ MuWM::init()
     }
 
     auto *gcm = wlr_gamma_control_manager_v1_create(m_display);
-    if (!gcm)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_gamma_control_manager_v1");
+    if (!created(gcm, "wlr_gamma_control_manager_v1"))
         return false;
-    }
 
     wlr_scene_set_gamma_control_manager_v1(m_scene, gcm);
 
     m_xdg_shell = wlr_xdg_shell_create(m_display, 7);
-    if (!m_xdg_shell)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_xdg_shell");
+    if (!created(m_xdg_shell, "wlr_xdg_shell"))
         return false;
-    }
 
     auto *decorations = wlr_xdg_decoration_manager_v1_create(m_display);
     m_new_decoration_listener.connect(
@@ -643,11 +494,8 @@ MuWM::init()
                                  &MuWM::on_new_popup);
 
     m_seat = wlr_seat_create(m_display, "seat0");
-    if (!m_seat)
-    {
-        wlr_log(WLR_ERROR, "Failed to create wlr_seat");
+    if (!created(m_seat, "wlr_seat"))
         return false;
-    }
 
     m_new_input_listener.connect(&m_backend->events.new_input, this,
                                  &MuWM::on_new_input_device);
