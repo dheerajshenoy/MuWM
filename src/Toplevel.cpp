@@ -604,7 +604,8 @@ Toplevel::update_shadow()
 {
 #ifdef WITH_SCENEFX
     if (!m_muwm.config.shadow.enabled
-        || m_muwm.config.shadow.floating_only && !m_floating || is_fullscreen())
+        || (m_muwm.config.shadow.floating_only && !m_floating)
+        || is_fullscreen())
     {
         if (m_shadow)
             wlr_scene_node_set_enabled(&m_shadow->node, false);
@@ -655,7 +656,7 @@ Toplevel::update_opacity()
     {
         wlr_scene_node_for_each_buffer(
             &m_surface_tree->node,
-            [](wlr_scene_buffer *buffer, int, int, void *data)
+            [](wlr_scene_buffer *buffer, int, int, void */*data*/)
         { wlr_scene_buffer_set_opacity(buffer, 1.0f); }, nullptr);
         return;
     }
@@ -741,7 +742,7 @@ Toplevel::on_title_or_appid_change(void *)
 
 void
 Toplevel::on_toplevel_request_activate(
-    wlr_foreign_toplevel_handle_v1_activated_event *event)
+    wlr_foreign_toplevel_handle_v1_activated_event */*event*/)
 {
     if (!m_workspace || !m_workspace->output())
         return;

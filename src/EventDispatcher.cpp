@@ -1,5 +1,7 @@
 #include "EventDispatcher.hpp"
 
+#include "wlroots.hpp"
+
 #include <algorithm>
 
 void
@@ -15,7 +17,10 @@ EventDispatcher::dispatch(EventType event)
 
     for (const auto &l : snapshot)
     {
-        auto result = l.fn(); // see the error-handling note below
+        if (auto result = l.fn(); !result)
+            wlr_log(WLR_ERROR, "Event callback failed: %s",
+                    result.message().c_str());
+
         if (l.once)
             fired_once.push_back(l.id);
     }

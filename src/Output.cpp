@@ -246,7 +246,7 @@ Output::arrange_layers()
 }
 
 void
-Output::on_frame(void *data)
+Output::on_frame(void */*data*/)
 {
     wlr_scene_output_commit(m_scene_output, nullptr);
 

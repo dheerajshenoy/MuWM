@@ -1181,7 +1181,7 @@ MuWM::on_start_drag(wlr_drag *drag)
 }
 
 void
-MuWM::on_drag_destroy(wlr_drag *drag)
+MuWM::on_drag_destroy(wlr_drag */*drag*/)
 {
     m_drag_destroy_listener.disconnect();
     m_cursor->process_motion(now_ms());
@@ -2034,7 +2034,7 @@ MuWM::on_new_pointer_constraint(wlr_pointer_constraint_v1 *constraint)
 
 void
 MuWM::on_active_pointer_constraint_destroy(
-    wlr_pointer_constraint_v1 *constraint)
+    wlr_pointer_constraint_v1 */*constraint*/)
 {
     m_active_pointer_constraint = nullptr;
     m_active_pointer_constraint_destroy_listener.disconnect();
@@ -2095,7 +2095,7 @@ MuWM::cycle_layout(int direction)
 }
 
 void
-MuWM::on_new_xdg_dialog(wlr_xdg_dialog_v1 *dialog)
+MuWM::on_new_xdg_dialog(wlr_xdg_dialog_v1 */*dialog*/)
 {
     // TODO: Handle xdg-dialogs (e.g., modal dialogs) if needed
 }

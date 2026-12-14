@@ -40,7 +40,7 @@ LayerSurface::on_destroy(wlr_layer_surface_v1 *)
 }
 
 void
-LayerSurface::on_commit(wlr_surface *surface)
+LayerSurface::on_commit(wlr_surface */*surface*/)
 {
     const bool now_mapped = m_layer_surface->surface->mapped;
     if (!m_layer_surface->initial_commit && !m_layer_surface->current.committed

@@ -151,7 +151,7 @@ thing at a time and measure again.
 
 ## Code quality
 
-- [ ] Build with `-Wall -Wextra`
+- [x] Build with `-Wall -Wextra`
 - [x] Parse `default_layout` and `focus_on_activation` into enums, so typos are reported
 - [x] `Lua.cpp`: share field parsing between property setters and table setters
 - [x] Add a helper for the repeated create, check and log blocks in `MuWM::init`
