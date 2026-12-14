@@ -133,12 +133,16 @@ struct Config
             int width   = 0;
             int height  = 0;
             int refresh = 0; // mHz, 0 lets the backend pick
+
+            bool operator==(const Mode &) const = default;
         };
 
         struct Position
         {
             int x = 0; // layout coordinates
             int y = 0;
+
+            bool operator==(const Position &) const = default;
         };
 
         std::optional<bool> adaptive_sync;
@@ -147,6 +151,8 @@ struct Config
         std::optional<Mode> mode;
         std::optional<Position> position;
         std::optional<bool> enabled;
+
+        bool operator==(const OutputConfig &) const = default;
     };
 
     std::unordered_map<std::string, OutputConfig> outputs;

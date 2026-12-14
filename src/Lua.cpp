@@ -675,6 +675,9 @@ MuWM::do_reload()
     m_keybindings.clear();
     m_event_dispatcher.clear();
 
+    // Copy, to tell which output entries the reload changed
+    const auto old_output_config = config.outputs;
+
     if (m_L)
     {
         lua_close(m_L);
@@ -700,10 +703,20 @@ MuWM::do_reload()
     {
         o->sync_workspaces();
 
-        // A removed entry falls back to the defaults
-        const auto it = config.outputs.find(o->output()->name);
-        o->apply_config(it != config.outputs.end() ? it->second
-                                                   : Config::OutputConfig{});
+        // Only touch an output whose entry was added, changed or removed, so
+        // state set by other clients (e.g. kanshi) survives a reload
+        const std::string &name = o->output()->name;
+        const auto old_it       = old_output_config.find(name);
+        const auto new_it       = config.outputs.find(name);
+        const bool had          = old_it != old_output_config.end();
+        const bool has          = new_it != config.outputs.end();
+
+        if (had != has || (has && old_it->second != new_it->second))
+        {
+            // A removed entry falls back to the defaults
+            o->apply_config(has ? new_it->second : Config::OutputConfig{});
+        }
+
         for (auto &[n, ws] : o->workspaces())
             ws.arrange();
     }
