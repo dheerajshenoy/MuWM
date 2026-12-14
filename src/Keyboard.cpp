@@ -2,11 +2,9 @@
 
 #include "Output.hpp"
 
-Keyboard::Keyboard(MuWM &muwm, wlr_input_device *device, bool is_virtual)
-    : m_muwm(muwm), m_keyboard(wlr_keyboard_from_input_device(device))
+xkb_keymap *
+Keyboard::compile_keymap(const Config::Keyboard &cfg)
 {
-    const auto &cfg = m_muwm.config.keyboard;
-
     xkb_context *context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
     xkb_keymap *keymap{nullptr};
 
@@ -53,12 +51,18 @@ Keyboard::Keyboard(MuWM &muwm, wlr_input_device *device, bool is_virtual)
                                            XKB_KEYMAP_COMPILE_NO_FLAGS);
     }
 
-    if (keymap)
-    {
-        wlr_keyboard_set_keymap(m_keyboard, keymap);
-        xkb_keymap_unref(keymap);
-    }
     xkb_context_unref(context);
+
+    return keymap;
+}
+
+Keyboard::Keyboard(MuWM &muwm, wlr_input_device *device, bool is_virtual)
+    : m_muwm(muwm), m_keyboard(wlr_keyboard_from_input_device(device))
+{
+    const auto &cfg = m_muwm.config.keyboard;
+
+    if (xkb_keymap *keymap = m_muwm.keymap())
+        wlr_keyboard_set_keymap(m_keyboard, keymap);
 
     wlr_keyboard_set_repeat_info(m_keyboard, cfg.repeat_rate, cfg.repeat_delay);
 

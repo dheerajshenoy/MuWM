@@ -689,6 +689,9 @@ MuWM::do_reload()
     if (m_cursor)
         m_cursor->reload_theme();
 
+    xkb_keymap_unref(m_keymap);
+    m_keymap = nullptr;
+
     for (auto &p : m_pointers)
     {
         // Nested (Wayland backend) pointers aren't libinput devices

@@ -374,6 +374,12 @@ Cursor::update_grab()
     width              = std::max({width, limits.min_width, 100});
     height             = std::max({height, limits.min_height, 100});
 
+    // Compare with the size last asked for, not the one the client is showing,
+    // which lags behind
+    const auto &asked = m_grabbed->xdg_toplevel()->scheduled;
+    if (width == asked.width && height == asked.height)
+        return;
+
     wlr_xdg_toplevel_set_size(m_grabbed->xdg_toplevel(), width, height);
 }
 

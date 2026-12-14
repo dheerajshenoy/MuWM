@@ -113,6 +113,8 @@ MuWM::~MuWM()
     m_new_virtual_pointer_listener.disconnect();
     m_new_keyboard_shortcuts_inhibit_listener.disconnect();
 
+    xkb_keymap_unref(m_keymap);
+
     // The bindings and listeners hold Lua references, which must go before
     // the state
     m_keybindings.clear();
@@ -2307,4 +2309,12 @@ MuWM::on_new_keyboard_shortcuts_inhibit(
     wlr_keyboard_shortcuts_inhibitor_v1 *inhibitor)
 {
     wlr_keyboard_shortcuts_inhibitor_v1_activate(inhibitor);
+}
+
+xkb_keymap *
+MuWM::keymap()
+{
+    if (!m_keymap)
+        m_keymap = Keyboard::compile_keymap(config.keyboard);
+    return m_keymap;
 }

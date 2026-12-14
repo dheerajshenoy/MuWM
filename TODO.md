@@ -131,6 +131,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] Reload does not reapply keyboard settings to existing keyboards
 - [ ] `set_layout` expects `master-stack` but `default_layout` expects `master_stack`
 - [ ] Cycling layouts includes `Manual`, which is not implemented
+- [ ] Maximized windows keep their old size when the usable area changes (e.g. a bar starts or closes), and maximized or fullscreen windows may after a resolution change: `Workspace::arrange` only places tiled windows
 
 ## Optimizations
 
@@ -141,12 +142,12 @@ thing at a time and measure again.
 - [x] `toplevel_for`: store the `Toplevel *` in `wlr_surface->data` instead of searching every window
 - [x] `Cursor::process_motion`: call `focus()` only when the surface under the pointer changes (also stops mouse movement taking focus back from a keyboard-focused window)
 - [x] `Cursor::process_motion`: compare windows, not surfaces, so moving between subsurfaces (or onto a popup) of the same window doesn't take focus back
+- [x] `Toplevel::update_border`: don't recount tiled windows and walk parents on every commit
+- [x] `Workspace::arrange_master_stack`: count tiled windows once, not through `hides_border()` for each window
+- [x] `Output::arrange_layers`: re-tile workspaces only if the usable area changed
+- [x] `Cursor::update_grab`: skip `set_size` when the size is unchanged
+- [x] `Keyboard`: compile the keymap once and share it between keyboards
 - [ ] `Cursor::surface_at`: keep the drag icon outside the searched tree instead of disabling it on every hit test
-- [ ] `Toplevel::update_border`: don't recount tiled windows and walk parents on every commit
-- [ ] `Workspace::arrange_master_stack`: count tiled windows once, not through `hides_border()` for each window
-- [ ] `Output::arrange_layers`: re-tile workspaces only if the usable area changed
-- [ ] `Cursor::update_grab`: skip `set_size` when the size is unchanged
-- [ ] `Keyboard`: compile the keymap once and share it between keyboards
 
 ## Code quality
 

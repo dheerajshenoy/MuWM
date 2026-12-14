@@ -13,6 +13,8 @@ public:
         return m_keyboard;
     }
 
+    static xkb_keymap *compile_keymap(const Config::Keyboard &cfg);
+
 private:
     void on_key(wlr_keyboard_key_event *event);
     void on_modifiers(void *);

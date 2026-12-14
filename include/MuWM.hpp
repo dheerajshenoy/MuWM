@@ -182,6 +182,8 @@ public:
         return m_active_pointer_constraint;
     }
 
+    xkb_keymap *keymap();
+
     bool idle_inhibitor_active(IdleInhibitor &inhibitor);
     void update_idle_inhibit();
     void update_output_configuration();
@@ -386,6 +388,9 @@ private:
     wlr_xdg_toplevel_tag_manager_v1 *m_xdg_toplevel_tag_manager{nullptr};
     wlr_virtual_keyboard_manager_v1 *m_virtual_keyboard_manager{nullptr};
     wlr_virtual_pointer_manager_v1 *m_virtual_pointer_manager{nullptr};
+
+    // The keymap used for all keyboards, or nullptr if none
+    xkb_keymap *m_keymap{nullptr};
     wlr_keyboard_shortcuts_inhibit_manager_v1
         *m_keyboard_shortcuts_inhibit_manager{nullptr};
     LayerSurface *m_exclusive_layer{nullptr};
