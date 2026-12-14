@@ -82,6 +82,7 @@ else()
         PkgConfig::LUAJIT)
 endif()
 
+target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     WLR_USE_UNSTABLE)

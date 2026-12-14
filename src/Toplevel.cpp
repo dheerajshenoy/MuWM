@@ -52,7 +52,7 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
 }
 
 void
-Toplevel::on_commit(void *data)
+Toplevel::on_commit(void * /*data */)
 {
     if (m_xdg_toplevel->base->initial_commit)
     {
@@ -79,7 +79,7 @@ Toplevel::on_commit(void *data)
 }
 
 void
-Toplevel::on_map(void *data)
+Toplevel::on_map(void * /*data */)
 {
     wlr_scene_node_set_enabled(&m_tree->node, true);
     m_muwm.update_idle_inhibit();
@@ -260,7 +260,7 @@ Toplevel::on_unmap(void *)
 }
 
 void
-Toplevel::on_destroy(void *data)
+Toplevel::on_destroy(void * /*data */)
 {
     // wlroots only destroys surface_tree; the container and the borders in
     // it are ours to destroy
