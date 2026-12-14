@@ -1986,6 +1986,7 @@ MuWM::on_output_manager_apply(wlr_output_configuration_v1 *config)
 {
     bool ok    = false;
     size_t len = 0;
+    std::vector<Output *> disabled_outputs;
 
     if (auto *test_state
         = wlr_output_configuration_v1_build_state(config, &len))
@@ -2000,13 +2001,17 @@ MuWM::on_output_manager_apply(wlr_output_configuration_v1 *config)
 
     if (ok)
     {
-        wlr_output_configuration_head_v1 *head{nullptr};
+        wlr_output_configuration_head_v1 *head = nullptr;
         wl_list_for_each(head, &config->heads, link)
         {
-            if (!head->state.enabled)
-                continue;
-
             Output *o = output_for(head->state.output);
+            if (!head->state.enabled)
+            {
+                if (o)
+                    disabled_outputs.push_back(o);
+                continue;
+            }
+
             if (!o)
                 continue;
 
@@ -2028,7 +2033,25 @@ MuWM::on_output_manager_apply(wlr_output_configuration_v1 *config)
 
     wlr_output_configuration_v1_destroy(config);
 
-    update_output_configuration(); // send the new configuration to clients
+    // Windows left on a disabled output would be out of reach. Do this after
+    // the loop above, so the target is already placed in the layout
+    bool moved = false;
+    for (auto *o : disabled_outputs)
+    {
+        Output *target = o->find_other();
+        if (!target)
+            continue;
+
+        o->evacuate(target);
+        for (auto &[n, ws] : target->workspaces())
+            ws.arrange();
+        moved = true;
+    }
+
+    if (moved)
+        refocus();
+
+    update_output_configuration();
 }
 
 void

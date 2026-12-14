@@ -266,37 +266,13 @@ Output::on_destroy(void *)
     for (auto *layer_surface : closing)
         wlr_layer_surface_v1_destroy(layer_surface);
 
-    Output *other = nullptr;
-    for (auto &o : m_muwm->outputs())
-        if (o.get() != this)
-        {
-            other = o.get();
-            break;
-        }
+    // Prefer an output that is on. If the last one is gone, a disabled one
+    // still keeps the windows until it is enabled again
+    Output *other = find_other();
+    if (!other)
+        other = find_other(false);
 
-    for (auto &[n, ws] : m_workspaces)
-    {
-        const std::vector<Toplevel *> moving = ws.toplevels();
-        for (Toplevel *t : moving)
-        {
-            ws.remove(*t);
-
-            if (other)
-            {
-                // sticky windows stay on the current workspace
-                Workspace *dest = other->get_or_create_workspace(
-                    t->is_sticky() ? other->active() : n);
-                (dest ? *dest : other->current_workspace()).add(*t);
-            }
-            else
-            {
-                // Last output: keep the window until one comes back
-                t->set_orphan_workspace(n);
-                wlr_scene_node_reparent(&t->tree()->node,
-                                        &m_muwm->scene()->tree);
-            }
-        }
-    }
+    evacuate(other);
 
     for (auto *group : {m_tiled_layer, m_floating_layer, m_fullscreen_layer})
         wlr_scene_node_destroy(&group->node);
@@ -763,4 +739,43 @@ Output::sync_workspaces()
              n <= static_cast<int>(m_muwm->config.workspace.names.size()); ++n)
             create_workspace(n);
     }
+}
+
+// Moves every window to `other`, or keeps them as orphans if there is none
+void
+Output::evacuate(Output *other)
+{
+    for (auto &[n, ws] : m_workspaces)
+    {
+        const std::vector<Toplevel *> moving = ws.toplevels();
+        for (Toplevel *t : moving)
+        {
+            ws.remove(*t);
+
+            if (other)
+            {
+                // sticky windows stay on the current workspace
+                Workspace *dest = other->get_or_create_workspace(
+                    t->is_sticky() ? other->active() : n);
+                (dest ? *dest : other->current_workspace()).add(*t);
+            }
+            else
+            {
+                // Last output: keep the window until one comes back
+                t->set_orphan_workspace(n);
+                wlr_scene_node_reparent(&t->tree()->node,
+                                        &m_muwm->scene()->tree);
+            }
+        }
+    }
+}
+
+Output *
+Output::find_other(bool enabled_only)
+{
+    for (auto &o : m_muwm->outputs())
+        if (o.get() != this && (!enabled_only || o->output()->enabled))
+            return o.get();
+
+    return nullptr;
 }

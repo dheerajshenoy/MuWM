@@ -64,6 +64,10 @@ public:
         return m_workspaces;
     }
 
+    void evacuate(Output *other);
+    // Another output, for windows to move to. Disabled ones only count when
+    // enabled_only is false
+    Output *find_other(bool enabled_only = true);
     void sync_workspaces();
     bool apply_config(const Config::OutputConfig &opconfig);
     void arrange_layers();
