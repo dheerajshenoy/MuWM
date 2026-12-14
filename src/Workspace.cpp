@@ -134,6 +134,8 @@ Workspace::arrange_master_stack()
 
     auto tiled_windows = tiled_toplevels();
     int n              = static_cast<int>(tiled_windows.size());
+    if (n == 0)
+        return;
 
     const int &master_count = m_config.layout.master_stack.master_count;
 
@@ -154,10 +156,11 @@ Workspace::arrange_master_stack()
     // stack. It comes out of the stack column's side of the split
     const int column_gap = stack_width > 0 ? inner_gap : 0;
 
+    const int bw
+        = tiled_windows.front()->hides_border() ? 0 : m_config.border.width;
     for (int i = 0; i < n; i++)
     {
-        Toplevel *t  = tiled_windows[i];
-        const int bw = t->hides_border() ? 0 : m_config.border.width;
+        Toplevel *t = tiled_windows[i];
 
         if (n == 1)
         {

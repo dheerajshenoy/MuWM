@@ -530,8 +530,8 @@ Toplevel::hides_border() const
     if (m_xdg_toplevel->scheduled.maximized)
         return true;
 
-    return m_workspace && m_workspace->tiled_windows_count() == 1
-           && !m_floating;
+    return !m_floating && m_workspace
+           && m_workspace->tiled_windows_count() == 1;
 }
 
 void
