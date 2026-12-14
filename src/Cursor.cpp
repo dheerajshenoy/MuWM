@@ -225,7 +225,22 @@ Cursor::on_button(wlr_pointer_button_event *e)
             }
             if (e->button == BTN_RIGHT)
             {
-                begin_grab(*t, Grab::Resize, WLR_EDGE_RIGHT | WLR_EDGE_BOTTOM);
+
+                uint32_t edge_flags = WLR_EDGE_NONE;
+
+                int lx = 0, ly = 0;
+                wlr_scene_node_coords(&t->tree()->node, &lx, &ly);
+                wlr_box &geometry = t->xdg_toplevel()->base->geometry;
+
+                const int center_x = lx + geometry.width / 2;
+                const int center_y = ly + geometry.height / 2;
+
+                edge_flags
+                    |= m_cursor->x < center_x ? WLR_EDGE_LEFT : WLR_EDGE_RIGHT;
+                edge_flags
+                    |= m_cursor->y < center_y ? WLR_EDGE_TOP : WLR_EDGE_BOTTOM;
+
+                begin_grab(*t, Grab::Resize, edge_flags);
                 return;
             }
         }
@@ -307,8 +322,11 @@ Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
         wlr_xdg_toplevel_set_resizing(t.xdg_toplevel(), true);
 
     wlr_seat_pointer_clear_focus(m_muwm.seat());
-    wlr_cursor_set_xcursor(m_cursor, m_xcursor_manager,
-                           mode == Grab::Move ? "grabbing" : "se-resize");
+    wlr_cursor_set_xcursor(
+        m_cursor, m_xcursor_manager,
+        mode == Grab::Move
+            ? "grabbing"
+            : wlr_xcursor_get_resize_name(static_cast<wlr_edges>(edges)));
 }
 
 void
