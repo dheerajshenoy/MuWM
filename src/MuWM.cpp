@@ -1055,15 +1055,8 @@ MuWM::focus(wlr_surface *surface)
     if (m_locked)
         return;
 
-    surface = wlr_surface_get_root_surface(surface);
-
     // Popups (of windows or layer surfaces) focus their root parent
-    while (auto *popup = wlr_xdg_popup_try_from_wlr_surface(surface))
-    {
-        if (!popup->parent)
-            break;
-        surface = wlr_surface_get_root_surface(popup->parent);
-    }
+    surface = window_surface(surface);
 
     if (Toplevel *t = toplevel_for(surface))
     {
@@ -1382,6 +1375,21 @@ MuWM::toplevel_for(wlr_surface *surface)
 {
     surface = wlr_surface_get_root_surface(surface);
     return static_cast<Toplevel *>(surface->data);
+}
+
+wlr_surface *
+MuWM::window_surface(wlr_surface *surface)
+{
+    surface = wlr_surface_get_root_surface(surface);
+
+    while (auto *popup = wlr_xdg_popup_try_from_wlr_surface(surface))
+    {
+        if (!popup->parent)
+            break;
+        surface = wlr_surface_get_root_surface(popup->parent);
+    }
+
+    return surface;
 }
 
 Output *

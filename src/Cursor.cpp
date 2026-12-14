@@ -158,8 +158,16 @@ Cursor::process_motion(uint32_t time)
     {
         m_muwm.focus_lock_surface(surface); // no-op unless locked
 
-        if (m_muwm.config.focus_follows_mouse)
+        // If the pointer moves to a different window, and focus-follows-mouse
+        // is enabled, move keyboard focus to that window. If the pointer moves
+        // within the same window, don't change keyboard focus.
+        wlr_surface *previous = m_muwm.seat()->pointer_state.focused_surface;
+        if (m_muwm.config.focus_follows_mouse
+            && (!previous
+                || MuWM::window_surface(surface)
+                       != MuWM::window_surface(previous)))
             m_muwm.focus(surface);
+
         wlr_seat_pointer_notify_enter(m_muwm.seat(), surface, sx, sy);
         wlr_seat_pointer_notify_motion(m_muwm.seat(), time, sx, sy);
 

@@ -189,6 +189,8 @@ public:
 
     Output *output_for(wlr_output *output);
     Toplevel *toplevel_for(wlr_surface *surface);
+    // The window or layer surface that a subsurface or popup belongs to
+    static wlr_surface *window_surface(wlr_surface *surface);
     LayerSurface *layer_surface_for(wlr_surface *surface);
     void collect_family(Toplevel &toplevel, std::vector<Toplevel *> &family);
     void set_exclusive_layer(LayerSurface *ls);

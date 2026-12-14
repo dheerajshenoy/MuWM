@@ -139,7 +139,8 @@ client). These come from reading the code and have not been measured. Change one
 thing at a time and measure again.
 
 - [x] `toplevel_for`: store the `Toplevel *` in `wlr_surface->data` instead of searching every window
-- [ ] `Cursor::process_motion`: call `focus()` only when the surface under the pointer changes (also stops mouse movement taking focus back from a keyboard-focused window)
+- [x] `Cursor::process_motion`: call `focus()` only when the surface under the pointer changes (also stops mouse movement taking focus back from a keyboard-focused window)
+- [x] `Cursor::process_motion`: compare windows, not surfaces, so moving between subsurfaces (or onto a popup) of the same window doesn't take focus back
 - [ ] `Cursor::surface_at`: keep the drag icon outside the searched tree instead of disabling it on every hit test
 - [ ] `Toplevel::update_border`: don't recount tiled windows and walk parents on every commit
 - [ ] `Workspace::arrange_master_stack`: count tiled windows once, not through `hides_border()` for each window
