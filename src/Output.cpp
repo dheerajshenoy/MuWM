@@ -236,7 +236,11 @@ Output::arrange_layers()
     else if (cur && &cur->output() == this)
         m_muwm->set_exclusive_layer(nullptr);
 
+    if (wlr_box_equal(&m_usable_area, &usable))
+        return;
+
     m_usable_area = usable;
+
     for (auto &[n, ws] : m_workspaces)
         ws.arrange();
 }
