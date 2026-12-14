@@ -234,6 +234,13 @@ public:
 
     uint32_t now_ms() const;
 
+    // True once the destructor has started; outputs are torn down with the
+    // cursor already gone, so they must not refocus
+    bool shutting_down() const
+    {
+        return m_shutting_down;
+    }
+
 private:
     void init_lua();
     void load_init_lua();
@@ -400,6 +407,7 @@ private:
 
     lua_State *m_L{nullptr};
     bool m_reload_pending{false};
+    bool m_shutting_down{false};
 
     EventDispatcher m_event_dispatcher;
 };

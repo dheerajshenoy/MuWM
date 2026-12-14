@@ -323,7 +323,7 @@ Output::on_destroy(void *)
     MuWM *m = m_muwm;
     m->remove_output(this);
 
-    if (other)
+    if (other && !m->shutting_down())
         m->refocus();
 }
 

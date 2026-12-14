@@ -77,6 +77,7 @@ MuWM::MuWM()
 
 MuWM::~MuWM()
 {
+    m_shutting_down = true;
     m_event_dispatcher.dispatch(EventType::Shutdown);
     m_new_output_listener.disconnect();
     m_new_xdg_toplevel_listener.disconnect();
