@@ -571,6 +571,9 @@ MuWM::remove_idle_inhibitor(IdleInhibitor *inhibitor)
 void
 MuWM::remove_output(Output *output)
 {
+    if (m_current_output == output)
+        m_current_output = nullptr;
+
     std::erase_if(m_outputs,
                   [output](const auto &o) { return o.get() == output; });
 
@@ -796,6 +799,8 @@ MuWM::focus(Output *output)
     if (m_locked || m_exclusive_layer || !output || !output->output()->enabled)
         return;
 
+    m_current_output = output;
+
     Toplevel *t = output->current_workspace().focused();
     if (t)
         focus(t);
@@ -833,7 +838,8 @@ MuWM::focus(Toplevel *t)
                != m_exclusive_layer->layer_surface()->surface)
         return;
 
-    auto o = t->workspace()->output();
+    auto o           = t->workspace()->output();
+    m_current_output = o;
 
     if (int n = o->number_of(*t->workspace()); n > 0)
     {
@@ -962,6 +968,15 @@ MuWM::clear_focus()
 
 Output *
 MuWM::current_output()
+{
+    if (m_current_output && m_current_output->output()->enabled)
+        return m_current_output;
+
+    return output_under_cursor();
+}
+
+Output *
+MuWM::output_under_cursor()
 {
     wlr_output *under = wlr_output_layout_output_at(
         m_output_layout, m_cursor->cursor()->x, m_cursor->cursor()->y);
@@ -1419,8 +1434,7 @@ MuWM::on_lock_new_surface(wlr_session_lock_surface_v1 *ls)
     wlr_scene_node_set_position(&tree->node, box.x, box.y);
 
     // Give it the keyboard once it maps (not through focus(), which is
-    // disabled while locked). Prefer the surface on the output under the
-    // cursor.
+    // disabled while locked). Prefer the surface on the current output.
     auto *hook = new LockSurfaceHook;
     hook->map.connect(&ls->surface->events.map, hook,
                       [this, ls, o](LockSurfaceHook *, void *)

@@ -25,8 +25,7 @@ struct Config
     bool focus_follows_mouse   = true;
     bool client_side_decorations = false;
     bool follow_moved_window          = true;
-    // Warp the pointer to the output that gains focus. If disabled,
-    // current_output() (pointer-based) can stay on the previous output
+    // Warp the pointer to the output that gains focus
     bool cursor_warp_on_output_switch = true;
 
     struct Layout

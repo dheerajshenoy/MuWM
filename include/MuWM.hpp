@@ -106,7 +106,13 @@ public:
     void remove_pointer(Pointer *pointer);
     void remove_popup(Popup *popup);
     void remove_layer_surface(LayerSurface *layer_surface);
+    // The output being worked on: set by focusing and by using the pointer
     Output *current_output();
+    Output *output_under_cursor();
+    void set_current_output(Output *output)
+    {
+        m_current_output = output;
+    }
 
     Config config;
 
@@ -396,6 +402,8 @@ private:
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};
+    // Not owned; remove_output() clears it
+    Output *m_current_output{nullptr};
     std::string m_socket_name;
     std::vector<std::unique_ptr<Output>> m_outputs;
     std::vector<std::unique_ptr<Toplevel>> m_toplevels;

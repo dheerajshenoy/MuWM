@@ -101,6 +101,7 @@ Cursor::on_motion(wlr_pointer_motion_event *e)
     }
 
     wlr_cursor_move(m_cursor, &e->pointer->base, dx, dy);
+    m_muwm.set_current_output(m_muwm.output_under_cursor());
     process_motion(e->time_msec);
 }
 
@@ -113,6 +114,7 @@ Cursor::on_motion_absolute(wlr_pointer_motion_absolute_event *e)
 
     // The nested backend uses this one
     wlr_cursor_warp_absolute(m_cursor, &e->pointer->base, e->x, e->y);
+    m_muwm.set_current_output(m_muwm.output_under_cursor());
 
     process_motion(e->time_msec);
     wlr_idle_notifier_v1_notify_activity(m_muwm.idle_notifier(), m_muwm.seat());
@@ -207,6 +209,8 @@ Cursor::on_button(wlr_pointer_button_event *e)
 
     if (m_grab != Grab::None)
         return;
+
+    m_muwm.set_current_output(m_muwm.output_under_cursor());
 
     double sx, sy;
     wlr_surface *surface = surface_at(&sx, &sy);
@@ -343,7 +347,7 @@ Cursor::end_grab()
         int lx = 0, ly = 0;
         wlr_scene_node_coords(&t.tree()->node, &lx, &ly);
 
-        Output *dest = m_muwm.current_output();
+        Output *dest = m_muwm.output_under_cursor();
         if (dest && t.workspace()->output() != dest)
             dest->move_to_workspace(t, dest->active());
         else if (m_grab == Grab::Move)
