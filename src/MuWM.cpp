@@ -958,6 +958,10 @@ MuWM::focus(Output *output)
 
     if (auto *t = output->current_workspace().focused())
         focus(t);
+
+    wlr_box box;
+    wlr_output_layout_get_box(m_output_layout, output->output(), &box);
+    wlr_cursor_warp(m_cursor->cursor(), nullptr, box.x + box.width / 2.0f, box.y + box.height / 2.0f);
 }
 
 void
@@ -991,22 +995,19 @@ MuWM::focus(const char *direction)
     if (!o)
         return;
 
-    Workspace &ws = o->current_workspace();
-
-    if (ws.toplevels().empty())
-        return;
+    Workspace &ws     = o->current_workspace();
+    wlr_direction dir = direction_from_string(direction);
 
     Toplevel *focused = ws.focused();
 
-    if (!focused)
+    if (!focused && !ws.toplevels().empty())
         focused = ws.toplevels().front();
 
-    Toplevel *next = nullptr;
-
-    wlr_direction dir = direction_from_string(direction);
-    next              = ws.find_adjacent(*focused, dir);
+    Toplevel *next = focused ? ws.find_adjacent(*focused, dir) : nullptr;
     if (next)
         focus(next);
+    else if (Output *out = o->find_adjacent(dir))
+        focus(out);
 }
 
 void
