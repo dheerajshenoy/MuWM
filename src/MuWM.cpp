@@ -801,9 +801,12 @@ MuWM::focus(Output *output)
 
     m_current_output = output;
 
+    // An output without windows takes the keyboard away from the previous one
     Toplevel *t = output->current_workspace().focused();
     if (t)
         focus(t);
+    else
+        clear_focus();
 
     if (!config.cursor_warp_on_output_switch)
         return;
@@ -1695,9 +1698,13 @@ MuWM::focus_next_output()
     if (it == m_outputs.end())
         return;
 
-    ++it;
-    if (it == m_outputs.end())
-        it = m_outputs.begin();
+    // Skip disabled outputs, stopping if we get back to where we started
+    do
+    {
+        ++it;
+        if (it == m_outputs.end())
+            it = m_outputs.begin();
+    } while (it->get() != o && !(*it)->output()->enabled);
 
     focus(it->get());
 }
@@ -1716,13 +1723,15 @@ MuWM::focus_prev_output()
     if (it == m_outputs.end())
         return;
 
-    if (it == m_outputs.begin())
-        it = m_outputs.end();
+    // Skip disabled outputs, stopping if we get back to where we started
+    do
+    {
+        if (it == m_outputs.begin())
+            it = m_outputs.end();
+        --it;
+    } while (it->get() != o && !(*it)->output()->enabled);
 
-    --it;
-
-    if (it != m_outputs.end())
-        focus(it->get());
+    focus(it->get());
 }
 
 void
