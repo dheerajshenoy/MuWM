@@ -93,6 +93,30 @@ set_master_count(Config::Layout::MasterStack &ms, int count)
     ms.master_count = count;
 }
 
+// Stores table[key] in dst if it holds a T. A missing key, or a value of
+// another type, leaves dst unchanged
+template <typename T>
+static void
+read_field(const luabridge::LuaRef &table, const char *key, T &dst)
+{
+    const luabridge::LuaRef v = table[key];
+    if (v.isInstance<T>())
+        dst = v.cast<T>().value();
+}
+
+static void
+read_master_stack(const luabridge::LuaRef &t, Config::Layout::MasterStack &ms)
+{
+    if (!t.isTable())
+        return;
+
+    read_field(t, "master_ratio", ms.master_ratio);
+
+    const luabridge::LuaRef count = t["master_count"];
+    if (count.isInstance<int>())
+        set_master_count(ms, count.cast<int>().value());
+}
+
 // Reads one entry of muwm.opt.outputs. Invalid fields are logged and left
 // unset, so the rest of the entry still applies.
 static Config::OutputConfig
@@ -151,11 +175,9 @@ parse_output(const std::string &name, const luabridge::LuaRef &t)
         wlr_log(WLR_ERROR, "outputs[%s] needs both x and y to be positioned",
                 n);
 
-    if (t["enabled"].isBool())
-        out.enabled = t["enabled"].cast<bool>().value();
+    read_field(t, "enabled", out.enabled);
 
-    if (t["adaptive_sync"].isBool())
-        out.adaptive_sync = t["adaptive_sync"].cast<bool>().value();
+    read_field(t, "adaptive_sync", out.adaptive_sync);
 
     return out;
 }
@@ -297,9 +319,7 @@ MuWM::init_lua()
                 .addProperty("master_stack",
                         +[](const Config::Layout* l) { return const_cast<Config::Layout::MasterStack*>(&l->master_stack); },
                         +[](Config::Layout* l, luabridge::LuaRef t) {
-                        if (!t.isTable()) return;
-                        if (t["master_ratio"].isNumber()) l->master_stack.master_ratio = t["master_ratio"].cast<float>().value();
-                        if (t["master_count"].isNumber()) set_master_count(l->master_stack, t["master_count"].cast<int>().value());
+                        read_master_stack(t, l->master_stack);
                         })
                 .addProperty("monocle",
                         +[](const Config::Layout* l) { return const_cast<Config::Layout::Monocle*>(&l->monocle); })
@@ -364,8 +384,8 @@ MuWM::init_lua()
                         +[](const Config* c) { return const_cast<Config::Border*>(&c->border); },
                         +[](Config* c, luabridge::LuaRef t) {
                         if (!t.isTable()) return;
-                        if (t["smart"].isBool())   c->border.smart = t["smart"].cast<bool>().value();
-                        if (t["width"].isNumber()) c->border.width = t["width"].cast<int>().value();
+                        read_field(t, "smart", c->border.smart);
+                        read_field(t, "width", c->border.width);
                         set_color(c->border.focused_color,   t["focused_color"]);
                         set_color(c->border.unfocused_color, t["unfocused_color"]);
                         set_color(c->border.sticky_focused_color, t["sticky_focused_color"]);
@@ -376,28 +396,28 @@ MuWM::init_lua()
                         +[](const Config* c) { return const_cast<Config::Gaps*>(&c->gaps); },
                         +[](Config* c, luabridge::LuaRef t) {
                         if (!t.isTable()) return;
-                        if (t["smart"].isBool())   c->gaps.smart = t["smart"].cast<bool>().value();
-                        if (t["inner"].isNumber()) c->gaps.inner = t["inner"].cast<int>().value();
-                        if (t["outer"].isNumber()) c->gaps.outer = t["outer"].cast<int>().value();
+                        read_field(t, "smart", c->gaps.smart);
+                        read_field(t, "inner", c->gaps.inner);
+                        read_field(t, "outer", c->gaps.outer);
                         })
 
                 .addProperty("blur",
                         +[](const Config* c) { return const_cast<Config::Blur*>(&c->blur); },
                         +[](Config* c, luabridge::LuaRef t) {
                         if (!t.isTable()) return;
-                        if (t["enabled"].isBool())   c->blur.enabled = t["enabled"].cast<bool>().value();
-                        if (t["radius"].isNumber())  c->blur.radius  = t["radius"].cast<int>().value();
+                        read_field(t, "enabled", c->blur.enabled);
+                        read_field(t, "radius", c->blur.radius);
                         })
 
                 .addProperty("shadow",
                         +[](const Config* c) { return const_cast<Config::Shadow*>(&c->shadow); },
                         +[](Config* c, luabridge::LuaRef t) {
                         if (!t.isTable()) return;
-                        if (t["enabled"].isBool())   c->shadow.enabled = t["enabled"].cast<bool>().value();
-                        if (t["blur_radius"].isNumber()) c->shadow.blur_radius = t["blur_radius"].cast<int>().value();
-                        if (t["offset_x"].isNumber()) c->shadow.offset_x = t["offset_x"].cast<int>().value();
-                        if (t["offset_y"].isNumber()) c->shadow.offset_y = t["offset_y"].cast<int>().value();
-                        if (t["floating_only"].isBool()) c->shadow.floating_only = t["floating_only"].cast<bool>().value();
+                        read_field(t, "enabled", c->shadow.enabled);
+                        read_field(t, "blur_radius", c->shadow.blur_radius);
+                        read_field(t, "offset_x", c->shadow.offset_x);
+                        read_field(t, "offset_y", c->shadow.offset_y);
+                        read_field(t, "floating_only", c->shadow.floating_only);
                         set_color(c->shadow.color, t["color"]);
                         })
 
@@ -405,28 +425,23 @@ MuWM::init_lua()
                         +[](const Config* c) { return const_cast<Config::Opacity*>(&c->opacity); },
                         +[](Config* c, luabridge::LuaRef t) {
                         if (!t.isTable()) return;
-                        if (t["enabled"].isBool())   c->opacity.enabled = t["enabled"].cast<bool>().value();
-                        if (t["focused"].isNumber()) c->opacity.focused = t["focused"].cast<float>().value();
-                        if (t["unfocused"].isNumber()) c->opacity.unfocused = t["unfocused"].cast<float>().value();
+                        read_field(t, "enabled", c->opacity.enabled);
+                        read_field(t, "focused", c->opacity.focused);
+                        read_field(t, "unfocused", c->opacity.unfocused);
                         })
 
                 .addProperty("layout",
                         +[](const Config* c) { return const_cast<Config::Layout*>(&c->layout); },
                         +[](Config* c, luabridge::LuaRef t) {
                         if (!t.isTable()) return;
-                        if (t["master_stack"].isTable())
-                        {
-                            const luabridge::LuaRef ms = t["master_stack"];
-                            if (ms["master_ratio"].isNumber()) c->layout.master_stack.master_ratio = ms["master_ratio"].cast<float>().value();
-                            if (ms["master_count"].isNumber()) set_master_count(c->layout.master_stack, ms["master_count"].cast<int>().value());
-                        }
+                        read_master_stack(t["master_stack"], c->layout.master_stack);
                         })
 
                 .addProperty("workspace",
                         +[](const Config* c) { return const_cast<Config::Workspace*>(&c->workspace); },
                         +[](Config* c, luabridge::LuaRef t) {
                         if (!t.isTable()) return;
-                        if (t["on_demand"].isBool()) c->workspace.on_demand = t["on_demand"].cast<bool>().value();
+                        read_field(t, "on_demand", c->workspace.on_demand);
                         if (t["names"].isTable())
                         {
                             // A Lua list: read it by position, up to the first gap
@@ -457,33 +472,33 @@ MuWM::init_lua()
                         +[](const Config* c) { return const_cast<Config::Cursor*>(&c->cursor); },
                         +[](Config* c, luabridge::LuaRef t) {
                         if (!t.isTable()) return;
-                        if (t["theme"].isString()) c->cursor.theme = t["theme"].cast<std::string>().value();
-                        if (t["size"].isNumber())   c->cursor.size  = t["size"].cast<int>().value();
+                        read_field(t, "theme", c->cursor.theme);
+                        read_field(t, "size", c->cursor.size);
                         })
 
                 .addProperty("keyboard",
                         +[](const Config* c) { return const_cast<Config::Keyboard*>(&c->keyboard); },
                         +[](Config* c, luabridge::LuaRef t) {
                         if (!t.isTable()) return;
-                        if (t["repeat_rate"].isNumber())  c->keyboard.repeat_rate  = t["repeat_rate"].cast<int>().value();
-                        if (t["repeat_delay"].isNumber()) c->keyboard.repeat_delay = t["repeat_delay"].cast<int>().value();
-                        if (t["model"].isString())        c->keyboard.model        = t["model"].cast<std::string>().value();
-                        if (t["layout"].isString())       c->keyboard.layout       = t["layout"].cast<std::string>().value();
-                        if (t["variant"].isString())      c->keyboard.variant      = t["variant"].cast<std::string>().value();
-                        if (t["options"].isString())      c->keyboard.options      = t["options"].cast<std::string>().value();
-                        if (t["options_file"].isString()) c->keyboard.options_file = t["options_file"].cast<std::string>().value();
+                        read_field(t, "repeat_rate", c->keyboard.repeat_rate);
+                        read_field(t, "repeat_delay", c->keyboard.repeat_delay);
+                        read_field(t, "model", c->keyboard.model);
+                        read_field(t, "layout", c->keyboard.layout);
+                        read_field(t, "variant", c->keyboard.variant);
+                        read_field(t, "options", c->keyboard.options);
+                        read_field(t, "options_file", c->keyboard.options_file);
                         })
 
                 .addProperty("mouse",
                         +[](const Config* c) { return const_cast<Config::Mouse*>(&c->mouse); },
                         +[](Config* c, luabridge::LuaRef t) {
                         if (!t.isTable()) return;
-                        if (t["accel_profile"].isString()) c->mouse.accel_profile  = t["accel_profile"].cast<std::string>().value();
-                        if (t["left_handed"].isBool())     c->mouse.left_handed    = t["left_handed"].cast<bool>().value();
-                        if (t["natural_scroll"].isBool())  c->mouse.natural_scroll = t["natural_scroll"].cast<bool>().value();
-                        if (t["scroll_factor"].isNumber()) c->mouse.scroll_factor  = t["scroll_factor"].cast<float>().value();
-                        if (t["sensitivity"].isNumber())   c->mouse.sensitivity    = t["sensitivity"].cast<float>().value();
-                        if (t["rotation"].isNumber())      c->mouse.rotation       = normalize_rotation(t["rotation"].cast<int>().value());
+                        read_field(t, "accel_profile", c->mouse.accel_profile);
+                        read_field(t, "left_handed", c->mouse.left_handed);
+                        read_field(t, "natural_scroll", c->mouse.natural_scroll);
+                        read_field(t, "scroll_factor", c->mouse.scroll_factor);
+                        read_field(t, "sensitivity", c->mouse.sensitivity);
+                        if (t["rotation"].isInstance<int>()) c->mouse.rotation = normalize_rotation(t["rotation"].cast<int>().value());
                         })
 
                 // Assigning replaces every entry. Reading returns a copy, so
@@ -514,17 +529,17 @@ MuWM::init_lua()
                         +[](const Config* c) { return const_cast<Config::Touchpad*>(&c->touchpad); },
                         +[](Config* c, luabridge::LuaRef t) {
                         if (!t.isTable()) return;
-                        if (t["tap_to_click"].isBool())    c->touchpad.tap_to_click   = t["tap_to_click"].cast<bool>().value();
-                        if (t["drag"].isBool())            c->touchpad.drag           = t["drag"].cast<bool>().value();
-                        if (t["drag_lock"].isBool())       c->touchpad.drag_lock      = t["drag_lock"].cast<bool>().value();
-                        if (t["natural_scroll"].isBool())  c->touchpad.natural_scroll = t["natural_scroll"].cast<bool>().value();
-                        if (t["scroll_factor"].isNumber()) c->touchpad.scroll_factor  = t["scroll_factor"].cast<float>().value();
-                        if (t["sensitivity"].isNumber())   c->touchpad.sensitivity    = t["sensitivity"].cast<float>().value();
-                        if (t["tap_button_map"].isString()) c->touchpad.tap_button_map = t["tap_button_map"].cast<std::string>().value();
-                        if (t["drag_3fg"].isNumber())      c->touchpad.drag_3fg       = t["drag_3fg"].cast<int>().value();
-                        if (t["disable_while_typing"].isBool()) c->touchpad.disable_while_typing = t["disable_while_typing"].cast<bool>().value();
-                        if (t["middle_emulation"].isBool()) c->touchpad.middle_emulation = t["middle_emulation"].cast<bool>().value();
-                        if (t["accel_profile"].isString()) c->touchpad.accel_profile = t["accel_profile"].cast<std::string>().value();
+                        read_field(t, "tap_to_click", c->touchpad.tap_to_click);
+                        read_field(t, "drag", c->touchpad.drag);
+                        read_field(t, "drag_lock", c->touchpad.drag_lock);
+                        read_field(t, "natural_scroll", c->touchpad.natural_scroll);
+                        read_field(t, "scroll_factor", c->touchpad.scroll_factor);
+                        read_field(t, "sensitivity", c->touchpad.sensitivity);
+                        read_field(t, "tap_button_map", c->touchpad.tap_button_map);
+                        read_field(t, "drag_3fg", c->touchpad.drag_3fg);
+                        read_field(t, "disable_while_typing", c->touchpad.disable_while_typing);
+                        read_field(t, "middle_emulation", c->touchpad.middle_emulation);
+                        read_field(t, "accel_profile", c->touchpad.accel_profile);
                         })
             .endClass()
 
