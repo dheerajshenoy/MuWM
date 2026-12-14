@@ -102,7 +102,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] Test on two outputs: moving an output in the layout, unplugging one (group trees, `on_destroy`), and quitting a nested session with layer-shell clients running
 - [ ] Test reload with a shorter and a longer `workspace.names`, and with `on_demand` switched both ways
 - [ ] Reload does not reset `config` before re-running `init.lua`, so removing an option keeps its old value (unverified, affects every option)
-- [ ] `stub.lua`: document that `muwm.opt.workspace.names` can be read back (read-only)
+- [x] `stub.lua`: document that `muwm.opt.workspace.names` can be read back (read-only)
 - [ ] Rename `Config::Workspace`: it shares a name with the global `Workspace`
 - [ ] `Workspace::arrange` has `default: return;`, which hides a missing `case` when a layout is added
 - [ ] `linux-drm-syncobj` (explicit sync, needed on NVIDIA)
@@ -127,9 +127,9 @@ finishing sections 1-4 should cover most of them.
 - [x] Menu appears below border tree
 - [x] Mouse correct edge resize
 - [x] A window that asks to start maximized or fullscreen is reset by the loop at the end of `Toplevel::on_map`, which includes the new window
-- [ ] Moving a window to another output leaves an empty on-demand workspace behind: `destroy_if_empty` searches the destination output in `Output::move_to_workspace`
-- [ ] Reload does not reapply keyboard settings to existing keyboards
-- [ ] `set_layout` expects `master-stack` but `default_layout` expects `master_stack`
+- [x] Moving a window to another output leaves an empty on-demand workspace behind: `destroy_if_empty` searches the destination output in `Output::move_to_workspace`
+- [x] Reload does not reapply keyboard settings to existing keyboards
+- [x] `set_layout` expects `master-stack` but `default_layout` expects `master_stack`
 - [ ] Cycling layouts includes `Manual`, which is not implemented
 - [ ] Maximized windows keep their old size when the usable area changes (e.g. a bar starts or closes), and maximized or fullscreen windows may after a resolution change: `Workspace::arrange` only places tiled windows
 

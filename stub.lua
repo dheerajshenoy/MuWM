@@ -122,7 +122,8 @@ muwm.keymap.set = function(key, action) end
 ---@field keyboard KeyboardOptions? The keyboard options for the compositor
 ---@field mouse MouseOptions? The mouse options for the compositor
 ---@field touchpad TouchpadOptions? The touchpad options for the compositor
----@field layout string? The default layout for the compositor
+---@field default_layout string? The default layout for the compositor
+---@field layout LayoutOptions? Per-layout options
 ---@field focus_follows_mouse boolean? Whether the focused window follows the mouse pointer
 ---@field client_side_decorations boolean? Whether to use client-side decorations for windows that support it
 ---@field outputs table<string, OutputOptions>? Per-output options, keyed by output name (e.g. "eDP-1", "HDMI-A-1")
@@ -193,9 +194,9 @@ muwm.opt.mouse = {}
 ---@field middle_emulation boolean? Enable middle button emulation
 muwm.opt.touchpad = {}
 
----The default layout for the compositor
+---The default layout for the compositor: "master_stack", "monocle" or "floating"
 ---@type string
-muwm.opt.layout = "master_stack"
+muwm.opt.default_layout = "master_stack"
 
 ---Whether the focused window follows the mouse pointer
 ---@type boolean
@@ -224,7 +225,9 @@ muwm.opt.outputs = {}
 ---Workspace options
 ---@class WorkspaceOptions
 ---@field on_demand boolean? Whether to create workspaces on demand (default false)
----@field names string[]? A list of workspace names, e.g. { "1", "2", "3", "4" }
+---@field names string[]? A list of workspace names, e.g. { "1", "2", "3", "4" }.
+---Reading it returns a copy, and assigning it directly is an error: to change
+---it, assign the table, muwm.opt.workspace = { names = { ... } }.
 muwm.opt.workspace = {}
 
 ---Layout options
