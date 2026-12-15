@@ -135,6 +135,12 @@ struct Config
         int outer  = 10;
     } gaps;
 
+    struct IPC
+    {
+        bool enabled = true;
+        std::string socket_path{""};
+    } ipc;
+
     struct OutputConfig
     {
         struct Mode

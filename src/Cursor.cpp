@@ -516,3 +516,14 @@ Cursor::on_hold_end(wlr_pointer_hold_end_event *e)
         m_muwm.pointer_gestures(), m_muwm.seat(), e->time_msec, e->cancelled);
     wlr_idle_notifier_v1_notify_activity(m_muwm.idle_notifier(), m_muwm.seat());
 }
+
+nlohmann::json
+Cursor::to_json() const
+{
+    nlohmann::json j;
+    j["x"]     = m_cursor->x;
+    j["y"]     = m_cursor->y;
+    j["theme"] = m_muwm.config.cursor.theme;
+    j["size"]  = m_muwm.config.cursor.size;
+    return j;
+}

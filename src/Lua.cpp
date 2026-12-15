@@ -347,6 +347,11 @@ MuWM::init_lua()
                 .addPropertyReadWrite("outer", &Config::Gaps::outer)
             .endClass()
 
+            .beginClass<Config::IPC>("IPCOptions")
+                .addPropertyReadWrite("enabled", &Config::IPC::enabled)
+                .addPropertyReadWrite("socket_path", &Config::IPC::socket_path)
+            .endClass()
+
             .beginClass<Config::Blur>("BlurOptions")
                 .addPropertyReadWrite("enabled", &Config::Blur::enabled)
                 .addPropertyReadWrite("radius", &Config::Blur::radius)
@@ -458,6 +463,14 @@ MuWM::init_lua()
                         set_color(c->border.unfocused_color, t["unfocused_color"]);
                         set_color(c->border.sticky_focused_color, t["sticky_focused_color"]);
                         set_color(c->border.sticky_unfocused_color, t["sticky_unfocused_color"]);
+                        })
+
+                .addProperty("ipc",
+                        +[](const Config* c) { return const_cast<Config::IPC*>(&c->ipc); },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        read_field(t, "enabled", c->ipc.enabled);
+                        read_field(t, "socket_path", c->ipc.socket_path);
                         })
 
                 .addProperty("gaps",
@@ -747,11 +760,11 @@ MuWM::reload()
 
     m_reload_pending = true;
     wl_event_loop_add_idle(m_event_loop, [](void *data)
-    { static_cast<MuWM *>(data)->do_reload(); }, this);
+    { static_cast<MuWM *>(data)->__do_reload(); }, this);
 }
 
 void
-MuWM::do_reload()
+MuWM::__do_reload()
 {
     m_reload_pending = false;
 

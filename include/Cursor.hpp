@@ -27,6 +27,8 @@ public:
         return m_grabbed;
     }
 
+    nlohmann::json to_json() const;
+
     // Rebuild the xcursor theme from the config (theme and size changed)
     void reload_theme();
 

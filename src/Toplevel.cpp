@@ -533,7 +533,7 @@ Toplevel::on_request_minimize(void *)
 
 // nullptr if this isn't a child window
 Toplevel *
-Toplevel::parent()
+Toplevel::parent() const
 {
     wlr_xdg_toplevel *p = m_xdg_toplevel->parent;
     return p ? m_muwm.toplevel_for(p->base->surface) : nullptr;
@@ -724,9 +724,9 @@ Toplevel::update_blur()
 }
 
 bool
-Toplevel::is_sticky()
+Toplevel::is_sticky() const
 {
-    for (Toplevel *t = this; t; t = t->parent())
+    for (const Toplevel *t = this; t; t = t->parent())
         if (t->m_sticky)
             return true;
     return false;
@@ -887,4 +887,27 @@ void
 Toplevel::set_description(const std::string &description)
 {
     m_description = description;
+}
+
+nlohmann::json
+Toplevel::to_json() const
+{
+    nlohmann::json j;
+    j["title"]           = m_xdg_toplevel->title ? m_xdg_toplevel->title : "";
+    j["app_id"]          = m_xdg_toplevel->app_id ? m_xdg_toplevel->app_id : "";
+    j["floating"]        = m_floating;
+    j["sticky"]          = is_sticky();
+    j["urgent"]          = m_urgent;
+    j["fake_fullscreen"] = m_fake_fullscreen;
+    j["maximized"]       = m_xdg_toplevel->scheduled.maximized;
+    j["fullscreen"]      = m_xdg_toplevel->scheduled.fullscreen;
+    j["tag"]             = m_tag;
+    j["description"]     = m_description;
+
+    if (m_workspace)
+        j["workspace"] = m_workspace->name();
+    else
+        j["workspace"] = nullptr;
+
+    return j;
 }

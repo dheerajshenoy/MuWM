@@ -38,6 +38,7 @@ add_executable(${PROJECT_NAME}
     src/Lua.cpp
     src/EventDispatcher.cpp
     src/IdleInhibitor.cpp
+    src/util.cpp
 )
 
 pkg_get_variable(WP_DIR wayland-protocols pkgdatadir)

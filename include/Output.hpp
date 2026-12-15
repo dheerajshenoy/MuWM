@@ -2,6 +2,7 @@
 
 #include "Listener.hpp"
 #include "Workspace.hpp"
+#include "nlohmann/json.hpp"
 
 #include <memory>
 #include <unordered_map>
@@ -27,6 +28,8 @@ public:
     {
         return m_muwm;
     }
+
+    nlohmann::json to_json() const;
 
     wlr_output *output() const
     {

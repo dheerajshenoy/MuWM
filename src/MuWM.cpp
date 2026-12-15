@@ -11,6 +11,7 @@
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
 #include "lua.hpp"
+#include "nlohmann/json.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -18,6 +19,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <optional>
+#include <sys/socket.h>
+#include <sys/un.h>
 
 extern "C"
 {
@@ -26,6 +29,46 @@ extern "C"
 
 namespace
 {
+
+int
+on_ipc_connection(int /*fd*/, unsigned int /*mask*/, void *data)
+{
+    auto *self = static_cast<MuWM *>(data);
+    int client_fd
+        = accept(self->ipc_server_fd(), nullptr, nullptr); // TODO: check errors
+    if (client_fd < 0)
+    {
+        wlr_log(WLR_ERROR, "Failed to accept IPC connection: %s",
+                strerror(errno));
+        return 1;
+    }
+
+    char buf[1024];
+    ssize_t n = read(client_fd, buf, sizeof(buf));
+    if (n > 0)
+    {
+        auto reply      = self->ipc_handle_message(std::string(buf, n));
+        std::string out = reply.dump(-1, ' ', false,
+                                     nlohmann::json::error_handler_t::replace);
+        out += "\n";
+        send(client_fd, out.c_str(), out.size(), MSG_NOSIGNAL);
+    }
+    else if (n < 0)
+    {
+        wlr_log(WLR_ERROR, "Failed to read IPC message: %s", strerror(errno));
+        close(client_fd);
+        return 1;
+    }
+    else
+    {
+        close(client_fd);
+        return 1;
+    }
+
+    close(client_fd);
+
+    return 0;
+}
 
 wlr_direction
 direction_from_string(const char *direction)
@@ -139,6 +182,17 @@ MuWM::~MuWM()
         wlr_allocator_destroy(m_allocator);
     if (m_renderer)
         wlr_renderer_destroy(m_renderer);
+
+    unlink(m_socket_path.c_str());
+
+    if (m_ipc_source)
+        wl_event_source_remove(m_ipc_source);
+
+    if (m_ipc_server_fd >= 0)
+    {
+        close(m_ipc_server_fd);
+        m_ipc_server_fd = -1;
+    }
 
     if (m_sigint)
         wl_event_source_remove(m_sigint);
@@ -452,14 +506,26 @@ MuWM::init()
     }
 
     m_socket_name = socket;
-    m_socket_path
-        = std::string(getenv("XDG_RUNTIME_DIR")) + "/muwm-" + socket + ".sock";
+
+    if (config.ipc.socket_path.empty())
+        m_socket_path = std::string(getenv("XDG_RUNTIME_DIR")) + "/muwm-"
+                        + socket + ".sock";
+    else
+        m_socket_path = config.ipc.socket_path;
 
     setenv("WAYLAND_DISPLAY", socket, true);
     setenv("XDG_SESSION_TYPE", "wayland", true);
     setenv("XDG_CURRENT_DESKTOP", "MuWM", true);
     setenv("XDG_SESSION_DESKTOP", "MuWM", true);
     setenv("MUWM_SOCKET", m_socket_path.c_str(), true);
+
+    if (config.ipc.enabled)
+    {
+        if (!init_ipc())
+        {
+            wlr_log(WLR_ERROR, "Failed to initialize IPC server");
+        }
+    }
 
     apply_cursor_env();
 
@@ -951,7 +1017,7 @@ MuWM::focus(wlr_surface *surface)
             t->workspace()->set_focused(t);
         }
 
-        if (auto *prev = old_toplevel())
+        if (auto *prev = focused_toplevel())
             set_activated(prev, false);
 
         raise(*t);
@@ -971,7 +1037,7 @@ MuWM::focus(wlr_surface *surface)
 void
 MuWM::clear_focus()
 {
-    if (auto *prev = old_toplevel())
+    if (auto *prev = focused_toplevel())
         set_activated(prev, false);
 
     wlr_seat_keyboard_notify_clear_focus(m_seat);
@@ -1345,7 +1411,7 @@ MuWM::set_exclusive_layer(LayerSurface *ls)
 
     if (ls)
     {
-        if (auto *prev = old_toplevel())
+        if (auto *prev = focused_toplevel())
         {
             set_activated(prev, false);
         }
@@ -1369,7 +1435,7 @@ MuWM::set_exclusive_layer(LayerSurface *ls)
 }
 
 Toplevel *
-MuWM::old_toplevel()
+MuWM::focused_toplevel()
 {
     wlr_surface *focused = m_seat->keyboard_state.focused_surface;
     return focused ? toplevel_for(focused) : nullptr;
@@ -1614,28 +1680,28 @@ MuWM::adopt_orphans(Output &output)
 void
 MuWM::toggle_fullscreen()
 {
-    if (Toplevel *t = old_toplevel())
+    if (Toplevel *t = focused_toplevel())
         t->set_fullscreen(!t->is_fullscreen());
 }
 
 void
 MuWM::toggle_fake_fullscreen()
 {
-    if (Toplevel *t = old_toplevel())
+    if (Toplevel *t = focused_toplevel())
         t->set_fake_fullscreen(!t->fake_fullscreen());
 }
 
 void
 MuWM::toggle_maximize()
 {
-    if (Toplevel *t = old_toplevel())
+    if (Toplevel *t = focused_toplevel())
         t->set_maximized(!t->xdg_toplevel()->scheduled.maximized);
 }
 
 void
 MuWM::toggle_sticky()
 {
-    if (Toplevel *t = old_toplevel())
+    if (Toplevel *t = focused_toplevel())
     {
         while (Toplevel *p = t->parent())
             t = p;
@@ -1646,7 +1712,7 @@ MuWM::toggle_sticky()
 void
 MuWM::toggle_floating()
 {
-    if (Toplevel *t = old_toplevel())
+    if (Toplevel *t = focused_toplevel())
         t->set_floating(!t->floating());
 }
 
@@ -1749,7 +1815,7 @@ MuWM::on_xdg_activation_request(
 
     if (Toplevel *t = toplevel_for(event->surface))
     {
-        if (old_toplevel() == t)
+        if (focused_toplevel() == t)
             return;
 
         switch (config.focus_on_activation)
@@ -2045,7 +2111,7 @@ MuWM::on_xdg_system_bell_ring(wlr_xdg_system_bell_v1_ring_event *event)
     {
         if (Toplevel *t = toplevel_for(event->surface))
         {
-            if (old_toplevel() == t)
+            if (focused_toplevel() == t)
                 return;
 
             t->set_urgent(true);
@@ -2186,4 +2252,150 @@ MuWM::keymap()
     if (!m_keymap)
         m_keymap = Keyboard::compile_keymap(config.keyboard);
     return m_keymap;
+}
+
+bool
+MuWM::init_ipc()
+{
+    m_ipc_server_fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (m_ipc_server_fd < 0)
+    {
+        wlr_log(WLR_ERROR, "Failed to create IPC socket: %s", strerror(errno));
+        return false;
+    }
+
+    unlink(m_socket_path.c_str());
+
+    sockaddr_un addr;
+    addr.sun_family = AF_UNIX;
+    std::strcpy(addr.sun_path, m_socket_path.c_str());
+
+    int bindresult
+        = bind(m_ipc_server_fd, (struct sockaddr *)&addr, sizeof(addr));
+    if (bindresult < 0)
+    {
+        wlr_log(WLR_ERROR, "Failed to bind IPC socket: %s", strerror(errno));
+        close(m_ipc_server_fd);
+        return false;
+    }
+
+    listen(m_ipc_server_fd, 5);
+
+    // end of init_ipc: "this" comes back to you as data
+    m_ipc_source
+        = wl_event_loop_add_fd(m_event_loop, m_ipc_server_fd, WL_EVENT_READABLE,
+                               on_ipc_connection, this);
+
+    return true;
+}
+
+nlohmann::json
+MuWM::ipc_handle_message(const std::string &msg)
+{
+    auto query = nlohmann::json::parse(msg, nullptr, false);
+    nlohmann::json reply;
+    if (query.is_object() && query.contains("command"))
+    {
+        const auto &cmd = query["command"];
+
+        if (cmd == "windows")
+        {
+            nlohmann::json windows_json = nlohmann::json::array();
+            for (const auto &toplevel : m_toplevels)
+            {
+                windows_json.push_back(toplevel->to_json());
+            }
+            reply["windows"] = windows_json;
+        }
+        else if (cmd == "outputs")
+        {
+            nlohmann::json outputs_json = nlohmann::json::array();
+            for (const auto &output : m_outputs)
+            {
+                outputs_json.push_back(output->to_json());
+            }
+            reply["outputs"] = outputs_json;
+        }
+        else if (cmd == "activewindow")
+        {
+            if (Toplevel *t = focused_toplevel())
+                reply["activewindow"] = t->to_json();
+            else
+                reply["activewindow"] = nullptr;
+        }
+        else if (cmd == "reload")
+        {
+            reload();
+        }
+        else if (cmd == "cursor")
+        {
+            reply["cursor"] = m_cursor->to_json();
+        }
+        else if (cmd == "window")
+        {
+            const auto &action = query["action"];
+
+            if (action == "focus")
+            {
+                const auto &direction = query["direction"];
+                focus(direction.get<std::string>().c_str());
+            }
+
+            else if (action == "move")
+            {
+                const auto &direction = query["direction"];
+                move_focused(direction.get<std::string>().c_str());
+            }
+
+            else if (action == "close")
+            {
+                kill_focused();
+            }
+
+            else if (action == "maximize")
+            {
+                toggle_maximize();
+            }
+
+            else if (action == "fullscreen")
+            {
+                toggle_fullscreen();
+            }
+
+            else if (action == "fake_fullscreen")
+            {
+                toggle_fake_fullscreen();
+            }
+
+            else if (action == "sticky")
+            {
+                toggle_sticky();
+            }
+
+            else if (action == "floating")
+            {
+                toggle_floating();
+            }
+
+            else if (action == "move_to_workspace")
+            {
+                const auto &workspace = query["workspace"];
+                move_to_workspace(workspace.get<int>());
+            }
+        }
+        else if (cmd == "quit")
+        {
+            quit();
+        }
+        else
+        {
+            reply["error"] = "Unknown command";
+        }
+    }
+    else
+    {
+        reply["error"] = "Invalid JSON message";
+    }
+
+    return reply;
 }

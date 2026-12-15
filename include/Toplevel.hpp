@@ -3,6 +3,7 @@
 #include "Listener.hpp"
 #include "MuWM.hpp"
 #include "wlroots.hpp"
+#include "nlohmann/json.hpp"
 
 #include <array>
 #include <optional>
@@ -97,7 +98,7 @@ public:
         m_orphan_workspace = workspace;
     }
 
-    Toplevel *parent();
+    Toplevel *parent() const;
     Toplevel *modal_child();
 
     void set_icon(wlr_xdg_toplevel_icon_v1 *icon);
@@ -109,7 +110,7 @@ public:
     // Really fullscreen: scheduled fullscreen state, but not the fake kind
     bool is_fullscreen() const;
 
-    bool is_sticky();
+    bool is_sticky() const;
     void set_sticky(bool sticky);
     void set_maximized(bool maximized);
     void set_fullscreen(bool fullscreen);
@@ -124,6 +125,8 @@ public:
     void update_opacity();
     void update_shadow();
     bool hides_border() const;
+
+    nlohmann::json to_json() const;
 
 private:
     void on_request_move(void *);

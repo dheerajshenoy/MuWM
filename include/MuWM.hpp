@@ -5,6 +5,7 @@
 #include "EventDispatcher.hpp"
 #include "KeybindingManager.hpp"
 #include "Listener.hpp"
+#include "nlohmann/json.hpp"
 #include "wlroots.hpp"
 
 #include <memory>
@@ -203,7 +204,7 @@ public:
     void collect_family(Toplevel &toplevel, std::vector<Toplevel *> &family);
     void set_exclusive_layer(LayerSurface *ls);
     // Toplevel holding keyboard focus, or nullptr (none, or a layer surface)
-    Toplevel *old_toplevel();
+    Toplevel *focused_toplevel();
     // While locked: move keyboard focus to the lock surface under the pointer
     void focus_lock_surface(wlr_surface *surface);
     bool locked() const
@@ -251,16 +252,24 @@ public:
         return m_shutting_down;
     }
 
+    int ipc_server_fd() const
+    {
+        return m_ipc_server_fd;
+    }
+
+    nlohmann::json ipc_handle_message(const std::string &msg);
+
 private:
     void init_lua();
     void load_init_lua();
-    void do_reload();
+    void __do_reload();
     void init_commands();
     void set_activated(Toplevel *toplevel, bool activated);
     void apply_input_device_config(libinput_device *d);
     void apply_server_decoration_mode();
     void apply_blur();
     void apply_cursor_env();
+    bool init_ipc();
 
     // slots
     void on_new_output(wlr_output *output);
@@ -426,4 +435,7 @@ private:
     bool m_shutting_down{false};
 
     EventDispatcher m_event_dispatcher;
+
+    int m_ipc_server_fd{-1};
+    wl_event_source *m_ipc_source{nullptr};
 };

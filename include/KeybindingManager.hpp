@@ -5,6 +5,7 @@
 #include "LuaBridge/LuaBridge.h"
 // clang-format on
 #include "wlroots.hpp"
+#include "nlohmann/json.hpp"
 
 #include <string>
 #include <vector>

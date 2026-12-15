@@ -269,6 +269,12 @@ muwm.opt.shadow = {}
 ---@field unfocused number? The opacity of unfocused windows, in [0, 1].
 muwm.opt.opacity = {}
 
+---@class IPCOptions
+---Options for the IPC server
+---@field enabled boolean? Whether to enable the IPC server. Default is true.
+---@field socket_path string? The path to the IPC socket. Default is "$XDG_RUNTIME_DIR/muwm-<socket>.sock".
+muwm.opt.ipc = {}
+
 -- ####################################### misc ##############################################
 
 ---Quits the compositor

@@ -2,6 +2,7 @@
 
 #include "Config.hpp"
 #include "LayoutType.hpp"
+#include "nlohmann/json.hpp"
 #include "wlroots.hpp"
 
 #include <string>
@@ -113,6 +114,8 @@ public:
     void set_enabled(bool enabled);
     void arrange();
     Toplevel *find_adjacent(Toplevel &from, wlr_direction direction);
+
+    nlohmann::json to_json() const;
 
 private:
     void arrange_master_stack();

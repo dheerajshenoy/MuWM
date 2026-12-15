@@ -111,7 +111,46 @@ finishing sections 1-4 should cover most of them.
 - [ ] Add Overview Mode
 - [ ] Add hotarea
 - [ ] Safe config reloading
-- [ ] IPC client
+- [ ] IPC client (`muwmctl`, see the IPC section)
+
+## IPC
+
+Newline-delimited JSON over a Unix socket (`$MUWM_SOCKET`). Commands are
+`noun verb`: plural nouns read state, singular nouns act.
+
+### Queries
+
+- [ ] `muwmctl activeworkspace`
+- [ ] `muwmctl layers`
+- [ ] `muwmctl devices`
+- [ ] `muwmctl binds`
+
+### Actions
+
+- [ ] `muwmctl window close`
+- [ ] `muwmctl window focus <left|right|up|down|next|prev>`
+- [ ] `muwmctl window move <left|right|up|down>`
+- [ ] `muwmctl window swap-master`
+- [ ] `muwmctl window fullscreen`
+- [ ] `muwmctl window fake-fullscreen`
+- [ ] `muwmctl window maximize`
+- [ ] `muwmctl window floating`
+- [ ] `muwmctl window sticky`
+- [ ] `muwmctl window to-workspace <n>`
+- [ ] `muwmctl workspace show <n>`
+- [ ] `muwmctl output focus <left|right|up|down|next|prev>`
+- [ ] `muwmctl layout set <master-stack|monocle|floating>`
+- [ ] `muwmctl layout <next|prev>`
+- [ ] `muwmctl spawn <command...>`
+- [ ] `muwmctl reload`
+- [ ] `muwmctl quit`
+
+### Later
+
+- [ ] `muwmctl config get <option>` and `config set <option> <value>`
+- [ ] `muwmctl eval <lua>`
+- [ ] `muwmctl events` (stream events, e.g. for bars)
+- [ ] `-j` / `--json` flag for queries
 
 ## Bugs
 

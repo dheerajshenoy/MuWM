@@ -2,6 +2,7 @@
 
 #include "Output.hpp"
 #include "Toplevel.hpp"
+#include "util.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -26,6 +27,7 @@ column_cell(const wlr_box &area, int x, int column_width, int count, int index,
     return {x + bw, area.y + cell * index + bw, column_width - 2 * bw,
             cell_height - 2 * bw - gap_below};
 }
+
 } // namespace
 
 Workspace::Workspace(const Config &config) : m_config(config) {}
@@ -375,4 +377,20 @@ Workspace::set_layout(LayoutType layout)
 
     m_layout = layout;
     arrange();
+}
+
+nlohmann::json
+Workspace::to_json() const
+{
+    nlohmann::json j;
+    j["id"]     = m_id;
+    j["name"]   = m_name;
+    j["layout"] = util::layout_to_string(m_layout);
+
+    std::vector<nlohmann::json> windows;
+    for (Toplevel *t : m_toplevels)
+        windows.push_back(t->to_json());
+    j["windows"] = std::move(windows);
+
+    return j;
 }

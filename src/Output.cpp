@@ -772,3 +772,31 @@ Output::find_other(bool enabled_only)
 
     return nullptr;
 }
+
+nlohmann::json
+Output::to_json() const
+{
+    nlohmann::json j;
+    j["name"]            = m_output->name;
+    j["make"]            = m_output->make;
+    j["model"]           = m_output->model;
+    j["serial"]          = m_output->serial;
+    j["description"]     = m_output->description;
+    j["enabled"]         = m_output->enabled;
+    j["subpixel"]        = m_output->subpixel;
+    j["scale"]           = m_output->scale;
+    j["transform"]       = m_output->transform;
+    j["width"]           = m_output->width;
+    j["height"]          = m_output->height;
+    j["refresh"]         = m_output->refresh;
+    j["physical_width"]  = m_output->phys_width;
+    j["physical_height"] = m_output->phys_height;
+
+    if (m_layout_output)
+    {
+        j["x"] = m_layout_output->x;
+        j["y"] = m_layout_output->y;
+    }
+
+    return j;
+}
