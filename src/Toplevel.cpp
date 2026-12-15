@@ -3,6 +3,8 @@
 #include "Cursor.hpp"
 #include "Output.hpp"
 
+#include <algorithm>
+
 Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
     : m_muwm(muwm), m_xdg_toplevel(xdg_toplevel)
 {
@@ -481,10 +483,23 @@ Toplevel::update_geometry()
 
     else if (m_saved)
     {
+        // The window may have moved to a smaller output since this was saved,
+        // so keep it and its border inside the usable area
+        const int bw   = hides_border() ? 0 : m_muwm.config.border.width;
+        wlr_box usable = m_workspace->usable_area(false);
+        wlr_box box    = *m_saved;
+
+        // Size first: std::clamp needs the low bound to not exceed the high one
+        box.width  = std::min(box.width, usable.width - 2 * bw);
+        box.height = std::min(box.height, usable.height - 2 * bw);
+        box.x      = std::clamp(box.x, usable.x + bw,
+                                usable.x + usable.width - bw - box.width);
+        box.y      = std::clamp(box.y, usable.y + bw,
+                                usable.y + usable.height - bw - box.height);
+
         wlr_scene_node_reparent(&m_tree->node, parent_tree);
-        wlr_scene_node_set_position(&m_tree->node, m_saved->x, m_saved->y);
-        wlr_xdg_toplevel_set_size(m_xdg_toplevel, m_saved->width,
-                                  m_saved->height);
+        wlr_scene_node_set_position(&m_tree->node, box.x, box.y);
+        wlr_xdg_toplevel_set_size(m_xdg_toplevel, box.width, box.height);
         m_saved.reset();
     }
 

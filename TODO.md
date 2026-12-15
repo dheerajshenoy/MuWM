@@ -88,7 +88,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] Touch, tablet
 - [ ] XWayland (`wlr_xwayland`), including override-redirect windows and `DISPLAY`
 - [ ] Handle GPU reset (`renderer.events.lost`)
-- [ ] Restoring a maximized or fullscreen window moved to a smaller output can place it off-screen (`saved` holds the old output's position); clamp it to the new output
+- [x] Restoring a maximized or fullscreen window moved to a smaller output can place it off-screen (`saved` holds the old output's position); clamp it to the new output
 - [ ] `Workspace::update_visibility()`: `tree` enabled only when the workspace is active and has no fullscreen window; `set_enabled`, entering or leaving fullscreen and `remove` must all use it
 - [ ] Move the fullscreen window's children (`collect_family`) into `fullscreen_tree`, or a dialog opened from a fullscreen app becomes invisible
 - [ ] Tile after moving by mouse
