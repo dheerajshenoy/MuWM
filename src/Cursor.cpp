@@ -336,6 +336,9 @@ Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
 void
 Cursor::end_grab()
 {
+    if (m_grab == Grab::None)
+        return;
+
     if (m_grab == Grab::Resize)
         wlr_xdg_toplevel_set_resizing(m_grabbed->xdg_toplevel(), false);
 
