@@ -451,17 +451,15 @@ MuWM::init()
         return false;
     }
 
-    m_layer_shell = wlr_layer_shell_v1_create(m_display, 5);
-    m_new_layer_surface_listener.connect(&m_layer_shell->events.new_surface,
-                                         this, &MuWM::on_new_layer_surface);
-
     m_socket_name = socket;
+    m_socket_path
+        = std::string(getenv("XDG_RUNTIME_DIR")) + "/muwm-" + socket + ".sock";
 
     setenv("WAYLAND_DISPLAY", socket, true);
     setenv("XDG_SESSION_TYPE", "wayland", true);
     setenv("XDG_CURRENT_DESKTOP", "MuWM", true);
     setenv("XDG_SESSION_DESKTOP", "MuWM", true);
-    setenv("MUWM_SOCKET", socket, true);
+    setenv("MUWM_SOCKET", m_socket_path.c_str(), true);
 
     apply_cursor_env();
 
@@ -478,6 +476,9 @@ MuWM::init()
               "XDG_CURRENT_DESKTOP");
     }
 
+    m_layer_shell = wlr_layer_shell_v1_create(m_display, 5);
+    m_new_layer_surface_listener.connect(&m_layer_shell->events.new_surface,
+                                         this, &MuWM::on_new_layer_surface);
     m_new_output_listener.connect(&m_backend->events.new_output, this,
                                   &MuWM::on_new_output);
 

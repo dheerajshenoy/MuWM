@@ -403,9 +403,9 @@ private:
     LayerSurface *m_exclusive_layer{nullptr};
 
     bool m_locked{false};
-    // Not owned; remove_output() clears it
     Output *m_current_output{nullptr};
     std::string m_socket_name;
+    std::string m_socket_path;
     std::vector<std::unique_ptr<Output>> m_outputs;
     std::vector<std::unique_ptr<Toplevel>> m_toplevels;
     std::vector<std::unique_ptr<Keyboard>> m_keyboards;

@@ -23,7 +23,7 @@ struct Config
     bool allow_tearing         = false; // TODO: Implement tearing handling
     bool modal_parent_blocking = true;  // TODO: Implement modal parent blocking
     bool focus_follows_mouse   = true;
-    bool client_side_decorations = false;
+    bool client_side_decorations      = false;
     bool follow_moved_window          = true;
     // Warp the pointer to the output that gains focus
     bool cursor_warp_on_output_switch = true;
@@ -112,9 +112,9 @@ struct Config
         bool natural_scroll        = false;
         int drag_3fg               = 0;
         float scroll_factor        = 1.0f;
-        float sensitivity          = 0.0f;  // [-1, 1], 0 = device default
-        bool disable_while_typing  = false; // Disable the mouse while typing
-        bool middle_emulation      = false; // Enable middle button emulation
+        float sensitivity          = 0.0f; // [-1, 1], 0 = device default
+        bool disable_while_typing  = false;
+        bool middle_emulation      = false;
     } touchpad;
 
     struct Border

@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.26)
 project(muwm VERSION 0.1.0 LANGUAGES CXX C)
 
+set(MUWMCTL_VERSION 0.1.0)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -87,9 +88,23 @@ target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wno-missing-field-
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     WLR_USE_UNSTABLE)
 
+# MUWMCTL
+
+add_executable(muwmctl
+    muwmctl/main.cpp
+)
+
+target_include_directories(muwmctl PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
+
+target_compile_options(muwmctl PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
+
+target_compile_definitions(muwmctl PRIVATE
+    MUWMCTL_VERSION="${MUWMCTL_VERSION}")
 
 include(GNUInstallDirs)
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS muwmctl RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES data/muwm-portals.conf
     DESTINATION ${CMAKE_INSTALL_DATADIR}/xdg-desktop-portal)
 install(FILES data/muwm.desktop
