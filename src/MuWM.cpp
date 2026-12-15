@@ -2291,6 +2291,7 @@ MuWM::init_ipc()
 
 nlohmann::json
 MuWM::ipc_handle_message(const std::string &msg)
+try
 {
     auto query = nlohmann::json::parse(msg, nullptr, false);
     nlohmann::json reply;
@@ -2382,6 +2383,11 @@ MuWM::ipc_handle_message(const std::string &msg)
                 const auto &workspace = query["workspace"];
                 move_to_workspace(workspace.get<int>());
             }
+
+            else
+            {
+                reply["error"] = "Unknown action";
+            }
         }
         else if (cmd == "quit")
         {
@@ -2397,5 +2403,13 @@ MuWM::ipc_handle_message(const std::string &msg)
         reply["error"] = "Invalid JSON message";
     }
 
+    reply["ok"] = !reply.contains("error");
     return reply;
+}
+// Bad client input (a missing or mistyped field, an unknown direction) throws.
+// Nothing above us in the event loop catches, so it would end the compositor
+catch (const std::exception &e)
+{
+    wlr_log(WLR_ERROR, "IPC request failed: %s", e.what());
+    return {{"ok", false}, {"error", e.what()}};
 }

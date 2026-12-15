@@ -61,9 +61,15 @@ receive_message()
     try
     {
         auto j = nlohmann::json::parse(reply);
+        if (!j.value("ok", false))
+        {
+            std::cerr << "Error: " << j.value("error", "unknown error")
+                      << std::endl;
+            return false;
+        }
         std::cout << j.dump(2) << std::endl;
     }
-    catch (const nlohmann::json::parse_error &e)
+    catch (const nlohmann::json::exception &e)
     {
         std::cerr << "Failed to parse JSON reply: " << e.what() << std::endl;
         return false;
