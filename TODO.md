@@ -106,6 +106,7 @@ finishing sections 1-4 should cover most of them.
 - [ ] `drm-lease` (VR headsets)
 - [ ] systemd session setup (like `niri-session`), so portals start and stop with the session
 - [ ] `muwm-session` script: refuse a second session, import the environment, run MuWM as a service, unset the environment on exit
+- [ ] Lid switch events: handle `WLR_INPUT_DEVICE_SWITCH` in `on_new_input_device` and listen to `wlr_switch.events.toggle` (`WLR_SWITCH_TYPE_LID`, `ON` = closed). Decide between handling it in C++ or exposing it to `init.lua` as an event. kanshi does not react to the lid
 - [ ] Per device configuration
 - [ ] On error command execution from lua config option
 - [ ] Add Overview Mode
@@ -127,19 +128,11 @@ Newline-delimited JSON over a Unix socket (`$MUWM_SOCKET`). Commands are
 
 ### Actions
 
-- [ ] `muwmctl window close`
-- [ ] `muwmctl window focus <left|right|up|down|next|prev>`
-- [ ] `muwmctl window move <left|right|up|down>`
-- [ ] `muwmctl window swap-master`
-- [ ] `muwmctl window fullscreen`
-- [ ] `muwmctl window fake-fullscreen`
-- [ ] `muwmctl window maximize`
-- [ ] `muwmctl window floating`
-- [ ] `muwmctl window sticky`
-- [ ] `muwmctl window to-workspace <n>`
-- [ ] `muwmctl workspace show <n>`
-- [ ] `muwmctl output focus <left|right|up|down|next|prev>`
-- [ ] `muwmctl layout set <master-stack|monocle|floating>`
+- [x] `muwmctl window swap-master`
+- [x] `muwmctl window to-workspace <n>`
+- [x] `muwmctl workspace show <n>`
+- [x] `muwmctl output focus <left|right|up|down|next|prev>`
+- [x] `muwmctl layout set <master-stack|monocle|floating>`
 - [ ] `muwmctl layout <next|prev>`
 - [ ] `muwmctl spawn <command...>`
 - [ ] `muwmctl reload`
@@ -162,6 +155,8 @@ Newline-delimited JSON over a Unix socket (`$MUWM_SOCKET`). Commands are
 - [x] Moving a window to another output leaves an empty on-demand workspace behind: `destroy_if_empty` searches the destination output in `Output::move_to_workspace`
 - [x] Reload does not reapply keyboard settings to existing keyboards
 - [x] `set_layout` expects `master-stack` but `default_layout` expects `master_stack`
+- [ ] Black screen after undocking with the lid closed and opening it (kanshi: dock profile disables the laptop panel, fallback profile enables it). Cause unknown: reproduce with `WLR_DEBUG=1` and kanshi's output visible, then check `on_output_manager_apply`, `Output::on_commit` and `Output::on_destroy` (last enabled output gone)
+- [ ] `Cursor::end_grab` dereferenced a null `m_grabbed` when no grab was active, so every VT switch away crashed MuWM (fixed with an early return, not yet tested on a TTY: Ctrl+Alt+F2 and back)
 - [ ] Cycling layouts includes `Manual`, which is not implemented
 - [ ] Maximized windows keep their old size when the usable area changes (e.g. a bar starts or closes), and maximized or fullscreen windows may after a resolution change: `Workspace::arrange` only places tiled windows
 
