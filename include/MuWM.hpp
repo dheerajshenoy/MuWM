@@ -257,6 +257,9 @@ public:
         return m_ipc_server_fd;
     }
 
+    void show_workspace(int n);
+    void cycle_workspace(int direction);
+
     nlohmann::json ipc_handle_message(const std::string &msg);
 
 private:

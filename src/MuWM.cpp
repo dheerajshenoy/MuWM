@@ -1656,8 +1656,8 @@ MuWM::adopt_orphans(Output &output)
 
         // If the window is sticky, it goes to the active workspace. Otherwise,
         // it goes to the workspace it was on before the output went away.
-        const int dest
-            = t->is_sticky() ? output.active() : t->orphan_workspace();
+        const int dest     = t->is_sticky() ? output.active_workspace()
+                                            : t->orphan_workspace();
         Workspace *dest_ws = output.get_or_create_workspace(dest);
         if (!dest_ws)
             continue;
@@ -2332,6 +2332,28 @@ try
         {
             reply["cursor"] = m_cursor->to_json();
         }
+        else if (cmd == "workspace")
+        {
+            const auto &action = query["action"];
+
+            if (action == "show")
+            {
+                const auto &workspace = query["workspace"];
+                show_workspace(workspace.get<int>());
+            }
+            else if (action == "next")
+            {
+                cycle_workspace(1);
+            }
+            else if (action == "prev")
+            {
+                cycle_workspace(-1);
+            }
+            else
+            {
+                reply["error"] = "Unknown action";
+            }
+        }
         else if (cmd == "window")
         {
             const auto &action = query["action"];
@@ -2363,7 +2385,7 @@ try
                 toggle_fullscreen();
             }
 
-            else if (action == "fake_fullscreen")
+            else if (action == "fake-fullscreen")
             {
                 toggle_fake_fullscreen();
             }
@@ -2378,7 +2400,7 @@ try
                 toggle_floating();
             }
 
-            else if (action == "move_to_workspace")
+            else if (action == "to-workspace")
             {
                 const auto &workspace = query["workspace"];
                 move_to_workspace(workspace.get<int>());
@@ -2387,6 +2409,16 @@ try
             else
             {
                 reply["error"] = "Unknown action";
+            }
+        }
+        else if (cmd == "output")
+        {
+            const auto &action = query["action"];
+
+            if (action == "focus")
+            {
+                const auto &direction = query["direction"];
+                focus_output(direction.get<std::string>().c_str());
             }
         }
         else if (cmd == "quit")
@@ -2412,4 +2444,18 @@ catch (const std::exception &e)
 {
     wlr_log(WLR_ERROR, "IPC request failed: %s", e.what());
     return {{"ok", false}, {"error", e.what()}};
+}
+
+void
+MuWM::show_workspace(int n)
+{
+    if (Output *o = current_output())
+        o->show_workspace(n);
+}
+
+void
+MuWM::cycle_workspace(int direction)
+{
+    if (Output *o = current_output())
+        o->cycle_workspace(direction);
 }

@@ -323,7 +323,7 @@ Workspace::update_ws_handle()
         return;
 
     wlr_ext_workspace_handle_v1_set_active(
-        m_handle, m_output->active() == m_output->number_of(*this));
+        m_handle, m_output->active_workspace() == m_output->number_of(*this));
     wlr_ext_workspace_handle_v1_set_urgent(
         m_handle, std::ranges::any_of(m_toplevels,
                                       [](Toplevel *t) { return t->urgent(); }));
@@ -349,7 +349,7 @@ Workspace::move_focused(wlr_direction direction)
         if (!o)
             return;
 
-        o->move_to_workspace(*m_focused, o->active());
+        o->move_to_workspace(*m_focused, o->active_workspace());
         o->current_workspace().arrange();
 
         if (m_config.follow_moved_window)

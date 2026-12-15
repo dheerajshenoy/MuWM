@@ -142,7 +142,7 @@ Output::init()
             create_workspace(n);
 
     // The active workspace always exists, even when the rest are on demand
-    create_workspace(m_active);
+    create_workspace(m_active_workspace);
 
     make_layer(ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY);
 
@@ -305,7 +305,8 @@ Output::on_destroy(void *)
 void
 Output::show_workspace(int n)
 {
-    if (n == m_active)
+    if (n == m_active_workspace
+        || n > static_cast<int>(m_muwm->config.workspace.names.size()))
         return;
 
     Workspace *target_ws = get_or_create_workspace(n);
@@ -331,7 +332,7 @@ Output::show_workspace(int n)
     if (!new_ws.focused() && !sticky.empty())
         new_ws.set_focused(sticky.back());
 
-    m_active = n;
+    m_active_workspace = n;
 
     // Moving the sticky windows above re-lit the old workspace's handle, while
     // active still pointed at it
@@ -569,7 +570,7 @@ Output::apply_config(const Config::OutputConfig &opconfig)
 Workspace &
 Output::current_workspace()
 {
-    return m_workspaces.at(m_active);
+    return m_workspaces.at(m_active_workspace);
 }
 
 void
@@ -611,11 +612,12 @@ Output::create_workspace(int n)
         const uint32_t coordinate = n - 1;
         wlr_ext_workspace_handle_v1_set_coordinates(ws.handle(), &coordinate,
                                                     1);
-        wlr_ext_workspace_handle_v1_set_active(ws.handle(), n == m_active);
+        wlr_ext_workspace_handle_v1_set_active(ws.handle(),
+                                               n == m_active_workspace);
     }
 
     // Needs all three trees to exist
-    ws.set_enabled(n == m_active);
+    ws.set_enabled(n == m_active_workspace);
 }
 
 Workspace *
@@ -640,7 +642,7 @@ void
 Output::destroy_workspace(int n)
 {
     auto it = m_workspaces.find(n);
-    if (n < 1 || n == m_active || it == m_workspaces.end())
+    if (n < 1 || n == m_active_workspace || it == m_workspaces.end())
         return;
 
     Workspace &ws = it->second;
@@ -668,7 +670,7 @@ Output::sync_workspaces()
     if (last >= 1)
     {
         // The active workspace can't be destroyed, so leave it first
-        if (m_active > last)
+        if (m_active_workspace > last)
             show_workspace(last);
 
         std::vector<int> stale;
@@ -712,7 +714,8 @@ Output::sync_workspaces()
             const uint32_t coordinate = n - 1;
             wlr_ext_workspace_handle_v1_set_coordinates(ws.handle(),
                                                         &coordinate, 1);
-            wlr_ext_workspace_handle_v1_set_active(ws.handle(), n == m_active);
+            wlr_ext_workspace_handle_v1_set_active(ws.handle(),
+                                                   n == m_active_workspace);
         }
     }
 
@@ -720,7 +723,7 @@ Output::sync_workspaces()
     {
         std::vector<Workspace *> to_destroy;
         for (auto &[n, ws] : m_workspaces)
-            if (n != m_active && ws.toplevels().empty())
+            if (n != m_active_workspace && ws.toplevels().empty())
                 to_destroy.push_back(&ws);
 
         for (Workspace *ws : to_destroy)
@@ -749,7 +752,7 @@ Output::evacuate(Output *other)
             {
                 // sticky windows stay on the current workspace
                 Workspace *dest = other->get_or_create_workspace(
-                    t->is_sticky() ? other->active() : n);
+                    t->is_sticky() ? other->active_workspace() : n);
                 (dest ? *dest : other->current_workspace()).add(*t);
             }
             else
@@ -799,4 +802,15 @@ Output::to_json() const
     }
 
     return j;
+}
+
+void
+Output::cycle_workspace(int direction)
+{
+    if (m_active_workspace + direction < 1
+        || m_active_workspace + direction
+               > static_cast<int>(m_muwm->config.workspace.names.size()))
+        return;
+
+    show_workspace(m_active_workspace + direction);
 }

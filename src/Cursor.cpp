@@ -349,7 +349,7 @@ Cursor::end_grab()
 
         Output *dest = m_muwm.output_under_cursor();
         if (dest && t.workspace()->output() != dest)
-            dest->move_to_workspace(t, dest->active());
+            dest->move_to_workspace(t, dest->active_workspace());
         else if (m_grab == Grab::Move)
             wlr_scene_node_reparent(&t.tree()->node, t.get_tree());
 

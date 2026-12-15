@@ -57,10 +57,12 @@ public:
         return m_usable_area;
     }
 
-    int active() const
+    int active_workspace() const
     {
-        return m_active;
+        return m_active_workspace;
     }
+
+    void cycle_workspace(int direction);
 
     std::unordered_map<int, Workspace> &workspaces()
     {
@@ -118,5 +120,5 @@ private:
     Listener<Output> m_frame_listener;
     Listener<Output> m_destroy_listener;
 
-    int m_active{1};
+    int m_active_workspace{1};
 };
