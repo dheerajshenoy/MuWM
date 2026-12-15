@@ -67,7 +67,9 @@ receive_message()
                       << std::endl;
             return false;
         }
-        std::cout << j.dump(2) << std::endl;
+        // Actions reply with just {"ok": true}, which is not worth printing
+        if (j.size() > 1)
+            std::cout << j.dump(2) << std::endl;
     }
     catch (const nlohmann::json::exception &e)
     {
