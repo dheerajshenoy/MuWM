@@ -2317,6 +2317,22 @@ try
             }
             reply["outputs"] = outputs_json;
         }
+        else if (cmd == "workspaces")
+        {
+            nlohmann::json workspaces_json = nlohmann::json::array();
+            for (const auto &output : m_outputs)
+            {
+                for (auto &[n, ws] : output->workspaces())
+                {
+                    auto j      = ws.to_json();
+                    j["number"] = n;
+                    j["output"] = output->output()->name;
+                    j["active"] = n == output->active_workspace();
+                    workspaces_json.push_back(std::move(j));
+                }
+            }
+            reply["workspaces"] = workspaces_json;
+        }
         else if (cmd == "activewindow")
         {
             if (Toplevel *t = focused_toplevel())
@@ -2360,8 +2376,18 @@ try
 
             if (action == "focus")
             {
-                const auto &direction = query["direction"];
-                focus(direction.get<std::string>().c_str());
+                const auto direction = query["direction"].get<std::string>();
+                if (direction == "next")
+                    cycle_focus(1);
+                else if (direction == "prev")
+                    cycle_focus(-1);
+                else
+                    focus(direction.c_str());
+            }
+
+            else if (action == "swap-master")
+            {
+                swap_master();
             }
 
             else if (action == "move")
@@ -2417,9 +2443,31 @@ try
 
             if (action == "focus")
             {
-                const auto &direction = query["direction"];
-                focus_output(direction.get<std::string>().c_str());
+                const auto direction = query["direction"].get<std::string>();
+                if (direction == "next")
+                    focus_next_output();
+                else if (direction == "prev")
+                    focus_prev_output();
+                else
+                    focus_output(direction.c_str());
             }
+            else
+            {
+                reply["error"] = "Unknown action";
+            }
+        }
+        else if (cmd == "layout")
+        {
+            const auto &action = query["action"];
+
+            if (action == "set")
+                set_layout(query["name"].get<std::string>());
+            else if (action == "next")
+                cycle_layout(1);
+            else if (action == "prev")
+                cycle_layout(-1);
+            else
+                reply["error"] = "Unknown action";
         }
         else if (cmd == "quit")
         {

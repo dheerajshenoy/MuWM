@@ -87,28 +87,44 @@ main(int argc, char **argv)
 {
     argparse::ArgumentParser parser("muwmctl", MUWMCTL_VERSION);
 
-    // windows
+    // Queries
     argparse::ArgumentParser windows_command("windows");
     windows_command.add_description("List windows");
+
+    argparse::ArgumentParser outputs_command("outputs");
+    outputs_command.add_description("List outputs");
+
+    argparse::ArgumentParser workspaces_command("workspaces");
+    workspaces_command.add_description("List workspaces");
+
+    argparse::ArgumentParser activewindow_command("activewindow");
+    activewindow_command.add_description("Get the active window");
+
+    argparse::ArgumentParser cursor_command("cursor");
+    cursor_command.add_description("Get cursor information");
 
     // window
     argparse::ArgumentParser window_command("window");
     window_command.add_description("Window operations");
 
     argparse::ArgumentParser window_focus_command("focus");
-    window_focus_command.add_description("Focus a window in a direction");
+    window_focus_command.add_description(
+        "Focus a window in a direction, or the next or previous one");
     window_focus_command.add_argument("direction")
-        .choices("left", "right", "up", "down")
+        .choices("left", "right", "up", "down", "next", "prev")
         .help("Direction to focus");
 
     argparse::ArgumentParser window_move_command("move");
     window_move_command.add_description("Move a window in a direction");
+    window_move_command.add_argument("direction")
+        .choices("left", "right", "up", "down")
+        .help("Direction to move");
 
     argparse::ArgumentParser window_close_command("close");
     window_close_command.add_description("Close a window");
 
     argparse::ArgumentParser window_maximize_command("maximize");
-    window_maximize_command.add_description("Maximize a window");
+    window_maximize_command.add_description("Toggle maximize on a window");
 
     argparse::ArgumentParser window_fullscreen_command("fullscreen");
     window_fullscreen_command.add_description("Toggle fullscreen on a window");
@@ -123,60 +139,90 @@ main(int argc, char **argv)
     argparse::ArgumentParser window_floating_command("floating");
     window_floating_command.add_description("Toggle floating on a window");
 
-    argparse::ArgumentParser window_move_to_workspace_command(
-        "move-to-workspace");
-    window_move_to_workspace_command.add_description(
+    argparse::ArgumentParser window_swap_master_command("swap-master");
+    window_swap_master_command.add_description(
+        "Swap the focused window with the master window");
+
+    argparse::ArgumentParser window_to_workspace_command("to-workspace");
+    window_to_workspace_command.add_description(
         "Move a window to a workspace");
+    window_to_workspace_command.add_argument("workspace")
+        .scan<'i', int>()
+        .help("Workspace number, starting at 1");
 
-    window_command.add_subparser(window_focus_command);
-    window_command.add_subparser(window_move_command);
-    window_command.add_subparser(window_close_command);
-    window_command.add_subparser(window_maximize_command);
-    window_command.add_subparser(window_fullscreen_command);
-    window_command.add_subparser(window_fake_fullscreen_command);
-    window_command.add_subparser(window_sticky_command);
-    window_command.add_subparser(window_floating_command);
-    window_command.add_subparser(window_move_to_workspace_command);
+    for (auto *c :
+         {&window_focus_command, &window_move_command, &window_close_command,
+          &window_maximize_command, &window_fullscreen_command,
+          &window_fake_fullscreen_command, &window_sticky_command,
+          &window_floating_command, &window_swap_master_command,
+          &window_to_workspace_command})
+        window_command.add_subparser(*c);
 
-    // outputs
-    argparse::ArgumentParser outputs_command("outputs");
-    outputs_command.add_description("List outputs");
+    // workspace
+    argparse::ArgumentParser workspace_command("workspace");
+    workspace_command.add_description("Workspace operations");
 
+    argparse::ArgumentParser workspace_show_command("show");
+    workspace_show_command.add_description("Show a workspace");
+    workspace_show_command.add_argument("workspace")
+        .scan<'i', int>()
+        .help("Workspace number, starting at 1");
+
+    argparse::ArgumentParser workspace_next_command("next");
+    workspace_next_command.add_description("Show the next workspace");
+
+    argparse::ArgumentParser workspace_prev_command("prev");
+    workspace_prev_command.add_description("Show the previous workspace");
+
+    for (auto *c : {&workspace_show_command, &workspace_next_command,
+                    &workspace_prev_command})
+        workspace_command.add_subparser(*c);
+
+    // output
     argparse::ArgumentParser output_command("output");
     output_command.add_description("Output operations");
 
     argparse::ArgumentParser output_focus_command("focus");
-    output_focus_command.add_description("Focus an output in a direction");
+    output_focus_command.add_description(
+        "Focus an output in a direction, or the next or previous one");
+    output_focus_command.add_argument("direction")
+        .choices("left", "right", "up", "down", "next", "prev")
+        .help("Direction to focus");
 
-    // workspaces
-    argparse::ArgumentParser workspaces_command("workspaces");
-    workspaces_command.add_description("List workspaces");
+    output_command.add_subparser(output_focus_command);
 
-    // activewindow
-    argparse::ArgumentParser activewindow_command("activewindow");
-    activewindow_command.add_description("Get the active window");
+    // layout
+    argparse::ArgumentParser layout_command("layout");
+    layout_command.add_description("Layout operations");
 
-    // reload
+    argparse::ArgumentParser layout_set_command("set");
+    layout_set_command.add_description("Set the layout of the workspace");
+    layout_set_command.add_argument("name")
+        .choices("master-stack", "monocle", "floating")
+        .help("Layout name");
+
+    argparse::ArgumentParser layout_next_command("next");
+    layout_next_command.add_description("Switch to the next layout");
+
+    argparse::ArgumentParser layout_prev_command("prev");
+    layout_prev_command.add_description("Switch to the previous layout");
+
+    for (auto *c : {&layout_set_command, &layout_next_command,
+                    &layout_prev_command})
+        layout_command.add_subparser(*c);
+
+    // reload, quit
     argparse::ArgumentParser reload_command("reload");
     reload_command.add_description("Reload the configuration");
 
-    // quit
     argparse::ArgumentParser quit_command("quit");
     quit_command.add_description("Quit the compositor");
 
-    // cursor
-    argparse::ArgumentParser cursor_command("cursor");
-    cursor_command.add_description("Get cursor information");
-
-    parser.add_subparser(windows_command);
-    parser.add_subparser(window_command);
-    parser.add_subparser(outputs_command);
-    parser.add_subparser(output_command);
-    parser.add_subparser(workspaces_command);
-    parser.add_subparser(activewindow_command);
-    parser.add_subparser(reload_command);
-    parser.add_subparser(cursor_command);
-    parser.add_subparser(quit_command);
+    for (auto *c : {&windows_command, &window_command, &outputs_command,
+                    &output_command, &workspaces_command, &workspace_command,
+                    &layout_command, &activewindow_command,
+                    &reload_command, &cursor_command, &quit_command})
+        parser.add_subparser(*c);
 
     try
     {
@@ -192,141 +238,94 @@ main(int argc, char **argv)
     if (!init_socket())
         return 1;
 
-    if (parser.is_subcommand_used("windows"))
+    auto send = [](const nlohmann::json &msg)
     {
-        send_message({{"command", "windows"}});
+        send_message(msg);
         return receive_message() ? 0 : 1;
-    }
+    };
 
-    if (parser.is_subcommand_used("activewindow"))
-    {
-        send_message({{"command", "activewindow"}});
-        return receive_message() ? 0 : 1;
-    }
-
-    if (parser.is_subcommand_used("outputs"))
-    {
-        send_message({{"command", "outputs"}});
-        return receive_message() ? 0 : 1;
-    }
-
-    if (parser.is_subcommand_used("workspaces"))
-    {
-        send_message({{"command", "workspaces"}});
-        return receive_message() ? 0 : 1;
-    }
-
-    if (parser.is_subcommand_used("reload"))
-    {
-        send_message({{"command", "reload"}});
-        return receive_message() ? 0 : 1;
-    }
-
-    if (parser.is_subcommand_used("quit"))
-    {
-        send_message({{"command", "quit"}});
-        return receive_message() ? 0 : 1;
-    }
-
-    if (parser.is_subcommand_used("cursor"))
-    {
-        send_message({{"command", "cursor"}});
-        return receive_message() ? 0 : 1;
-    }
+    // Queries and commands without arguments
+    for (const char *name : {"windows", "activewindow", "outputs", "workspaces",
+                             "reload", "quit", "cursor"})
+        if (parser.is_subcommand_used(name))
+            return send({{"command", name}});
 
     if (parser.is_subcommand_used("window"))
     {
-        if (window_command.is_subcommand_used("focus"))
+        auto action = [&](const char *name, nlohmann::json extra = nlohmann::json::object())
         {
-            std::string direction
-                = window_focus_command.get<std::string>("direction");
-            send_message({{"command", "window"},
-                          {"action", "focus"},
-                          {"direction", direction}});
-            return receive_message() ? 0 : 1;
-        }
+            nlohmann::json msg{{"command", "window"}, {"action", name}};
+            msg.update(extra);
+            return send(msg);
+        };
+
+        if (window_command.is_subcommand_used("focus"))
+            return action("focus",
+                          {{"direction", window_focus_command.get<std::string>(
+                                             "direction")}});
 
         if (window_command.is_subcommand_used("move"))
-        {
-            std::string direction
-                = window_move_command.get<std::string>("direction");
-            send_message({{"command", "window"},
-                          {"action", "move"},
-                          {"direction", direction}});
-            return receive_message() ? 0 : 1;
-        }
-
-        if (window_command.is_subcommand_used("close"))
-        {
-            send_message({{"command", "window"}, {"action", "close"}});
-            return receive_message() ? 0 : 1;
-        }
-
-        if (window_command.is_subcommand_used("maximize"))
-        {
-            send_message({{"command", "window"}, {"action", "maximize"}});
-            return receive_message() ? 0 : 1;
-        }
-
-        if (window_command.is_subcommand_used("fullscreen"))
-        {
-            send_message({{"command", "window"}, {"action", "fullscreen"}});
-            return receive_message() ? 0 : 1;
-        }
-
-        if (window_command.is_subcommand_used("fake-fullscreen"))
-        {
-            send_message(
-                {{"command", "window"}, {"action", "fake_fullscreen"}});
-            return receive_message() ? 0 : 1;
-        }
-
-        if (window_command.is_subcommand_used("sticky"))
-        {
-            send_message({{"command", "window"}, {"action", "sticky"}});
-            return receive_message() ? 0 : 1;
-        }
-
-        if (window_command.is_subcommand_used("floating"))
-        {
-            send_message({{"command", "window"}, {"action", "floating"}});
-            return receive_message() ? 0 : 1;
-        }
+            return action("move",
+                          {{"direction", window_move_command.get<std::string>(
+                                             "direction")}});
 
         if (window_command.is_subcommand_used("to-workspace"))
-        {
-            int workspace
-                = window_move_to_workspace_command.get<int>("workspace");
-            send_message({{"command", "window"},
-                          {"action", "to-workspace"},
-                          {"workspace", workspace}});
-            return receive_message() ? 0 : 1;
-        }
+            return action("to-workspace",
+                          {{"workspace", window_to_workspace_command.get<int>(
+                                             "workspace")}});
+
+        for (const char *name : {"close", "maximize", "fullscreen",
+                                 "fake-fullscreen", "sticky", "floating",
+                                 "swap-master"})
+            if (window_command.is_subcommand_used(name))
+                return action(name);
 
         // `window` on its own: no action was given
         std::cerr << window_command;
         return 1;
     }
 
+    if (parser.is_subcommand_used("workspace"))
+    {
+        if (workspace_command.is_subcommand_used("show"))
+            return send({{"command", "workspace"},
+                         {"action", "show"},
+                         {"workspace",
+                          workspace_show_command.get<int>("workspace")}});
+
+        for (const char *name : {"next", "prev"})
+            if (workspace_command.is_subcommand_used(name))
+                return send({{"command", "workspace"}, {"action", name}});
+
+        std::cerr << workspace_command;
+        return 1;
+    }
+
     if (parser.is_subcommand_used("output"))
     {
         if (output_command.is_subcommand_used("focus"))
-        {
-            std::string direction
-                = output_focus_command.get<std::string>("direction");
-            send_message({{"command", "output"},
-                          {"action", "focus"},
-                          {"direction", direction}});
-            return receive_message() ? 0 : 1;
-        }
+            return send({{"command", "output"},
+                         {"action", "focus"},
+                         {"direction",
+                          output_focus_command.get<std::string>("direction")}});
 
-        // `output` on its own: no action was given
         std::cerr << output_command;
         return 1;
     }
 
     if (parser.is_subcommand_used("layout"))
     {
+        if (layout_command.is_subcommand_used("set"))
+            return send({{"command", "layout"},
+                         {"action", "set"},
+                         {"name", layout_set_command.get<std::string>("name")}});
+
+        for (const char *name : {"next", "prev"})
+            if (layout_command.is_subcommand_used(name))
+                return send({{"command", "layout"}, {"action", name}});
+
+        std::cerr << layout_command;
+        return 1;
     }
 
     return 0;

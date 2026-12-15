@@ -126,25 +126,6 @@ Newline-delimited JSON over a Unix socket (`$MUWM_SOCKET`). Commands are
 - [ ] `muwmctl devices`
 - [ ] `muwmctl binds`
 
-### Actions
-
-- [x] `muwmctl window swap-master`
-- [x] `muwmctl window to-workspace <n>`
-- [x] `muwmctl workspace show <n>`
-- [x] `muwmctl output focus <left|right|up|down|next|prev>`
-- [x] `muwmctl layout set <master-stack|monocle|floating>`
-- [ ] `muwmctl layout <next|prev>`
-- [ ] `muwmctl spawn <command...>`
-- [ ] `muwmctl reload`
-- [ ] `muwmctl quit`
-
-### Later
-
-- [ ] `muwmctl config get <option>` and `config set <option> <value>`
-- [ ] `muwmctl eval <lua>`
-- [ ] `muwmctl events` (stream events, e.g. for bars)
-- [ ] `-j` / `--json` flag for queries
-
 ## Bugs
 
 - [x] `current_output()` is based on the cursor position, so focusing a window on another output without moving the cursor leaves it pointing at the old output (breaks multi-monitor focus when `cursor_warp_on_output_switch` is off)
@@ -156,7 +137,6 @@ Newline-delimited JSON over a Unix socket (`$MUWM_SOCKET`). Commands are
 - [x] Reload does not reapply keyboard settings to existing keyboards
 - [x] `set_layout` expects `master-stack` but `default_layout` expects `master_stack`
 - [ ] Black screen after undocking with the lid closed and opening it (kanshi: dock profile disables the laptop panel, fallback profile enables it). Cause unknown: reproduce with `WLR_DEBUG=1` and kanshi's output visible, then check `on_output_manager_apply`, `Output::on_commit` and `Output::on_destroy` (last enabled output gone)
-- [ ] `Cursor::end_grab` dereferenced a null `m_grabbed` when no grab was active, so every VT switch away crashed MuWM (fixed with an early return, not yet tested on a TTY: Ctrl+Alt+F2 and back)
 - [ ] Cycling layouts includes `Manual`, which is not implemented
 - [ ] Maximized windows keep their old size when the usable area changes (e.g. a bar starts or closes), and maximized or fullscreen windows may after a resolution change: `Workspace::arrange` only places tiled windows
 
