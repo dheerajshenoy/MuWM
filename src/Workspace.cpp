@@ -30,7 +30,19 @@ column_cell(const wlr_box &area, int x, int column_width, int count, int index,
 
 } // namespace
 
-Workspace::Workspace(const Config &config) : m_config(config) {}
+Workspace::Workspace(const Config &config) : m_config(config)
+{
+    m_master_count = m_config.layout.master_stack.master_count;
+
+    if (m_master_count < 1)
+        m_master_count = 1;
+
+    m_master_ratio
+        = std::clamp(m_config.layout.master_stack.master_ratio, 0.1f, 0.9f);
+
+    if (m_master_ratio < 0.1f || m_master_ratio > 0.9f)
+        m_master_ratio = 0.5f;
+}
 
 void
 Workspace::add(Toplevel &t)
@@ -100,10 +112,6 @@ Workspace::arrange()
             arrange_monocle();
             break;
 
-        case LayoutType::Manual:
-            arrange_manual();
-            break;
-
         default:
             return;
     }
@@ -139,15 +147,11 @@ Workspace::arrange_master_stack()
     if (n == 0)
         return;
 
-    const int &master_count = m_config.layout.master_stack.master_count;
-
     int master_width;
-    if (master_count > 0 && n > master_count)
+    if (m_master_count > 0 && n > m_master_count)
     {
         // Keep both columns usable even if the configured ratio is extreme
-        const float ratio
-            = std::clamp(m_config.layout.master_stack.master_ratio, 0.1f, 0.9f);
-        master_width = static_cast<int>(width * ratio);
+        master_width = static_cast<int>(width * m_master_ratio);
     }
     else
         master_width = width;
@@ -175,17 +179,17 @@ Workspace::arrange_master_stack()
         }
 
         wlr_box box;
-        if (master_count > 0 && i < master_count)
+        if (m_master_count > 0 && i < m_master_count)
         {
             // With fewer windows than master slots, split among those present
             box = column_cell(area, area.x, master_width,
-                              std::min(master_count, n), i, inner_gap, bw);
+                              std::min(m_master_count, n), i, inner_gap, bw);
         }
         else
         {
             box = column_cell(area, area.x + master_width + column_gap,
-                              stack_width - column_gap, n - master_count,
-                              i - master_count, inner_gap, bw);
+                              stack_width - column_gap, n - m_master_count,
+                              i - m_master_count, inner_gap, bw);
         }
 
         t->set_assigned_size(box);
@@ -214,11 +218,6 @@ Workspace::arrange_monocle()
         t->set_assigned_size(box);
         wlr_scene_node_set_position(&t->tree()->node, box.x, box.y);
     }
-}
-
-void
-Workspace::arrange_manual()
-{
 }
 
 wlr_box
@@ -393,4 +392,18 @@ Workspace::to_json() const
     j["windows"] = std::move(windows);
 
     return j;
+}
+
+void
+Workspace::set_master_count(int count)
+{
+    m_master_count = std::max(1, count);
+    arrange();
+}
+
+void
+Workspace::set_master_ratio(float ratio)
+{
+    m_master_ratio = std::clamp(ratio, 0.1f, 0.9f);
+    arrange();
 }

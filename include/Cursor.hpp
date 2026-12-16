@@ -68,7 +68,8 @@ private:
     double m_grab_x{0}, m_grab_y{0};
     wlr_box m_grab_box{};
     uint32_t m_grab_edges{0};
-    bool m_grabbed_was_tiled{false};
+    bool m_grabbed_is_tiled{false};
+    float m_master_ratio_on_grab{0.5f};
 
     Listener<Cursor, wlr_pointer_motion_event> m_motion;
     Listener<Cursor, wlr_pointer_motion_absolute_event> m_motion_absolute;

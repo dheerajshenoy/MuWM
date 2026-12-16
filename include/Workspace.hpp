@@ -117,10 +117,20 @@ public:
 
     nlohmann::json to_json() const;
 
+    void set_master_count(int count);
+    void set_master_ratio(float ratio);
+
+    float master_ratio() const
+    {
+        return m_master_ratio;
+    }
+
 private:
     void arrange_master_stack();
     void arrange_monocle();
-    void arrange_manual();
+
+    int m_master_count{1};
+    float m_master_ratio{0.5f};
 
     wlr_scene_tree *m_tree{nullptr};
     wlr_scene_tree *m_fullscreen_tree{nullptr};

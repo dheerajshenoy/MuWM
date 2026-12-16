@@ -290,7 +290,9 @@ Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
     if (t.is_fullscreen() || t.xdg_toplevel()->scheduled.maximized)
         return;
 
-    m_grabbed_was_tiled = t.is_tiled();
+    m_grabbed_is_tiled = t.is_tiled();
+    if (m_grabbed_is_tiled)
+        m_master_ratio_on_grab = t.workspace()->master_ratio();
 
     const wlr_box &geo = t.xdg_toplevel()->base->geometry;
 
@@ -300,12 +302,6 @@ Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
     m_grab_x     = m_cursor->x;
     m_grab_y     = m_cursor->y;
     m_grab_box   = {t.tree()->node.x, t.tree()->node.y, geo.width, geo.height};
-
-    if (m_grabbed_was_tiled)
-    {
-        t.set_float_box(m_grab_box);
-        t.set_floating(true);
-    }
 
     // Each output's layers are separate siblings under the scene root, so a
     // window left in its own output's tree is hidden behind the layers of
@@ -361,22 +357,22 @@ Cursor::end_grab()
         wlr_scene_node_set_position(&t.tree()->node, lx - px, ly - py);
     }
 
-    if (m_grabbed_was_tiled)
+    if (m_grabbed_is_tiled)
     {
         m_grabbed->set_floating(false);
         m_grabbed->reset_float_box();
     }
 
-    m_grab              = Grab::None;
-    m_grabbed           = nullptr;
-    m_grabbed_was_tiled = false;
+    m_grab             = Grab::None;
+    m_grabbed          = nullptr;
+    m_grabbed_is_tiled = false;
 }
 
 void
 Cursor::update_grab()
 {
-    const int dx = m_cursor->x - m_grab_x;
-    const int dy = m_cursor->y - m_grab_y;
+    const int &dx = m_cursor->x - m_grab_x;
+    const int &dy = m_cursor->y - m_grab_y;
 
     if (m_grab == Grab::Move)
     {
@@ -386,6 +382,21 @@ Cursor::update_grab()
     }
 
     int width = m_grab_box.width, height = m_grab_box.height;
+
+    if (m_grabbed_is_tiled)
+    {
+        float fx;
+
+        fx = dx
+             / static_cast<float>(m_grabbed->workspace()->usable_area().width);
+
+        float ratio = m_master_ratio_on_grab + fx;
+
+        m_muwm.current_output()->current_workspace().set_master_ratio(ratio);
+
+        return;
+    }
+
     if (m_grab_edges & WLR_EDGE_LEFT)
         width -= dx;
     if (m_grab_edges & WLR_EDGE_RIGHT)
@@ -399,8 +410,6 @@ Cursor::update_grab()
     width              = std::max({width, limits.min_width, 100});
     height             = std::max({height, limits.min_height, 100});
 
-    // Compare with the size last asked for, not the one the client is showing,
-    // which lags behind
     const auto &asked = m_grabbed->xdg_toplevel()->scheduled;
     if (width == asked.width && height == asked.height)
         return;
@@ -449,8 +458,8 @@ Cursor::reload_theme()
         return;
     }
 
-    // wlr_cursor keeps a pointer to the manager it was last given, so hand it
-    // the new one before the old one is destroyed
+    // wlr_cursor keeps a pointer to the manager it was last given, so hand
+    // it the new one before the old one is destroyed
     wlr_cursor_set_xcursor(m_cursor, m_xcursor_manager, "default");
     wlr_xcursor_manager_destroy(old);
 }
