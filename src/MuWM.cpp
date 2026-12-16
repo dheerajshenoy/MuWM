@@ -902,6 +902,8 @@ MuWM::focus(Output *output)
 
     wlr_cursor_warp(m_cursor->cursor(), nullptr, box.x + box.width / 2.0,
                     box.y + box.height / 2.0);
+    // A warp only moves the pointer, so update what is under it and its shape
+    m_cursor->process_motion(now_ms());
 }
 
 void
