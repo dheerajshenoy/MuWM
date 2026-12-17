@@ -33,7 +33,7 @@ struct Config
         struct MasterStack
         {
             int master_count   = 1;
-            float master_ratio = 0.6f;
+            float master_ratio = 0.5f;
         } master_stack;
 
         struct Monocle
