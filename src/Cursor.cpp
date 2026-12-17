@@ -291,7 +291,7 @@ Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
         return;
 
     m_grabbed_is_tiled = t.is_tiled();
-    if (m_grabbed_is_tiled)
+    if (m_grabbed_is_tiled && mode == Grab::Resize)
         m_master_ratio_on_grab = t.workspace()->master_ratio();
 
     const wlr_box &geo = t.xdg_toplevel()->base->geometry;
@@ -311,11 +311,19 @@ Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
     {
         int lx = 0, ly = 0;
         wlr_scene_node_coords(&t.tree()->node, &lx, &ly);
+
+        m_grab_box.x = lx;
+        m_grab_box.y = ly;
+
+        if (t.is_tiled())
+        {
+            t.set_float_box(m_grab_box);
+            t.set_floating(true);
+        }
+
         wlr_scene_node_reparent(&t.tree()->node, &m_muwm.scene()->tree);
         wlr_scene_node_set_position(&t.tree()->node, lx, ly);
         wlr_scene_node_raise_to_top(&t.tree()->node);
-        m_grab_box.x = lx;
-        m_grab_box.y = ly;
     }
 
     if (mode == Grab::Resize)
@@ -359,8 +367,11 @@ Cursor::end_grab()
 
     if (m_grabbed_is_tiled)
     {
-        m_grabbed->set_floating(false);
-        m_grabbed->reset_float_box();
+        if (m_grab == Grab::Move)
+        {
+            m_grabbed->set_floating(false);
+            m_grabbed->reset_float_box();
+        }
     }
 
     m_grab             = Grab::None;
@@ -381,19 +392,16 @@ Cursor::update_grab()
         return;
     }
 
-    int width = m_grab_box.width, height = m_grab_box.height;
+    int width  = m_grab_box.width;
+    int height = m_grab_box.height;
 
     if (m_grabbed_is_tiled)
     {
-        float fx;
-
-        fx = dx
-             / static_cast<float>(m_grabbed->workspace()->usable_area().width);
-
+        float fx
+            = dx
+              / static_cast<float>(m_grabbed->workspace()->usable_area().width);
         float ratio = m_master_ratio_on_grab + fx;
-
         m_muwm.current_output()->current_workspace().set_master_ratio(ratio);
-
         return;
     }
 
@@ -406,15 +414,16 @@ Cursor::update_grab()
     if (m_grab_edges & WLR_EDGE_BOTTOM)
         height += dy;
 
-    const auto &limits = m_grabbed->xdg_toplevel()->current;
+    auto *xdg_toplevel = m_grabbed->xdg_toplevel();
+    const auto &limits = xdg_toplevel->current;
     width              = std::max({width, limits.min_width, 100});
     height             = std::max({height, limits.min_height, 100});
 
-    const auto &asked = m_grabbed->xdg_toplevel()->scheduled;
+    const auto &asked = xdg_toplevel->scheduled;
     if (width == asked.width && height == asked.height)
         return;
 
-    wlr_xdg_toplevel_set_size(m_grabbed->xdg_toplevel(), width, height);
+    wlr_xdg_toplevel_set_size(xdg_toplevel, width, height);
 }
 
 void
