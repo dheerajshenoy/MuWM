@@ -125,10 +125,14 @@ public:
         return m_master_ratio;
     }
 
+    std::vector<Toplevel *> column_of(Toplevel &t) const;
+
 private:
     void arrange_master_stack();
     void arrange_monocle();
 
+    void arrange_column(const std::vector<Toplevel *> &column, int x, int width,
+                        int bw);
     int m_master_count{1};
     float m_master_ratio{0.5f};
 

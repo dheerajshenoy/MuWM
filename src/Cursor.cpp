@@ -291,9 +291,6 @@ Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
         return;
 
     m_grabbed_is_tiled = t.is_tiled();
-    if (m_grabbed_is_tiled && mode == Grab::Resize)
-        m_master_ratio_on_grab = t.workspace()->master_ratio();
-
     const wlr_box &geo = t.xdg_toplevel()->base->geometry;
 
     m_grab       = mode;
@@ -302,6 +299,17 @@ Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
     m_grab_x     = m_cursor->x;
     m_grab_y     = m_cursor->y;
     m_grab_box   = {t.tree()->node.x, t.tree()->node.y, geo.width, geo.height};
+
+    if (m_grabbed_is_tiled && mode == Grab::Resize)
+    {
+        m_master_ratio_on_grab = t.workspace()->master_ratio();
+
+        if (auto [upper, lower] = resize_pair(); upper)
+        {
+            m_upper_weight_on_grab = upper->height_weight();
+            m_lower_weight_on_grab = lower->height_weight();
+        }
+    }
 
     // Each output's layers are separate siblings under the scene root, so a
     // window left in its own output's tree is hidden behind the layers of
@@ -397,11 +405,28 @@ Cursor::update_grab()
 
     if (m_grabbed_is_tiled)
     {
-        float fx
-            = dx
-              / static_cast<float>(m_grabbed->workspace()->usable_area().width);
-        float ratio = m_master_ratio_on_grab + fx;
-        m_muwm.current_output()->current_workspace().set_master_ratio(ratio);
+        Workspace &ws      = *m_grabbed->workspace();
+        const wlr_box area = ws.usable_area();
+
+        if (auto [upper, lower] = resize_pair(); upper)
+        {
+            float total = 0.0f;
+            for (const Toplevel *t : ws.column_of(*m_grabbed))
+                total += t->height_weight();
+
+            constexpr float min_weight = 0.1f;
+            const float delta
+                = std::clamp(dy / static_cast<float>(area.height) * total,
+                             min_weight - m_upper_weight_on_grab,
+                             m_lower_weight_on_grab - min_weight);
+
+            upper->set_height_weight(m_upper_weight_on_grab + delta);
+            lower->set_height_weight(m_lower_weight_on_grab - delta);
+        }
+
+        // This also re-arranges, which applies the new weights
+        ws.set_master_ratio(m_master_ratio_on_grab
+                            + dx / static_cast<float>(area.width));
         return;
     }
 
@@ -429,7 +454,7 @@ Cursor::update_grab()
 void
 Cursor::on_toplevel_commit(Toplevel &t)
 {
-    if (m_grab != Grab::Resize || m_grabbed != &t)
+    if (m_grab != Grab::Resize || m_grabbed != &t || m_grabbed_is_tiled)
         return;
 
     const wlr_box &geo = t.xdg_toplevel()->base->geometry;
@@ -547,4 +572,23 @@ Cursor::to_json() const
     j["theme"] = m_muwm.config.cursor.theme;
     j["size"]  = m_muwm.config.cursor.size;
     return j;
+}
+
+std::pair<Toplevel *, Toplevel *>
+Cursor::resize_pair() const
+{
+    const auto column = m_grabbed->workspace()->column_of(*m_grabbed);
+    if (column.size() < 2)
+        return {nullptr, nullptr};
+
+    const size_t i
+        = std::find(column.begin(), column.end(), m_grabbed) - column.begin();
+
+    // Move the border on the grabbed side, or the other one if there is no
+    // neighbour there
+    const bool use_above
+        = i > 0 && ((m_grab_edges & WLR_EDGE_TOP) || i == column.size() - 1);
+    const size_t upper = use_above ? i - 1 : i;
+
+    return {column[upper], column[upper + 1]};
 }

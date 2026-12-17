@@ -36,6 +36,7 @@ public:
     void end_grab();
     void on_toplevel_commit(Toplevel &t);
     void process_motion(uint32_t time);
+    std::pair<Toplevel *, Toplevel *> resize_pair() const;
 
 private:
     void on_motion(wlr_pointer_motion_event *);
@@ -70,6 +71,8 @@ private:
     uint32_t m_grab_edges{0};
     bool m_grabbed_is_tiled{false};
     float m_master_ratio_on_grab{0.5f};
+    float m_upper_weight_on_grab{1.0f};
+    float m_lower_weight_on_grab{1.0f};
 
     Listener<Cursor, wlr_pointer_motion_event> m_motion;
     Listener<Cursor, wlr_pointer_motion_absolute_event> m_motion_absolute;

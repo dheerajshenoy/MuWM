@@ -2,8 +2,8 @@
 
 #include "Listener.hpp"
 #include "MuWM.hpp"
-#include "wlroots.hpp"
 #include "nlohmann/json.hpp"
+#include "wlroots.hpp"
 
 #include <array>
 #include <optional>
@@ -24,6 +24,16 @@ public:
     void reset_float_box()
     {
         m_float_box.reset();
+    }
+
+    float height_weight() const
+    {
+        return m_height_weight;
+    }
+
+    void set_height_weight(float weight)
+    {
+        m_height_weight = weight;
     }
 
     void set_float_box(wlr_box float_box)
@@ -194,4 +204,6 @@ private:
         m_foreign_request_activate;
     Listener<Toplevel, wlr_foreign_toplevel_handle_v1_fullscreen_event>
         m_foreign_request_fullscreen;
+
+    float m_height_weight{1.0f};
 };

@@ -9,27 +9,6 @@
 #include <tuple>
 #include <utility>
 
-namespace
-{
-// The box for window `index` of `count` stacked vertically in a column that
-// starts at `x` and is `column_width` wide. The column is split evenly; the
-// last window also takes the remainder so the column fills the whole height.
-// The gap goes between windows, so the last one has none below it.
-wlr_box
-column_cell(const wlr_box &area, int x, int column_width, int count, int index,
-            int inner_gap, int bw)
-{
-    const int cell        = area.height / count;
-    const bool last       = index == count - 1;
-    const int cell_height = last ? area.height - cell * index : cell;
-    const int gap_below   = last ? 0 : inner_gap;
-
-    return {x + bw, area.y + cell * index + bw, column_width - 2 * bw,
-            cell_height - 2 * bw - gap_below};
-}
-
-} // namespace
-
 Workspace::Workspace(const Config &config) : m_config(config)
 {
     m_master_count = m_config.layout.master_stack.master_count;
@@ -128,73 +107,6 @@ Workspace::tiled_toplevels() const
     }
 
     return tiled;
-}
-
-void
-Workspace::arrange_master_stack()
-{
-    if (m_toplevels.empty())
-        return;
-
-    auto inner_gap = m_config.gaps.inner;
-
-    wlr_box area = usable_area(true);
-    int width    = area.width;
-    int height   = area.height;
-
-    auto tiled_windows = tiled_toplevels();
-    int n              = static_cast<int>(tiled_windows.size());
-    if (n == 0)
-        return;
-
-    int master_width;
-    if (m_master_count > 0 && n > m_master_count)
-    {
-        // Keep both columns usable even if the configured ratio is extreme
-        master_width = static_cast<int>(width * m_master_ratio);
-    }
-    else
-        master_width = width;
-
-    const int stack_width = width - master_width;
-
-    // The gap goes between the two columns, so it only exists when there is a
-    // stack. It comes out of the stack column's side of the split
-    const int column_gap = stack_width > 0 ? inner_gap : 0;
-
-    const int bw
-        = tiled_windows.front()->hides_border() ? 0 : m_config.border.width;
-    for (int i = 0; i < n; i++)
-    {
-        Toplevel *t = tiled_windows[i];
-
-        if (n == 1)
-        {
-            const wlr_box box{area.x + bw, area.y + bw, width - 2 * bw,
-                              height - 2 * bw};
-
-            t->set_assigned_size(box);
-            wlr_scene_node_set_position(&t->tree()->node, box.x, box.y);
-            return;
-        }
-
-        wlr_box box;
-        if (m_master_count > 0 && i < m_master_count)
-        {
-            // With fewer windows than master slots, split among those present
-            box = column_cell(area, area.x, master_width,
-                              std::min(m_master_count, n), i, inner_gap, bw);
-        }
-        else
-        {
-            box = column_cell(area, area.x + master_width + column_gap,
-                              stack_width - column_gap, n - m_master_count,
-                              i - m_master_count, inner_gap, bw);
-        }
-
-        t->set_assigned_size(box);
-        wlr_scene_node_set_position(&t->tree()->node, box.x, box.y);
-    }
 }
 
 void
@@ -406,4 +318,80 @@ Workspace::set_master_ratio(float ratio)
 {
     m_master_ratio = std::clamp(ratio, 0.1f, 0.9f);
     arrange();
+}
+
+void
+Workspace::arrange_master_stack()
+{
+    const auto tiled = tiled_toplevels();
+    if (tiled.empty())
+        return;
+
+    const wlr_box area = usable_area(true);
+    const int n        = static_cast<int>(tiled.size());
+
+    const bool has_stack   = n > m_master_count;
+    const int master_width = has_stack
+                                 ? static_cast<int>(area.width * m_master_ratio)
+                                 : area.width;
+
+    const int bw = tiled.front()->hides_border() ? 0 : m_config.border.width;
+
+    arrange_column(column_of(*tiled.front()), area.x, master_width, bw);
+
+    if (has_stack)
+    {
+        const int gap = m_config.gaps.inner;
+        arrange_column(column_of(*tiled[m_master_count]),
+                       area.x + master_width + gap,
+                       area.width - master_width - gap, bw);
+    }
+}
+
+std::vector<Toplevel *>
+Workspace::column_of(Toplevel &t) const
+{
+    const auto tiled = tiled_toplevels();
+    const auto it    = std::find(tiled.begin(), tiled.end(), &t);
+    if (it == tiled.end())
+        return {};
+
+    const auto split
+        = tiled.begin() + std::min<int>(m_master_count, tiled.size());
+
+    if (it < split)
+        return {tiled.begin(), split};
+
+    return {split, tiled.end()};
+}
+
+void
+Workspace::arrange_column(const std::vector<Toplevel *> &column, int x,
+                          int width, int bw)
+{
+    const wlr_box area = usable_area(true);
+
+    float total = 0.0f;
+    for (const Toplevel *t : column)
+        total += t->height_weight();
+
+    float used = 0.0f;
+    int top    = 0;
+    for (Toplevel *t : column)
+    {
+        used += t->height_weight();
+
+        // Working from the running total means no pixels are left over
+        const bool last = t == column.back();
+        const int bottom
+            = last ? area.height : static_cast<int>(area.height * used / total);
+        const int gap = last ? 0 : m_config.gaps.inner;
+
+        const wlr_box box{x + bw, area.y + top + bw, width - 2 * bw,
+                          bottom - top - 2 * bw - gap};
+
+        t->set_assigned_size(box);
+        wlr_scene_node_set_position(&t->tree()->node, box.x, box.y);
+        top = bottom;
+    }
 }
