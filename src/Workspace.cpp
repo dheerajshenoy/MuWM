@@ -124,8 +124,9 @@ Workspace::arrange_monocle()
         const int bw = t->hides_border() ? 0 : m_config.border.width;
 
         wlr_box area = usable_area(false);
-        const wlr_box box{area.x + bw, area.y + bw, area.width - 2 * bw,
-                          area.height - 2 * bw};
+        const int th = t->titlebar_height();
+        const wlr_box box{area.x + bw, area.y + bw + th, area.width - 2 * bw,
+                          area.height - 2 * bw - th};
 
         t->set_assigned_size(box);
         wlr_scene_node_set_position(&t->tree()->node, box.x, box.y);
@@ -387,8 +388,9 @@ Workspace::arrange_column(const std::vector<Toplevel *> &column, int x,
             = last ? area.height : static_cast<int>(area.height * used / total);
         const int gap = last ? 0 : m_config.gaps.inner;
 
-        const wlr_box box{x + bw, area.y + top + bw, width - 2 * bw,
-                          bottom - top - 2 * bw - gap};
+        const int th = t->titlebar_height();
+        const wlr_box box{x + bw, area.y + top + bw + th, width - 2 * bw,
+                          bottom - top - 2 * bw - gap - th};
 
         t->set_assigned_size(box);
         wlr_scene_node_set_position(&t->tree()->node, box.x, box.y);

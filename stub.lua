@@ -118,6 +118,7 @@ muwm.keymap.set = function(key, action) end
 ---Sets the options for the compositor
 ---@field cursor CursorOptions? The cursor options for the compositor
 ---@field border BorderOptions? The border options for the compositor
+---@field titlebar TitlebarOptions? The titlebar options for the compositor
 ---@field gaps GapsOptions? The gaps options for the compositor
 ---@field keyboard KeyboardOptions? The keyboard options for the compositor
 ---@field mouse MouseOptions? The mouse options for the compositor
@@ -143,6 +144,15 @@ muwm.opt = {}
 ---@field smart boolean? Whether to use smart borders (only show borders when there are multiple windows)
 ---@field width number? The width of the border in pixels
 muwm.opt.border = {}
+
+---@class TitlebarOptions
+---Sets the titlebar options (drawn by the compositor above each window)
+---@field enabled boolean? Whether to draw titlebars
+---@field height number? The height of the titlebar in pixels
+---@field font_size number? The font size of the title
+---@field font_family string? The font family of the title, e.g. "sans-serif"
+---@field smart boolean? Whether to hide the titlebar where the border is hidden (e.g. a single window with smart borders)
+muwm.opt.titlebar = {}
 
 ---@class GapsOptions
 ---Sets the gaps options for the compositor

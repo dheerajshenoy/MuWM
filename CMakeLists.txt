@@ -12,6 +12,9 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(DEPS REQUIRED IMPORTED_TARGET
     wlroots-0.20
     wayland-server
+    pango
+    pangocairo
+    cairo
     libinput
     xkbcommon)
 
@@ -39,6 +42,7 @@ add_executable(${PROJECT_NAME}
     src/EventDispatcher.cpp
     src/IdleInhibitor.cpp
     src/util.cpp
+    src/CairoBuffer.cpp
 )
 
 pkg_get_variable(WP_DIR wayland-protocols pkgdatadir)

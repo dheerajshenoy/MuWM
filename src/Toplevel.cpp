@@ -1,5 +1,6 @@
 #include "Toplevel.hpp"
 
+#include "CairoBuffer.hpp"
 #include "Cursor.hpp"
 #include "Output.hpp"
 
@@ -14,7 +15,8 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
     m_shadow_tree = wlr_scene_tree_create(m_tree);
     m_blur_tree   = wlr_scene_tree_create(m_tree);
 #endif
-    m_border_tree = wlr_scene_tree_create(m_tree);
+    m_border_tree   = wlr_scene_tree_create(m_tree);
+    m_titlebar_tree = wlr_scene_tree_create(m_tree);
 
     // The window and its popups are separate branches, so that on_commit can
     // crop the window alone. Popups are created second, so they draw on top
@@ -54,6 +56,9 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
                             &Toplevel::on_title_or_appid_change);
     m_appid_changed.connect(&m_xdg_toplevel->events.set_app_id, this,
                             &Toplevel::on_title_or_appid_change);
+
+    m_titlebar_rect = wlr_scene_rect_create(
+        m_titlebar_tree, 0, 0, m_muwm.config.border.unfocused_color);
 
     for (auto &rect : m_border)
         rect = wlr_scene_rect_create(m_border_tree, 0, 0,
@@ -276,7 +281,6 @@ Toplevel::on_destroy(void * /*data */)
 {
     // wlroots only destroys surface_tree; the container and the borders in
     // it are ours to destroy
-
     wlr_scene_node_destroy(&m_tree->node);
 
     set_icon(nullptr);
@@ -571,11 +575,12 @@ Toplevel::update_border()
 
     const int b = m_muwm.config.border.width, w = geo.width, h = geo.height;
 
+    const int th           = titlebar_height();
     const wlr_box boxes[4] = {
-        {-b, -b, w + 2 * b, b}, // top
-        {-b, h, w + 2 * b, b},  // bottom
-        {-b, 0, b, h},          // left
-        {w, 0, b, h},           // right
+        {-b, -b - th, w + 2 * b, b}, // top
+        {-b, h, w + 2 * b, b},       // bottom
+        {-b, -th, b, h + th},        // left
+        {w, -th, b, h + th},         // right
     };
 
     const bool is_sticky = this->is_sticky();
@@ -598,16 +603,37 @@ Toplevel::update_border()
         unfocused = m_muwm.config.border.unfocused_color;
     }
 
+    wlr_scene_node_set_enabled(&m_titlebar_rect->node, th > 0);
+    if (th > 0)
+    {
+        wlr_scene_node_set_position(&m_titlebar_rect->node, 0, -th);
+        wlr_scene_rect_set_size(m_titlebar_rect, geo.width, th);
+        wlr_scene_rect_set_color(m_titlebar_rect,
+                                 m_xdg_toplevel->current.activated ? focused
+                                                                   : unfocused);
+
+        // Re-render only when the width changed; title changes are handled
+        // in on_title_or_appid_change
+        if (geo.width != m_titlebar_width)
+        {
+            m_titlebar_width = geo.width;
+            update_titlebar_title();
+        }
+    }
+
+    if (m_titlebar_scene_buffer)
+        wlr_scene_node_set_enabled(&m_titlebar_scene_buffer->node, th > 0);
+
     if (hides_border())
     {
         for (int i = 0; i < 4; ++i)
             wlr_scene_node_set_enabled(&m_border[i]->node, false);
+
         return;
     }
 
     for (int i = 0; i < 4; ++i)
     {
-        // Fake fullscreen tells the client it's fullscreen but keeps the border
         wlr_scene_node_set_enabled(&m_border[i]->node, true);
         wlr_scene_node_set_position(&m_border[i]->node, boxes[i].x, boxes[i].y);
         wlr_scene_rect_set_size(m_border[i], boxes[i].width, boxes[i].height);
@@ -659,7 +685,8 @@ Toplevel::update_shadow()
                               geo.height + 2 * br);
 
     wlr_scene_shadow_set_clipped_region(
-        m_shadow, {(int)(br - ox), (int)(br - oy), geo.width, geo.height});
+        m_shadow, {{static_cast<int>((br - ox)), static_cast<int>((br - oy)),
+                    geo.width, geo.height}});
 
     wlr_scene_node_set_position(&m_shadow->node, -br + ox, -br + oy);
 
@@ -745,6 +772,8 @@ Toplevel::on_title_or_appid_change(void *)
         wlr_ext_foreign_toplevel_handle_v1_update_state(m_foreign_handle,
                                                         &state);
     }
+
+    update_titlebar_title();
 
     if (m_toplevel_handle)
     {
@@ -910,4 +939,49 @@ Toplevel::to_json() const
         j["workspace"] = nullptr;
 
     return j;
+}
+
+int
+Toplevel::titlebar_height() const
+{
+    const auto &titlebar = m_muwm.config.titlebar;
+
+    if (!titlebar.enabled || is_fullscreen())
+        return 0;
+
+    if (titlebar.smart && hides_border())
+        return 0;
+
+    return titlebar.height;
+}
+
+void
+Toplevel::update_titlebar_title(float scale)
+{
+    constexpr int padding = 8;
+
+    const auto &cfg = m_muwm.config.titlebar;
+    const int th    = titlebar_height();
+    // Title can be null until the client sets it
+    const char *title = m_xdg_toplevel->title ? m_xdg_toplevel->title : "";
+
+    int width  = 0;
+    int height = 0;
+
+    CairoBuffer::Style style;
+    style.font      = cfg.font_family + " " + std::to_string(cfg.font_size);
+    style.max_width = std::max(1, m_titlebar_width - 2 * padding);
+
+    wlr_buffer *buf = CairoBuffer::create(title, scale, style, width, height);
+
+    if (!m_titlebar_scene_buffer)
+        m_titlebar_scene_buffer = wlr_scene_buffer_create(m_titlebar_tree, buf);
+    else
+        wlr_scene_buffer_set_buffer(m_titlebar_scene_buffer, buf);
+
+    wlr_scene_buffer_set_dest_size(m_titlebar_scene_buffer, width, height);
+    // The titlebar rect sits at y = -th; centre the text vertically in it
+    wlr_scene_node_set_position(&m_titlebar_scene_buffer->node, padding,
+                                -th + (th - height) / 2);
+    wlr_buffer_drop(buf);
 }

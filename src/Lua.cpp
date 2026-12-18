@@ -6,6 +6,7 @@
 #include "Pointer.hpp"
 #include "Toplevel.hpp"
 #include "Workspace.hpp"
+#include "util.hpp"
 
 // clang-format off
 #include <lua.hpp>
@@ -136,7 +137,8 @@ static void
 set_default_layout(Config &c, const luabridge::LuaRef &v)
 {
     if (v.isString())
-        if (auto layout = layout_from_string(v.cast<std::string>().value()))
+        if (auto layout
+            = util::layout_from_string(v.cast<std::string>().value()))
         {
             c.default_layout = *layout;
             return;
@@ -352,6 +354,14 @@ MuWM::init_lua()
                 .addPropertyReadWrite("socket_path", &Config::IPC::socket_path)
             .endClass()
 
+            .beginClass<Config::Titlebar>("TitlebarOptions")
+                .addPropertyReadWrite("enabled", &Config::Titlebar::enabled)
+                .addPropertyReadWrite("height", &Config::Titlebar::height)
+                .addPropertyReadWrite("font_size", &Config::Titlebar::font_size)
+                .addPropertyReadWrite("smart", &Config::Titlebar::smart)
+                .addPropertyReadWrite("font_family", &Config::Titlebar::font_family)
+            .endClass()
+
             .beginClass<Config::Blur>("BlurOptions")
                 .addPropertyReadWrite("enabled", &Config::Blur::enabled)
                 .addPropertyReadWrite("radius", &Config::Blur::radius)
@@ -463,6 +473,17 @@ MuWM::init_lua()
                         set_color(c->border.unfocused_color, t["unfocused_color"]);
                         set_color(c->border.sticky_focused_color, t["sticky_focused_color"]);
                         set_color(c->border.sticky_unfocused_color, t["sticky_unfocused_color"]);
+                        })
+
+                .addProperty("titlebar",
+                        +[](const Config* c) { return const_cast<Config::Titlebar*>(&c->titlebar); },
+                        +[](Config* c, luabridge::LuaRef t) {
+                        if (!t.isTable()) return;
+                        read_field(t, "enabled", c->titlebar.enabled);
+                        read_field(t, "height", c->titlebar.height);
+                        read_field(t, "font_size", c->titlebar.font_size);
+                        read_field(t, "smart", c->titlebar.smart);
+                        read_field(t, "font_family", c->titlebar.font_family);
                         })
 
                 .addProperty("ipc",
@@ -834,6 +855,8 @@ MuWM::__do_reload()
     {
         t->update_shadow();
         t->update_blur();
+        t->update_border();
+        t->update_titlebar_title();
     }
 
     apply_blur();

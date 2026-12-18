@@ -135,8 +135,9 @@ public:
     void update_opacity();
     void update_shadow();
     bool hides_border() const;
-
+    int titlebar_height() const;
     nlohmann::json to_json() const;
+    void update_titlebar_title(float scale = 1.0f);
 
 private:
     void on_request_move(void *);
@@ -163,6 +164,7 @@ private:
     // for the border rectangles (so that it's not captured when
     // screenrecording etc.)
     wlr_box m_assigned_size{};
+    wlr_scene_tree *m_titlebar_tree{nullptr};
     wlr_scene_tree *m_border_tree{nullptr};
     wlr_scene_tree *m_surface_tree{nullptr}; // holds the two trees below
     wlr_scene_tree *m_content_tree{nullptr}; // the window itself
@@ -175,6 +177,7 @@ private:
 #endif
     wlr_scene_tree *m_tree{nullptr};
     Workspace *m_workspace{nullptr};
+    wlr_scene_rect *m_titlebar_rect{nullptr};
     std::array<wlr_scene_rect *, 4> m_border{};
     wlr_ext_foreign_toplevel_handle_v1 *m_foreign_handle{nullptr};
     wlr_foreign_toplevel_handle_v1 *m_toplevel_handle{nullptr};
@@ -204,6 +207,9 @@ private:
         m_foreign_request_activate;
     Listener<Toplevel, wlr_foreign_toplevel_handle_v1_fullscreen_event>
         m_foreign_request_fullscreen;
+
+    wlr_scene_buffer *m_titlebar_scene_buffer{nullptr};
+    int m_titlebar_width{0}; // width the title was last rendered for
 
     float m_height_weight{1.0f};
 };

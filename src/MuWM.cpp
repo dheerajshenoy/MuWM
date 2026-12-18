@@ -12,6 +12,7 @@
 #include "Workspace.hpp"
 #include "lua.hpp"
 #include "nlohmann/json.hpp"
+#include "util.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -2167,7 +2168,7 @@ MuWM::set_layout(const std::string &name)
     if (!o)
         return;
 
-    const auto layout = layout_from_string(name);
+    const auto layout = util::layout_from_string(name);
     if (!layout)
         throw std::invalid_argument("Unknown layout name: " + name);
 

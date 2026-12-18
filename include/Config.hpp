@@ -28,6 +28,15 @@ struct Config
     // Warp the pointer to the output that gains focus
     bool cursor_warp_on_output_switch = true;
 
+    struct Titlebar
+    {
+        bool enabled            = true;
+        int height              = 24;
+        int font_size           = 12;
+        bool smart              = true;
+        std::string font_family = "sans-serif";
+    } titlebar;
+
     struct Layout
     {
         struct MasterStack
