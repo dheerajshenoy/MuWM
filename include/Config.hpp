@@ -16,6 +16,12 @@ enum class FocusOnActivation
     None,
 };
 
+enum class TitleBarIconPosition
+{
+    Left,
+    Right,
+};
+
 struct Config
 {
     LayoutType default_layout             = LayoutType::MasterStack;
@@ -35,6 +41,15 @@ struct Config
         int font_size           = 12;
         bool smart              = true;
         std::string font_family = "sans-serif";
+        bool floating_only      = false;
+
+        struct Icon
+        {
+            bool enabled                  = true;
+            int size                      = 24;
+            std::string theme             = "";
+            TitleBarIconPosition position = TitleBarIconPosition::Left;
+        } icon;
     } titlebar;
 
     struct Layout

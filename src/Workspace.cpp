@@ -117,7 +117,7 @@ Workspace::arrange_monocle()
 
     for (Toplevel *t : m_toplevels)
     {
-        if (t->floating() || t->xdg_toplevel()->scheduled.maximized
+        if (t->floating() || t->maximized()
             || t->is_fullscreen())
             continue;
 
@@ -187,7 +187,7 @@ Workspace::find_adjacent(Toplevel &from, wlr_direction direction)
     };
     auto spans = [horizontal](Toplevel *t)
     {
-        const wlr_box &g = t->xdg_toplevel()->base->geometry;
+        const wlr_box &g = t->geometry();
         const int x = t->tree()->node.x, y = t->tree()->node.y;
         const Span sx{x, x + g.width}, sy{y, y + g.height};
         return horizontal ? std::pair{sx, sy} : std::pair{sy, sx};

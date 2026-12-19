@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(WITH_SCENEFX OFF CACHE BOOL "Enable SceneFX support")
+set(WITH_XWAYLAND ON CACHE BOOL "Enable XWayland support")
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(DEPS REQUIRED IMPORTED_TARGET
@@ -22,6 +23,10 @@ pkg_check_modules(LUAJIT REQUIRED IMPORTED_TARGET luajit)
 
 if (WITH_SCENEFX)
     pkg_check_modules(SCENEFX REQUIRED IMPORTED_TARGET scenefx-0.5)
+endif()
+
+if (WITH_XWAYLAND)
+    pkg_check_modules(XWAYLAND REQUIRED IMPORTED_TARGET xwayland)
 endif()
 
 add_executable(${PROJECT_NAME}
@@ -43,6 +48,7 @@ add_executable(${PROJECT_NAME}
     src/IdleInhibitor.cpp
     src/util.cpp
     src/CairoBuffer.cpp
+    src/Unmanaged.cpp
 )
 
 pkg_get_variable(WP_DIR wayland-protocols pkgdatadir)
@@ -86,6 +92,12 @@ else()
     target_link_libraries(${PROJECT_NAME} PRIVATE
         PkgConfig::DEPS
         PkgConfig::LUAJIT)
+endif()
+
+if (WITH_XWAYLAND)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE WITH_XWAYLAND)
+    target_link_libraries(${PROJECT_NAME} PRIVATE
+        PkgConfig::XWAYLAND)
 endif()
 
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wno-missing-field-initializers)

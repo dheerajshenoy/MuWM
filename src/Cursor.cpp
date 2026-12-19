@@ -234,7 +234,7 @@ Cursor::on_button(wlr_pointer_button_event *e)
 
                 int lx = 0, ly = 0;
                 wlr_scene_node_coords(&t->tree()->node, &lx, &ly);
-                wlr_box &geometry = t->xdg_toplevel()->base->geometry;
+                const wlr_box geometry = t->geometry();
 
                 const int center_x = lx + geometry.width / 2;
                 const int center_y = ly + geometry.height / 2;
@@ -287,11 +287,11 @@ Cursor::on_set_cursor(wlr_seat_pointer_request_set_cursor_event *e)
 void
 Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
 {
-    if (t.is_fullscreen() || t.xdg_toplevel()->scheduled.maximized)
+    if (t.is_fullscreen() || t.maximized())
         return;
 
     m_grabbed_is_tiled = t.is_tiled();
-    const wlr_box &geo = t.xdg_toplevel()->base->geometry;
+    const wlr_box geo = t.geometry();
 
     m_grab       = mode;
     m_grabbed    = &t;
@@ -335,7 +335,7 @@ Cursor::begin_grab(Toplevel &t, Grab mode, uint32_t edges)
     }
 
     if (mode == Grab::Resize)
-        wlr_xdg_toplevel_set_resizing(t.xdg_toplevel(), true);
+        t.send_resizing(true);
 
     wlr_seat_pointer_clear_focus(m_muwm.seat());
     wlr_cursor_set_xcursor(
@@ -352,7 +352,7 @@ Cursor::end_grab()
         return;
 
     if (m_grab == Grab::Resize)
-        wlr_xdg_toplevel_set_resizing(m_grabbed->xdg_toplevel(), false);
+        m_grabbed->send_resizing(false);
 
     Toplevel &t = *m_grabbed;
     if (t.workspace())
@@ -439,16 +439,17 @@ Cursor::update_grab()
     if (m_grab_edges & WLR_EDGE_BOTTOM)
         height += dy;
 
-    auto *xdg_toplevel = m_grabbed->xdg_toplevel();
-    const auto &limits = xdg_toplevel->current;
-    width              = std::max({width, limits.min_width, 100});
-    height             = std::max({height, limits.min_height, 100});
+    int min_w = 0, min_h = 0;
+    m_grabbed->min_size(min_w, min_h);
+    width  = std::max({width, min_w, 100});
+    height = std::max({height, min_h, 100});
 
-    const auto &asked = xdg_toplevel->scheduled;
-    if (width == asked.width && height == asked.height)
+    int asked_w = 0, asked_h = 0;
+    m_grabbed->scheduled_size(asked_w, asked_h);
+    if (width == asked_w && height == asked_h)
         return;
 
-    wlr_xdg_toplevel_set_size(xdg_toplevel, width, height);
+    m_grabbed->send_size(width, height);
 }
 
 void
@@ -457,7 +458,7 @@ Cursor::on_toplevel_commit(Toplevel &t)
     if (m_grab != Grab::Resize || m_grabbed != &t || m_grabbed_is_tiled)
         return;
 
-    const wlr_box &geo = t.xdg_toplevel()->base->geometry;
+    const wlr_box geo = t.geometry();
     int x = t.tree()->node.x, y = t.tree()->node.y;
 
     if (m_grab_edges & WLR_EDGE_LEFT)

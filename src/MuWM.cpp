@@ -9,6 +9,7 @@
 #include "Pointer.hpp"
 #include "Popup.hpp"
 #include "Toplevel.hpp"
+#include "Unmanaged.hpp"
 #include "Workspace.hpp"
 #include "lua.hpp"
 #include "nlohmann/json.hpp"
@@ -17,6 +18,7 @@
 #include <algorithm>
 #include <charconv>
 #include <csignal>
+#include <sys/wait.h>
 #include <cstdlib>
 #include <cstring>
 #include <optional>
@@ -155,24 +157,25 @@ MuWM::~MuWM()
     m_new_keyboard_shortcuts_inhibit_listener.disconnect();
 
     xkb_keymap_unref(m_keymap);
-
-    // The bindings and listeners hold Lua references, which must go before
-    // the state
     m_keybindings.clear();
     m_event_dispatcher.clear();
     if (m_L)
         lua_close(m_L);
 
-    // init() may have failed part way, so anything here can be null
     if (!m_display)
         return;
 
     wl_display_destroy_clients(m_display);
 
+#ifdef WITH_XWAYLAND
+    m_xwayland_surface_listener.disconnect();
+    if (m_xwayland)
+        wlr_xwayland_destroy(m_xwayland);
+#endif
+
     m_cursor.reset(); // important to destroy the cursor before the seat, since
                       // it uses the seat
 
-    // Destroys the remaining outputs, so the scene must still be alive
     if (m_backend)
         wlr_backend_destroy(m_backend);
     if (m_scene)
@@ -206,8 +209,9 @@ MuWM::~MuWM()
 bool
 MuWM::init()
 {
-    // Let the kernel reap spawned programs, so they don't linger as zombies
-    ::signal(SIGCHLD, SIG_IGN);
+    // SIGCHLD must stay at its default: an ignored signal survives exec, and
+    // Xwayland (started by wlroots) needs to wait for its xkbcomp helper.
+    // spawn() double-forks, so spawned programs never become zombies
 
     m_display = wl_display_create();
     if (!created(m_display, "Wayland display"))
@@ -459,6 +463,17 @@ MuWM::init()
 
     apply_blur();
 
+#ifdef WITH_XWAYLAND
+    // TODO: Make lazy configurable
+    m_xwayland = wlr_xwayland_create(m_display, m_compositor, true);
+    if (!created(m_xwayland, "wlr_xwayland"))
+        return false;
+
+    m_xwayland_surface_listener.connect(&m_xwayland->events.new_surface, this,
+                                        &MuWM::on_xwayland_surface);
+    setenv("DISPLAY", m_xwayland->display_name, true);
+#endif
+
     m_drag_icon_tree = wlr_scene_tree_create(&m_scene->tree);
     if (!created(m_drag_icon_tree, "drag icon scene tree"))
         return false;
@@ -558,6 +573,10 @@ MuWM::init()
     m_seat = wlr_seat_create(m_display, "seat0");
     if (!created(m_seat, "wlr_seat"))
         return false;
+
+#ifdef WITH_XWAYLAND
+    wlr_xwayland_set_seat(m_xwayland, m_seat);
+#endif
 
     m_new_input_listener.connect(&m_backend->events.new_input, this,
                                  &MuWM::on_new_input_device);
@@ -712,8 +731,11 @@ MuWM::spawn(const std::string &cmd, const std::vector<std::string> &args)
 
     if (pid == 0)
     {
-        // An ignored signal survives exec, so give the program the default
-        ::signal(SIGCHLD, SIG_DFL);
+        // Fork again and let this process exit: the program is then adopted
+        // by init, which reaps it, so we never have to wait for it
+        if (::fork() != 0)
+            ::_exit(0);
+
         sigset_t none;
         sigemptyset(&none);
         sigprocmask(SIG_SETMASK, &none, nullptr);
@@ -738,6 +760,8 @@ MuWM::spawn(const std::string &cmd, const std::vector<std::string> &args)
         ::_exit(127);
     }
 
+    // The intermediate child exits at once
+    ::waitpid(pid, nullptr, 0);
     return true;
 }
 
@@ -893,7 +917,7 @@ MuWM::focus(Output *output)
     {
         int x = 0, y = 0;
         wlr_scene_node_coords(&t->tree()->node, &x, &y);
-        const wlr_box &g = t->xdg_toplevel()->base->geometry;
+        const wlr_box &g = t->geometry();
         box              = wlr_box{x, y, g.width, g.height};
     }
     else
@@ -914,8 +938,7 @@ MuWM::focus(Toplevel *t)
         return;
 
     if (m_exclusive_layer
-        && t->xdg_toplevel()->base->surface
-               != m_exclusive_layer->layer_surface()->surface)
+        && t->surface() != m_exclusive_layer->layer_surface()->surface)
         return;
 
     auto o           = t->workspace()->output();
@@ -926,7 +949,7 @@ MuWM::focus(Toplevel *t)
         o->show_workspace(n);
     }
 
-    focus(t->xdg_toplevel()->base->surface);
+    focus(t->surface());
 }
 
 void
@@ -985,7 +1008,7 @@ MuWM::focus(wlr_surface *surface)
     {
         if (auto *mc = t->modal_child())
         {
-            surface = mc->xdg_toplevel()->base->surface;
+            surface = mc->surface();
         }
     }
 
@@ -1111,7 +1134,7 @@ MuWM::init_commands()
     m_commands.add({"toggle-maximize", [toplevel_in_focus](const std::string &)
     {
         if (Toplevel *t = toplevel_in_focus())
-            t->set_maximized(!t->xdg_toplevel()->scheduled.maximized);
+            t->set_maximized(!t->maximized());
     }, "Toggle maximize on the focused window"});
 
     m_commands.add({"toggle-floating", [toplevel_in_focus](const std::string &)
@@ -1153,13 +1176,8 @@ MuWM::init_commands()
 void
 MuWM::kill_focused()
 {
-    if (wlr_surface *surface = m_seat->keyboard_state.focused_surface)
-    {
-        if (auto *toplevel = wlr_xdg_toplevel_try_from_wlr_surface(surface))
-        {
-            wlr_xdg_toplevel_send_close(toplevel);
-        }
-    }
+    if (Toplevel *t = focused_toplevel())
+        t->close();
 }
 
 void
@@ -1347,7 +1365,7 @@ MuWM::raise(Toplevel &toplevel)
     wlr_scene_node_raise_to_top(&toplevel.tree()->node);
 
     for (auto &child : m_toplevels)
-        if (child->xdg_toplevel()->parent == toplevel.xdg_toplevel())
+        if (child->parent() == &toplevel)
             raise(*child); // dialogs can have their own dialogs
 }
 
@@ -1372,7 +1390,7 @@ MuWM::collect_family(Toplevel &root, std::vector<Toplevel *> &out)
     out.push_back(&root);
 
     for (auto &child : m_toplevels)
-        if (child->xdg_toplevel()->parent == root.xdg_toplevel())
+        if (child->parent() == &root)
             collect_family(*child, out);
 }
 
@@ -1399,6 +1417,26 @@ MuWM::on_new_layer_surface(wlr_layer_surface_v1 *layer_surface)
         return;
     }
     m_layer_surfaces.push_back(std::move(ls));
+}
+
+void
+MuWM::on_xwayland_surface(wlr_xwayland_surface *xsurface)
+{
+#ifdef WITH_XWAYLAND
+    // Menus, tooltips and dropdowns position themselves: don't tile them
+    if (xsurface->override_redirect)
+    {
+        m_unmanaged.push_back(std::make_unique<Unmanaged>(*this, xsurface));
+        return;
+    }
+    m_toplevels.push_back(std::make_unique<Toplevel>(*this, xsurface));
+#endif
+}
+
+void
+MuWM::remove_unmanaged(Unmanaged *u)
+{
+    std::erase_if(m_unmanaged, [u](const auto &p) { return p.get() == u; });
 }
 
 void
@@ -1637,7 +1675,7 @@ MuWM::refocus()
         target = m_exclusive_layer->layer_surface()->surface;
     else if (Output *o = current_output())
         if (Toplevel *t = o->current_workspace().focused())
-            target = t->xdg_toplevel()->base->surface;
+            target = t->surface();
 
     if (!target)
         return;
@@ -1698,7 +1736,7 @@ void
 MuWM::toggle_maximize()
 {
     if (Toplevel *t = focused_toplevel())
-        t->set_maximized(!t->xdg_toplevel()->scheduled.maximized);
+        t->set_maximized(!t->maximized());
 }
 
 void
@@ -1753,7 +1791,7 @@ MuWM::on_toplevel_capture_request(
 void
 MuWM::set_activated(Toplevel *toplevel, bool activated)
 {
-    wlr_xdg_toplevel_set_activated(toplevel->xdg_toplevel(), activated);
+    toplevel->activate(activated);
     if (toplevel->toplevel_handle()) // null while unmapped
         wlr_foreign_toplevel_handle_v1_set_activated(
             toplevel->toplevel_handle(), activated);

@@ -183,6 +183,28 @@ set_focus_on_activation(Config &c, const luabridge::LuaRef &v)
                        "\"urgent\", \"focus\" or \"none\"");
 }
 
+static std::string
+icon_position_to_string(TitleBarIconPosition value)
+{
+    return value == TitleBarIconPosition::Right ? "right" : "left";
+}
+
+static void
+set_icon_position(TitleBarIconPosition &dst, const luabridge::LuaRef &v)
+{
+    const std::string name
+        = v.isString() ? v.cast<std::string>().value() : std::string{};
+
+    for (auto value : {TitleBarIconPosition::Left, TitleBarIconPosition::Right})
+        if (name == icon_position_to_string(value))
+        {
+            dst = value;
+            return;
+        }
+
+    wlr_log(WLR_ERROR, "titlebar.icon.position must be \"left\" or \"right\"");
+}
+
 // Reads one entry of muwm.opt.outputs. Invalid fields are logged and left
 // unset, so the rest of the entry still applies.
 static Config::OutputConfig
@@ -354,12 +376,31 @@ MuWM::init_lua()
                 .addPropertyReadWrite("socket_path", &Config::IPC::socket_path)
             .endClass()
 
+            .beginClass<Config::Titlebar::Icon>("TitlebarIconOptions")
+                .addPropertyReadWrite("enabled", &Config::Titlebar::Icon::enabled)
+                .addPropertyReadWrite("size", &Config::Titlebar::Icon::size)
+                .addPropertyReadWrite("theme", &Config::Titlebar::Icon::theme)
+                .addProperty("position",
+                        +[](const Config::Titlebar::Icon* i) { return icon_position_to_string(i->position); },
+                        +[](Config::Titlebar::Icon* i, luabridge::LuaRef v) { set_icon_position(i->position, v); })
+            .endClass()
+
             .beginClass<Config::Titlebar>("TitlebarOptions")
                 .addPropertyReadWrite("enabled", &Config::Titlebar::enabled)
                 .addPropertyReadWrite("height", &Config::Titlebar::height)
                 .addPropertyReadWrite("font_size", &Config::Titlebar::font_size)
                 .addPropertyReadWrite("smart", &Config::Titlebar::smart)
                 .addPropertyReadWrite("font_family", &Config::Titlebar::font_family)
+                .addPropertyReadWrite("floating_only", &Config::Titlebar::floating_only)
+                .addProperty("icon",
+                        +[](const Config::Titlebar* t) { return const_cast<Config::Titlebar::Icon*>(&t->icon); },
+                        +[](Config::Titlebar* t, luabridge::LuaRef v) {
+                        if (!v.isTable()) return;
+                        read_field(v, "enabled", t->icon.enabled);
+                        read_field(v, "size", t->icon.size);
+                        read_field(v, "theme", t->icon.theme);
+                        set_icon_position(t->icon.position, v["position"]);
+                        })
             .endClass()
 
             .beginClass<Config::Blur>("BlurOptions")
@@ -484,6 +525,16 @@ MuWM::init_lua()
                         read_field(t, "font_size", c->titlebar.font_size);
                         read_field(t, "smart", c->titlebar.smart);
                         read_field(t, "font_family", c->titlebar.font_family);
+                        read_field(t, "floating_only", c->titlebar.floating_only);
+                        const luabridge::LuaRef icon = t["icon"];
+                        if (icon.isTable())
+                        {
+                            read_field(icon, "enabled", c->titlebar.icon.enabled);
+                            read_field(icon, "size", c->titlebar.icon.size);
+                            read_field(icon, "theme", c->titlebar.icon.theme);
+                            if (!icon["position"].isNil())
+                                set_icon_position(c->titlebar.icon.position, icon["position"]);
+                        }
                         })
 
                 .addProperty("ipc",

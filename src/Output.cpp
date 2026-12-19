@@ -341,7 +341,7 @@ Output::show_workspace(int n)
     new_ws.set_enabled(true);
 
     if (Toplevel *t = new_ws.focused())
-        m_muwm->focus(t->xdg_toplevel()->base->surface);
+        m_muwm->focus(t->surface());
     else
         m_muwm->clear_focus();
 
@@ -394,7 +394,7 @@ Output::move_to_workspace(Toplevel &toplevel, int index)
     target.set_focused(&toplevel); // the one you were using
 
     if (old->focused())
-        m_muwm->focus(old->focused()->xdg_toplevel()->base->surface);
+        m_muwm->focus(old->focused()->surface());
     else
         m_muwm->clear_focus();
 

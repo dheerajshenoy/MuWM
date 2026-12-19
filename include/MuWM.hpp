@@ -11,6 +11,7 @@
 #include <memory>
 #include <vector>
 
+class Unmanaged;
 class IdleInhibitor;
 struct lua_State;
 class LayerSurface;
@@ -105,6 +106,7 @@ public:
     void remove_toplevel(Toplevel *toplevel);
     void remove_keyboard(Keyboard *keyboard);
     void remove_pointer(Pointer *pointer);
+    void remove_unmanaged(Unmanaged *unmanaged);
     void remove_popup(Popup *popup);
     void remove_layer_surface(LayerSurface *layer_surface);
     // The output being worked on: set by focusing and by using the pointer
@@ -319,6 +321,7 @@ private:
     on_new_virtual_pointer(wlr_virtual_pointer_v1_new_pointer_event *pointer);
     void on_new_keyboard_shortcuts_inhibit(
         wlr_keyboard_shortcuts_inhibitor_v1 *inhibitor);
+    void on_xwayland_surface(wlr_xwayland_surface *surface);
 
     // listeners
     Listener<MuWM, wlr_output> m_new_output_listener;
@@ -367,6 +370,7 @@ private:
         m_xdg_toplevel_tag_set_description_listener;
     Listener<MuWM, wlr_keyboard_shortcuts_inhibitor_v1>
         m_new_keyboard_shortcuts_inhibit_listener;
+    Listener<MuWM, wlr_xwayland_surface> m_xwayland_surface_listener;
 
     wlr_xdg_shell *m_xdg_shell{nullptr};
     wl_event_loop *m_event_loop{nullptr};
@@ -407,6 +411,7 @@ private:
     wlr_virtual_keyboard_manager_v1 *m_virtual_keyboard_manager{nullptr};
     wlr_virtual_pointer_manager_v1 *m_virtual_pointer_manager{nullptr};
     wlr_linux_drm_syncobj_manager_v1 *m_linux_drm_syncobj_manager{nullptr};
+    wlr_xwayland *m_xwayland{nullptr};
 
     // The keymap used for all keyboards, or nullptr if none
     xkb_keymap *m_keymap{nullptr};
@@ -420,6 +425,9 @@ private:
     std::string m_socket_path;
     std::vector<std::unique_ptr<Output>> m_outputs;
     std::vector<std::unique_ptr<Toplevel>> m_toplevels;
+#ifdef WITH_XWAYLAND
+    std::vector<std::unique_ptr<Unmanaged>> m_unmanaged;
+#endif
     std::vector<std::unique_ptr<Keyboard>> m_keyboards;
     std::vector<std::unique_ptr<Pointer>> m_pointers;
     std::vector<std::unique_ptr<Popup>> m_popups;

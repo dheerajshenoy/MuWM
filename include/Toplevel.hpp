@@ -139,7 +139,34 @@ public:
     nlohmann::json to_json() const;
     void update_titlebar_title(float scale = 1.0f);
 
+#ifdef WITH_XWAYLAND
+    Toplevel(MuWM &muwm, wlr_xwayland_surface *xsurface);
+    // Re-sends the window's layout position (X11 clients must know it)
+    void sync_x11_position();
+#endif
+    wlr_surface *surface() const; // null for X11 until associated
+    wlr_box geometry() const;     // by value
+    const char *title() const;
+    const char *app_id() const;
+    bool maximized() const; // scheduled state
+    bool fullscreen_scheduled() const;
+    bool requested_maximized() const;
+    bool requested_fullscreen() const;
+    bool activated() const;
+    bool initialized() const;
+    bool is_modal() const;
+    bool wants_float() const;
+    void min_size(int &w, int &h) const;
+    void scheduled_size(int &w, int &h) const;
+    void send_size(int w, int h);
+    void send_maximized(bool m);
+    void send_fullscreen(bool f);
+    void send_resizing(bool r);
+    void activate(bool a);
+    void close();
+
 private:
+    void init_scene();
     void on_request_move(void *);
     void on_request_resize(wlr_xdg_toplevel_resize_event *event);
     void on_commit(void *data);
@@ -212,4 +239,20 @@ private:
     int m_titlebar_width{0}; // width the title was last rendered for
 
     float m_height_weight{1.0f};
+
+#ifdef WITH_XWAYLAND
+    void configure_x11(int w, int h);
+    void on_x_associate(void *);
+    void on_x_dissociate(void *);
+    void on_x_request_configure(wlr_xwayland_surface_configure_event *e);
+    void on_x_request_resize(wlr_xwayland_resize_event *e);
+    void on_x_request_activate(void *);
+
+    wlr_xwayland_surface *m_xsurface{nullptr};
+    bool m_x_activated{false};
+    Listener<Toplevel> m_associate, m_dissociate, m_x_request_activate;
+    Listener<Toplevel, wlr_xwayland_surface_configure_event>
+        m_x_request_configure;
+    Listener<Toplevel, wlr_xwayland_resize_event> m_x_request_resize;
+#endif
 };

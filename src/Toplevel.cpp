@@ -6,18 +6,31 @@
 
 #include <algorithm>
 
-Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
-    : m_muwm(muwm), m_xdg_toplevel(xdg_toplevel)
+void
+Toplevel::init_scene()
 {
     m_tree = wlr_scene_tree_create(&m_muwm.scene()->tree);
-    // Created first, so they draw below the window: shadow, then blur on top
 #ifdef WITH_SCENEFX
     m_shadow_tree = wlr_scene_tree_create(m_tree);
     m_blur_tree   = wlr_scene_tree_create(m_tree);
 #endif
     m_border_tree   = wlr_scene_tree_create(m_tree);
     m_titlebar_tree = wlr_scene_tree_create(m_tree);
+    m_surface_tree  = wlr_scene_tree_create(m_tree);
 
+    wlr_scene_node_set_enabled(&m_tree->node, false);
+
+    m_titlebar_rect = wlr_scene_rect_create(
+        m_titlebar_tree, 0, 0, m_muwm.config.border.unfocused_color);
+    for (auto &rect : m_border)
+        rect = wlr_scene_rect_create(m_border_tree, 0, 0,
+                                     m_muwm.config.border.unfocused_color);
+}
+
+Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
+    : m_muwm(muwm), m_xdg_toplevel(xdg_toplevel)
+{
+    init_scene();
     // The window and its popups are separate branches, so that on_commit can
     // crop the window alone. Popups are created second, so they draw on top
     m_surface_tree = wlr_scene_tree_create(m_tree);
@@ -65,20 +78,56 @@ Toplevel::Toplevel(MuWM &muwm, wlr_xdg_toplevel *xdg_toplevel)
                                      m_muwm.config.border.unfocused_color);
 }
 
+#ifdef WITH_XWAYLAND
+Toplevel::Toplevel(MuWM &muwm, wlr_xwayland_surface *xs)
+    : m_muwm(muwm), m_xsurface(xs)
+{
+    init_scene();
+    xs->data = this;
+
+    m_associate.connect(&xs->events.associate, this, &Toplevel::on_x_associate);
+    m_dissociate.connect(&xs->events.dissociate, this,
+                         &Toplevel::on_x_dissociate);
+    m_destroy.connect(&xs->events.destroy, this, &Toplevel::on_destroy);
+    m_request_move.connect(&xs->events.request_move, this,
+                           &Toplevel::on_request_move);
+    m_x_request_resize.connect(&xs->events.request_resize, this,
+                               &Toplevel::on_x_request_resize);
+    m_x_request_configure.connect(&xs->events.request_configure, this,
+                                  &Toplevel::on_x_request_configure);
+    m_x_request_activate.connect(&xs->events.request_activate, this,
+                                 &Toplevel::on_x_request_activate);
+    m_request_maximize.connect(&xs->events.request_maximize, this,
+                               &Toplevel::on_request_maximize);
+    m_request_fullscreen.connect(&xs->events.request_fullscreen, this,
+                                 &Toplevel::on_request_fullscreen);
+    m_request_minimize.connect(&xs->events.request_minimize, this,
+                               &Toplevel::on_request_minimize);
+    m_title_changed.connect(&xs->events.set_title, this,
+                            &Toplevel::on_title_or_appid_change);
+    m_appid_changed.connect(&xs->events.set_class, this,
+                            &Toplevel::on_title_or_appid_change);
+
+    if (xs->surface) // already associated
+        on_x_associate(nullptr);
+}
+#endif
+
 void
 Toplevel::on_commit(void * /*data */)
 {
-    if (m_xdg_toplevel->base->initial_commit)
-    {
+    // Size 0x0 lets an xdg client pick its own size
+    if (m_xdg_toplevel && m_xdg_toplevel->base->initial_commit)
         wlr_xdg_toplevel_set_size(m_xdg_toplevel, 0, 0);
-    }
+
+    sync_x11_position();
 
     // A client can draw bigger than the cell it was given (e.g. its minimum
     // size), so crop tiled windows to the cell. An empty box disables the clip
     wlr_box clip{};
     if (is_tiled() && m_assigned_size.width > 0 && m_assigned_size.height > 0)
     {
-        const wlr_box &geo = m_xdg_toplevel->base->geometry;
+        const wlr_box &geo = geometry();
         clip = {geo.x, geo.y, m_assigned_size.width, m_assigned_size.height};
     }
     wlr_scene_subsurface_tree_set_clip(&m_content_tree->node, &clip);
@@ -103,18 +152,15 @@ Toplevel::on_map(void * /*data */)
     {
         p->workspace()->add(*this);
 
-        const wlr_box &mine   = m_xdg_toplevel->base->geometry;
-        const wlr_box &theirs = p->xdg_toplevel()->base->geometry;
+        const wlr_box &mine   = geometry();
+        const wlr_box &theirs = p->geometry();
         wlr_scene_node_set_position(
             &m_tree->node, p->tree()->node.x + (theirs.width - mine.width) / 2,
             p->tree()->node.y + (theirs.height - mine.height) / 2);
 
-        if (m_xdg_toplevel->parent)
-        {
-            m_float_box = wlr_box{m_tree->node.x, m_tree->node.y, mine.width,
-                                  mine.height};
-            set_floating(true);
-        }
+        m_float_box
+            = wlr_box{m_tree->node.x, m_tree->node.y, mine.width, mine.height};
+        set_floating(true);
     }
     else if (Output *o = m_muwm.current_output())
     {
@@ -122,11 +168,8 @@ Toplevel::on_map(void * /*data */)
         current_workspace.add(*this);
 
         const wlr_box &area = current_workspace.usable_area(false);
-        const wlr_box &mine = m_xdg_toplevel->base->geometry;
-        auto current        = m_xdg_toplevel->current;
-        if (current.min_width == current.max_width
-            && current.min_height == current.max_height && current.min_width > 0
-            && current.min_height > 0)
+        const wlr_box &mine = geometry();
+        if (wants_float())
         {
             wlr_scene_node_set_position(&m_tree->node,
                                         (area.width - mine.width) / 2,
@@ -140,8 +183,8 @@ Toplevel::on_map(void * /*data */)
 
     // Capturing a single window, for screenshot etc.
     wlr_ext_foreign_toplevel_handle_v1_state state{
-        .title  = m_xdg_toplevel->title,
-        .app_id = m_xdg_toplevel->app_id,
+        .title  = title(),
+        .app_id = app_id(),
     };
     m_foreign_handle = wlr_ext_foreign_toplevel_handle_v1_create(
         m_muwm.foreign_toplevel_list(), &state);
@@ -171,13 +214,13 @@ Toplevel::on_map(void * /*data */)
 
         m_toplevel_handle->data = this;
 
-        if (m_xdg_toplevel->title)
+        if (title())
             wlr_foreign_toplevel_handle_v1_set_title(m_toplevel_handle,
-                                                     m_xdg_toplevel->title);
+                                                     title());
 
-        if (m_xdg_toplevel->app_id)
+        if (app_id())
             wlr_foreign_toplevel_handle_v1_set_app_id(m_toplevel_handle,
-                                                      m_xdg_toplevel->app_id);
+                                                      app_id());
 
         // Workspace::add ran above, before this handle existed
         if (m_workspace && m_workspace->output())
@@ -193,13 +236,13 @@ Toplevel::on_map(void * /*data */)
         return;
     }
 
-    if (m_xdg_toplevel->requested.maximized)
+    if (requested_maximized())
         set_maximized(true);
-    if (m_xdg_toplevel->requested.fullscreen)
+    if (requested_fullscreen())
         set_fullscreen(true);
 
     if (m_workspace && m_workspace->tree()->node.enabled)
-        m_muwm.focus(m_xdg_toplevel->base->surface);
+        m_muwm.focus(surface());
     else if (m_workspace)
         m_workspace->set_focused(this);
 
@@ -210,7 +253,7 @@ Toplevel::on_map(void * /*data */)
         if (t == this)
             continue;
 
-        if (t->xdg_toplevel()->scheduled.maximized)
+        if (t->maximized())
             t->set_maximized(false);
         if (t->is_fullscreen())
             t->set_fullscreen(false);
@@ -269,7 +312,7 @@ Toplevel::on_unmap(void *)
     }
 
     if (ws->focused())
-        m_muwm.focus(ws->focused()->xdg_toplevel()->base->surface);
+        m_muwm.focus(ws->focused()->surface());
     else
         m_muwm.clear_focus();
 
@@ -285,7 +328,9 @@ Toplevel::on_destroy(void * /*data */)
 
     set_icon(nullptr);
 
-    m_xdg_toplevel->base->surface->data = nullptr;
+    // An X11 window already cleared it when it was dissociated
+    if (m_xdg_toplevel)
+        m_xdg_toplevel->base->surface->data = nullptr;
     m_muwm.remove_toplevel(this);
 }
 
@@ -314,7 +359,7 @@ Toplevel::on_request_resize(wlr_xdg_toplevel_resize_event *event)
 void
 Toplevel::set_maximized(bool maximized)
 {
-    wlr_xdg_toplevel_set_maximized(m_xdg_toplevel, maximized);
+    send_maximized(maximized);
 
     if (m_toplevel_handle)
         wlr_foreign_toplevel_handle_v1_set_maximized(m_toplevel_handle,
@@ -344,7 +389,7 @@ Toplevel::set_fullscreen(bool fullscreen)
     // kind
     m_fake_fullscreen = false;
 
-    wlr_xdg_toplevel_set_fullscreen(m_xdg_toplevel, fullscreen);
+    send_fullscreen(fullscreen);
 
     if (m_toplevel_handle)
         wlr_foreign_toplevel_handle_v1_set_fullscreen(m_toplevel_handle,
@@ -359,7 +404,7 @@ Toplevel::set_fake_fullscreen(bool ff)
 {
     m_fake_fullscreen = ff;
 
-    wlr_xdg_toplevel_set_fullscreen(m_xdg_toplevel, ff);
+    send_fullscreen(ff);
 
     if (m_toplevel_handle)
         wlr_foreign_toplevel_handle_v1_set_fullscreen(m_toplevel_handle, ff);
@@ -378,7 +423,7 @@ Toplevel::set_floating(bool f)
 
     // Do not allow floating if the window is maximized or fullscreen, since
     // that would conflict with the geometry set by those states
-    if (m_xdg_toplevel->scheduled.maximized || is_fullscreen())
+    if (maximized() || is_fullscreen())
         return;
 
     m_floating = f;
@@ -399,13 +444,13 @@ Toplevel::set_floating(bool f)
         wlr_scene_node_reparent(&m_tree->node, parent_tree);
         wlr_scene_node_set_position(&m_tree->node, m_float_box->x,
                                     m_float_box->y);
-        wlr_xdg_toplevel_set_size(m_xdg_toplevel, m_float_box->width,
+        send_size(m_float_box->width,
                                   m_float_box->height);
         m_muwm.raise(*this);
     }
     else
     {
-        const wlr_box &geo = m_xdg_toplevel->base->geometry;
+        const wlr_box &geo = geometry();
         m_float_box
             = wlr_box{m_tree->node.x, m_tree->node.y, geo.width, geo.height};
         wlr_scene_node_reparent(&m_tree->node, parent_tree);
@@ -419,7 +464,7 @@ void
 Toplevel::set_assigned_size(const wlr_box &box)
 {
     m_assigned_size = box;
-    wlr_xdg_toplevel_set_size(m_xdg_toplevel, box.width, box.height);
+    send_size(box.width, box.height);
 }
 
 void
@@ -439,7 +484,7 @@ Toplevel::update_geometry()
     {
         if (!m_saved)
         {
-            const wlr_box &geo = m_xdg_toplevel->base->geometry;
+            const wlr_box &geo = geometry();
             m_saved = wlr_box{m_tree->node.x, m_tree->node.y, geo.width,
                               geo.height};
         }
@@ -451,14 +496,14 @@ Toplevel::update_geometry()
         wlr_scene_node_reparent(&m_tree->node, parent_tree);
         wlr_scene_node_set_position(&m_tree->node, 0, 0);
         wlr_scene_node_raise_to_top(&m_tree->node);
-        wlr_xdg_toplevel_set_size(m_xdg_toplevel, width, height);
+        send_size(width, height);
     }
 
-    else if (m_xdg_toplevel->scheduled.maximized)
+    else if (maximized())
     {
         if (!m_saved)
         {
-            const wlr_box &geo = m_xdg_toplevel->base->geometry;
+            const wlr_box &geo = geometry();
             m_saved = wlr_box{m_tree->node.x, m_tree->node.y, geo.width,
                               geo.height};
         }
@@ -481,7 +526,7 @@ Toplevel::update_geometry()
                                     usable.y + bw);
 
         wlr_scene_node_raise_to_top(&m_tree->node);
-        wlr_xdg_toplevel_set_size(m_xdg_toplevel, usable.width - 2 * bw,
+        send_size(usable.width - 2 * bw,
                                   usable.height - 2 * bw);
     }
 
@@ -503,7 +548,7 @@ Toplevel::update_geometry()
 
         wlr_scene_node_reparent(&m_tree->node, parent_tree);
         wlr_scene_node_set_position(&m_tree->node, box.x, box.y);
-        wlr_xdg_toplevel_set_size(m_xdg_toplevel, box.width, box.height);
+        send_size(box.width, box.height);
         m_saved.reset();
     }
 
@@ -516,31 +561,23 @@ void
 Toplevel::on_request_maximize(void *)
 {
     // Before the first commit there's nothing to configure; on_map handles it
-    if (m_xdg_toplevel->base->initialized)
-        set_maximized(m_xdg_toplevel->requested.maximized);
+    if (initialized())
+        set_maximized(requested_maximized());
 }
 
 void
 Toplevel::on_request_fullscreen(void *)
 {
-    if (m_xdg_toplevel->base->initialized)
-        set_fullscreen(m_xdg_toplevel->requested.fullscreen);
+    if (initialized())
+        set_fullscreen(requested_fullscreen());
 }
 
 void
 Toplevel::on_request_minimize(void *)
 {
     // Not supported, but still answer
-    if (m_xdg_toplevel->base->initialized)
+    if (m_xdg_toplevel && initialized())
         wlr_xdg_surface_schedule_configure(m_xdg_toplevel->base);
-}
-
-// nullptr if this isn't a child window
-Toplevel *
-Toplevel::parent() const
-{
-    wlr_xdg_toplevel *p = m_xdg_toplevel->parent;
-    return p ? m_muwm.toplevel_for(p->base->surface) : nullptr;
 }
 
 // Smart borders: a maximized window has none, and neither has the only tiled
@@ -556,7 +593,7 @@ Toplevel::hides_border() const
     if (!m_muwm.config.border.smart)
         return false;
 
-    if (m_xdg_toplevel->scheduled.maximized)
+    if (maximized())
         return true;
 
     return !m_floating && m_workspace
@@ -566,7 +603,7 @@ Toplevel::hides_border() const
 void
 Toplevel::update_border()
 {
-    wlr_box geo = m_xdg_toplevel->base->geometry;
+    wlr_box geo = geometry();
     if (is_tiled() && m_assigned_size.width > 0 && m_assigned_size.height > 0)
     {
         geo.width  = m_assigned_size.width;
@@ -609,16 +646,16 @@ Toplevel::update_border()
         wlr_scene_node_set_position(&m_titlebar_rect->node, 0, -th);
         wlr_scene_rect_set_size(m_titlebar_rect, geo.width, th);
         wlr_scene_rect_set_color(m_titlebar_rect,
-                                 m_xdg_toplevel->current.activated ? focused
+                                 activated() ? focused
                                                                    : unfocused);
+    }
 
-        // Re-render only when the width changed; title changes are handled
-        // in on_title_or_appid_change
-        if (geo.width != m_titlebar_width)
-        {
-            m_titlebar_width = geo.width;
-            update_titlebar_title();
-        }
+    // Re-render only when the width changed; title changes are handled
+    // in on_title_or_appid_change
+    if (geo.width != m_titlebar_width)
+    {
+        m_titlebar_width = geo.width;
+        update_titlebar_title();
     }
 
     if (m_titlebar_scene_buffer)
@@ -637,7 +674,7 @@ Toplevel::update_border()
         wlr_scene_node_set_enabled(&m_border[i]->node, true);
         wlr_scene_node_set_position(&m_border[i]->node, boxes[i].x, boxes[i].y);
         wlr_scene_rect_set_size(m_border[i], boxes[i].width, boxes[i].height);
-        wlr_scene_rect_set_color(m_border[i], m_xdg_toplevel->current.activated
+        wlr_scene_rect_set_color(m_border[i], activated()
                                                   ? focused
                                                   : unfocused);
     }
@@ -661,7 +698,7 @@ Toplevel::update_shadow()
     const float &ox   = m_muwm.config.shadow.offset_x;
     const float &oy   = m_muwm.config.shadow.offset_y;
 
-    wlr_box geo = m_xdg_toplevel->base->geometry;
+    wlr_box geo = geometry();
     if (is_tiled() && m_assigned_size.width > 0 && m_assigned_size.height > 0)
     {
         geo.width  = m_assigned_size.width;
@@ -706,7 +743,7 @@ Toplevel::update_opacity()
         return;
     }
 
-    float opacity = m_xdg_toplevel->current.activated
+    float opacity = activated()
                         ? m_muwm.config.opacity.focused
                         : m_muwm.config.opacity.unfocused;
 
@@ -731,7 +768,7 @@ Toplevel::update_blur()
         return;
     }
 
-    wlr_box geo = m_xdg_toplevel->base->geometry;
+    wlr_box geo = geometry();
     if (is_tiled() && m_assigned_size.width > 0 && m_assigned_size.height > 0)
     {
         geo.width  = m_assigned_size.width;
@@ -766,8 +803,8 @@ Toplevel::on_title_or_appid_change(void *)
     if (m_foreign_handle)
     {
         wlr_ext_foreign_toplevel_handle_v1_state state{
-            .title  = m_xdg_toplevel->title,
-            .app_id = m_xdg_toplevel->app_id,
+            .title  = title(),
+            .app_id = app_id(),
         };
         wlr_ext_foreign_toplevel_handle_v1_update_state(m_foreign_handle,
                                                         &state);
@@ -777,13 +814,13 @@ Toplevel::on_title_or_appid_change(void *)
 
     if (m_toplevel_handle)
     {
-        if (m_xdg_toplevel->title)
+        if (title())
             wlr_foreign_toplevel_handle_v1_set_title(m_toplevel_handle,
-                                                     m_xdg_toplevel->title);
+                                                     title());
 
-        if (m_xdg_toplevel->app_id)
+        if (app_id())
             wlr_foreign_toplevel_handle_v1_set_app_id(m_toplevel_handle,
-                                                      m_xdg_toplevel->app_id);
+                                                      app_id());
     }
 }
 
@@ -800,7 +837,7 @@ Toplevel::on_toplevel_request_activate(
 
     m_workspace->output()->show_workspace(n);
 
-    m_muwm.focus(m_xdg_toplevel->base->surface);
+    m_muwm.focus(surface());
 }
 
 void
@@ -820,11 +857,7 @@ Toplevel::on_toplevel_request_fullscreen(
 void
 Toplevel::on_toplevel_request_close(void *)
 {
-    if (auto *toplevel
-        = wlr_xdg_toplevel_try_from_wlr_surface(m_xdg_toplevel->base->surface))
-    {
-        wlr_xdg_toplevel_send_close(toplevel);
-    }
+    close();
 }
 
 void
@@ -843,14 +876,14 @@ Toplevel::set_urgent(bool urgent)
 bool
 Toplevel::is_tiled() const
 {
-    return !m_floating && !m_xdg_toplevel->scheduled.maximized
+    return !m_floating && !maximized()
            && !is_fullscreen();
 }
 
 bool
 Toplevel::is_fullscreen() const
 {
-    return m_xdg_toplevel->scheduled.fullscreen && !m_fake_fullscreen;
+    return fullscreen_scheduled() && !m_fake_fullscreen;
 }
 
 wlr_scene_tree *
@@ -873,17 +906,11 @@ Toplevel::modal_child()
 
     for (auto &child : m_workspace->toplevels())
     {
-        if (child->xdg_toplevel()->parent == m_xdg_toplevel)
+        if (child->parent() == this && child->is_modal())
         {
-            auto *xdg_dialog = wlr_xdg_dialog_v1_try_from_wlr_xdg_toplevel(
-                child->xdg_toplevel());
-            if (xdg_dialog && xdg_dialog->modal)
-            {
-                if (auto *mc = child->modal_child())
-                    return mc;
-                else
-                    return child;
-            }
+            if (auto *mc = child->modal_child())
+                return mc;
+            return child;
         }
     }
 
@@ -922,14 +949,14 @@ nlohmann::json
 Toplevel::to_json() const
 {
     nlohmann::json j;
-    j["title"]           = m_xdg_toplevel->title ? m_xdg_toplevel->title : "";
-    j["app_id"]          = m_xdg_toplevel->app_id ? m_xdg_toplevel->app_id : "";
+    j["title"]           = title() ? title() : "";
+    j["app_id"]          = app_id() ? app_id() : "";
     j["floating"]        = m_floating;
     j["sticky"]          = is_sticky();
     j["urgent"]          = m_urgent;
     j["fake_fullscreen"] = m_fake_fullscreen;
-    j["maximized"]       = m_xdg_toplevel->scheduled.maximized;
-    j["fullscreen"]      = m_xdg_toplevel->scheduled.fullscreen;
+    j["maximized"]       = maximized();
+    j["fullscreen"]      = fullscreen_scheduled();
     j["tag"]             = m_tag;
     j["description"]     = m_description;
 
@@ -952,6 +979,9 @@ Toplevel::titlebar_height() const
     if (titlebar.smart && hides_border())
         return 0;
 
+    if (titlebar.floating_only && !m_floating)
+        return 0;
+
     return titlebar.height;
 }
 
@@ -960,10 +990,10 @@ Toplevel::update_titlebar_title(float scale)
 {
     constexpr int padding = 8;
 
-    const auto &cfg = m_muwm.config.titlebar;
-    const int th    = titlebar_height();
+    const auto &cfg   = m_muwm.config.titlebar;
+    const int th      = titlebar_height();
     // Title can be null until the client sets it
-    const char *title = m_xdg_toplevel->title ? m_xdg_toplevel->title : "";
+    const char *text = title() ? title() : "";
 
     int width  = 0;
     int height = 0;
@@ -972,7 +1002,7 @@ Toplevel::update_titlebar_title(float scale)
     style.font      = cfg.font_family + " " + std::to_string(cfg.font_size);
     style.max_width = std::max(1, m_titlebar_width - 2 * padding);
 
-    wlr_buffer *buf = CairoBuffer::create(title, scale, style, width, height);
+    wlr_buffer *buf = CairoBuffer::create(text, scale, style, width, height);
 
     if (!m_titlebar_scene_buffer)
         m_titlebar_scene_buffer = wlr_scene_buffer_create(m_titlebar_tree, buf);
@@ -985,3 +1015,315 @@ Toplevel::update_titlebar_title(float scale)
                                 -th + (th - height) / 2);
     wlr_buffer_drop(buf);
 }
+
+#ifdef WITH_XWAYLAND
+void
+Toplevel::on_x_associate(void *)
+{
+    wlr_surface *s = m_xsurface->surface;
+    s->data        = this;
+
+    m_content_tree = wlr_scene_subsurface_tree_create(m_surface_tree, s);
+
+    m_commit.connect(&s->events.commit, this, &Toplevel::on_commit);
+    m_map.connect(&s->events.map, this, &Toplevel::on_map);
+    m_unmap.connect(&s->events.unmap, this, &Toplevel::on_unmap);
+}
+
+void
+Toplevel::on_x_dissociate(void *)
+{
+    // The surface may go without a final unmap: make sure we left the workspace
+    if (m_workspace)
+        on_unmap(nullptr);
+
+    m_commit.disconnect();
+    m_map.disconnect();
+    m_unmap.disconnect();
+
+    if (m_xsurface->surface)
+        m_xsurface->surface->data = nullptr;
+    if (m_content_tree)
+    {
+        wlr_scene_node_destroy(&m_content_tree->node);
+        m_content_tree = nullptr;
+    }
+}
+
+void
+Toplevel::configure_x11(int w, int h)
+{
+    int lx = 0, ly = 0;
+    wlr_scene_node_coords(&m_tree->node, &lx, &ly);
+    wlr_xwayland_surface_configure(m_xsurface, lx, ly, std::max(w, 1),
+                                   std::max(h, 1));
+}
+
+void
+Toplevel::sync_x11_position()
+{
+    if (!m_xsurface)
+        return;
+    int lx = 0, ly = 0;
+    wlr_scene_node_coords(&m_tree->node, &lx, &ly);
+    if (lx != m_xsurface->x || ly != m_xsurface->y)
+        wlr_xwayland_surface_configure(m_xsurface, lx, ly, m_xsurface->width,
+                                       m_xsurface->height);
+}
+
+void
+Toplevel::on_x_request_configure(wlr_xwayland_surface_configure_event *e)
+{
+    // Not mapped yet: grant what it asks for. Mapped: we decide the geometry
+    if (!m_xsurface->surface || !m_xsurface->surface->mapped)
+    {
+        wlr_xwayland_surface_configure(m_xsurface, e->x, e->y, e->width,
+                                       e->height);
+        return;
+    }
+    const wlr_box g = geometry();
+    configure_x11(g.width, g.height);
+}
+
+void
+Toplevel::on_x_request_resize(wlr_xwayland_resize_event *e)
+{
+    if (m_muwm.is_dragging(*this))
+        m_muwm.cursor().begin_grab(*this, Cursor::Grab::Resize, e->edges);
+}
+
+void
+Toplevel::on_x_request_activate(void *)
+{
+    if (m_muwm.focused_toplevel() != this)
+        set_urgent(true);
+}
+
+wlr_surface *
+Toplevel::surface() const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface) return m_xsurface->surface;
+#endif
+    return m_xdg_toplevel->base->surface;
+}
+
+wlr_box
+Toplevel::geometry() const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface)
+    {
+        const wlr_surface *s = m_xsurface->surface;
+        return {0, 0, s ? s->current.width : m_xsurface->width,
+                s ? s->current.height : m_xsurface->height};
+    }
+#endif
+    return m_xdg_toplevel->base->geometry;
+}
+
+const char *
+Toplevel::title() const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface) return m_xsurface->title;
+#endif
+    return m_xdg_toplevel->title;
+}
+
+const char *
+Toplevel::app_id() const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface) return m_xsurface->_class;
+#endif
+    return m_xdg_toplevel->app_id;
+}
+
+bool
+Toplevel::maximized() const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface)
+        return m_xsurface->maximized_horz && m_xsurface->maximized_vert;
+#endif
+    return m_xdg_toplevel->scheduled.maximized;
+}
+
+bool
+Toplevel::fullscreen_scheduled() const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface) return m_xsurface->fullscreen;
+#endif
+    return m_xdg_toplevel->scheduled.fullscreen;
+}
+
+// For X11 the fields already hold what the client asked for
+bool Toplevel::requested_maximized() const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface) return maximized();
+#endif
+    return m_xdg_toplevel->requested.maximized;
+}
+
+bool Toplevel::requested_fullscreen() const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface) return fullscreen_scheduled();
+#endif
+    return m_xdg_toplevel->requested.fullscreen;
+}
+
+bool
+Toplevel::activated() const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface) return m_x_activated;
+#endif
+    return m_xdg_toplevel->current.activated;
+}
+
+bool
+Toplevel::initialized() const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface) return m_xsurface->surface != nullptr;
+#endif
+    return m_xdg_toplevel->base->initialized;
+}
+
+bool
+Toplevel::is_modal() const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface) return m_xsurface->modal;
+#endif
+    auto *d = wlr_xdg_dialog_v1_try_from_wlr_xdg_toplevel(m_xdg_toplevel);
+    return d && d->modal;
+}
+
+bool
+Toplevel::wants_float() const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface)
+    {
+        for (auto t : {WLR_XWAYLAND_NET_WM_WINDOW_TYPE_DIALOG,
+                       WLR_XWAYLAND_NET_WM_WINDOW_TYPE_UTILITY,
+                       WLR_XWAYLAND_NET_WM_WINDOW_TYPE_SPLASH,
+                       WLR_XWAYLAND_NET_WM_WINDOW_TYPE_TOOLBAR})
+            if (wlr_xwayland_surface_has_window_type(m_xsurface, t))
+                return true;
+
+        const xcb_size_hints_t *h = m_xsurface->size_hints;
+        return h && (h->flags & XCB_ICCCM_SIZE_HINT_P_MIN_SIZE)
+               && (h->flags & XCB_ICCCM_SIZE_HINT_P_MAX_SIZE)
+               && h->min_width == h->max_width
+               && h->min_height == h->max_height;
+    }
+#endif
+    const auto &c = m_xdg_toplevel->current;
+    return c.min_width == c.max_width && c.min_height == c.max_height
+           && c.min_width > 0 && c.min_height > 0;
+}
+
+void
+Toplevel::min_size(int &w, int &h) const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface)
+    {
+        const xcb_size_hints_t *sh = m_xsurface->size_hints;
+        const bool has = sh && (sh->flags & XCB_ICCCM_SIZE_HINT_P_MIN_SIZE);
+        w = has ? sh->min_width : 0;
+        h = has ? sh->min_height : 0;
+        return;
+    }
+#endif
+    w = m_xdg_toplevel->current.min_width;
+    h = m_xdg_toplevel->current.min_height;
+}
+
+void
+Toplevel::scheduled_size(int &w, int &h) const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface) { w = m_xsurface->width; h = m_xsurface->height; return; }
+#endif
+    w = m_xdg_toplevel->scheduled.width;
+    h = m_xdg_toplevel->scheduled.height;
+}
+
+void
+Toplevel::send_size(int w, int h)
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface) { configure_x11(w, h); return; }
+#endif
+    wlr_xdg_toplevel_set_size(m_xdg_toplevel, w, h);
+}
+
+void
+Toplevel::send_maximized(bool m)
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface) { wlr_xwayland_surface_set_maximized(m_xsurface, m, m); return; }
+#endif
+    wlr_xdg_toplevel_set_maximized(m_xdg_toplevel, m);
+}
+
+void
+Toplevel::send_fullscreen(bool f)
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface) { wlr_xwayland_surface_set_fullscreen(m_xsurface, f); return; }
+#endif
+    wlr_xdg_toplevel_set_fullscreen(m_xdg_toplevel, f);
+}
+
+void
+Toplevel::send_resizing(bool r)
+{
+    if (m_xdg_toplevel)
+        wlr_xdg_toplevel_set_resizing(m_xdg_toplevel, r);
+}
+
+void
+Toplevel::activate(bool a)
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface)
+    {
+        m_x_activated = a;
+        wlr_xwayland_surface_activate(m_xsurface, a);
+        return;
+    }
+#endif
+    wlr_xdg_toplevel_set_activated(m_xdg_toplevel, a);
+}
+
+void
+Toplevel::close()
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface) { wlr_xwayland_surface_close(m_xsurface); return; }
+#endif
+    wlr_xdg_toplevel_send_close(m_xdg_toplevel);
+}
+
+Toplevel *
+Toplevel::parent() const
+{
+#ifdef WITH_XWAYLAND
+    if (m_xsurface)
+    {
+        auto *p = m_xsurface->parent;
+        return p && p->surface ? m_muwm.toplevel_for(p->surface) : nullptr;
+    }
+#endif
+    wlr_xdg_toplevel *p = m_xdg_toplevel->parent;
+    return p ? m_muwm.toplevel_for(p->base->surface) : nullptr;
+}
+#endif

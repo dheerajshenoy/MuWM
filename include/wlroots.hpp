@@ -1,5 +1,9 @@
 #pragma once
 
+// The xwayland header is included under `#define class _class`; anything it
+// pulls in that uses the C++ keyword must already be included
+#include <pthread.h>
+
 extern "C"
 {
 #include <wlr/types/wlr_compositor.h>
@@ -74,6 +78,12 @@ extern "C"
 #else
     #include <wlr/render/wlr_renderer.h>
     #include <wlr/types/wlr_scene.h>
+#endif
+
+#ifdef WITH_XWAYLAND
+    #define class _class
+    #include <wlr/xwayland.h>
+    #undef class
 #endif
 
 #undef static
