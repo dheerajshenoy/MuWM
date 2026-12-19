@@ -152,6 +152,7 @@ muwm.opt.border = {}
 ---@field font_size number? The font size of the title
 ---@field font_family string? The font family of the title, e.g. "sans-serif"
 ---@field smart boolean? Whether to hide the titlebar where the border is hidden (e.g. a single window with smart borders)
+---@field floating_only boolean? Whether to only show titlebars only on floating windows
 muwm.opt.titlebar = {}
 
 ---@class GapsOptions
